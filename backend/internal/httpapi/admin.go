@@ -259,6 +259,10 @@ type itemInput struct {
 	PhotoURLs   []string `json:"photo_urls"`
 }
 
+// itemCategories is the fixed category list; the frontend translates each key.
+// An item saved without a category is "unspecified".
+var itemCategories = []string{"furniture", "tableware", "kitchen", "lighting", "decor", "textiles", "unspecified"}
+
 func (s *Server) validateItem(in *itemInput) error {
 	var err error
 	if in.Name, err = requiredText("name", in.Name, 120); err != nil {
@@ -267,7 +271,10 @@ func (s *Server) validateItem(in *itemInput) error {
 	if in.Description, err = optionalText("description", in.Description, 4000); err != nil {
 		return err
 	}
-	if in.Category, err = requiredText("category", in.Category, 60); err != nil {
+	if in.Category == "" {
+		in.Category = "unspecified"
+	}
+	if err = oneOf("category", in.Category, itemCategories...); err != nil {
 		return err
 	}
 	if err = checkPrice(in.Price); err != nil {

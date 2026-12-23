@@ -4,16 +4,17 @@ import { api, imageSrc } from '../../api'
 import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
 import { useI18n } from '../../i18n'
+import { CATEGORIES, categoryKey } from '../../categories'
 import type { Item } from '../../types'
 import { fmtPrice, parsePrice, useAction, useAsync } from '../../util'
 
 const FILTER_LABEL = { all: 'common.all', available: 'item.available', sold: 'item.sold' } as const
 
-function ItemForm({ wid, item, categories, onDone, onCancel }: { wid: string; item: Item | null; categories: string[]; onDone: () => void; onCancel: () => void }) {
+function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | null; onDone: () => void; onCancel: () => void }) {
   const { t } = useI18n()
   const [name, setName] = useState(item?.name ?? '')
   const [description, setDescription] = useState(item?.description ?? '')
-  const [category, setCategory] = useState(item?.category ?? '')
+  const [category, setCategory] = useState<string>(item?.category ?? 'unspecified')
   const [price, setPrice] = useState(item?.price != null ? String(item.price) : '')
   const [currency, setCurrency] = useState(item?.currency ?? '')
   const [photos, setPhotos] = useState<string[]>(item?.photo_urls ?? [])
@@ -22,11 +23,10 @@ function ItemForm({ wid, item, categories, onDone, onCancel }: { wid: string; it
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return act.fail(t('inventory.nameRequired'))
-    if (!category.trim()) return act.fail(t('inventory.categoryRequired'))
     const p = parsePrice(price)
     if (p.error) return act.fail(p.error)
     return act.run(async () => {
-      const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), category: category.trim(), price: p.value, photo_urls: photos }
+      const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), category, price: p.value, photo_urls: photos }
       if (currency.trim()) body.currency = currency.trim().toUpperCase()
       if (item) await api.put<Item>(`/admin/warehouses/${wid}/items/${item.id}`, body)
       else await api.post<Item>(`/admin/warehouses/${wid}/items`, body)
@@ -39,11 +39,10 @@ function ItemForm({ wid, item, categories, onDone, onCancel }: { wid: string; it
       <h3>{item ? t('inventory.edit') : t('inventory.new')}</h3>
       <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
       <Field label={t('common.category')}>
-        <input list="item-categories" value={category} onChange={e => setCategory(e.target.value)} placeholder={t('inventory.categoryPlaceholder')} />
+        <select value={category} onChange={e => setCategory(e.target.value)}>
+          {CATEGORIES.map(c => <option key={c} value={c}>{t(categoryKey(c))}</option>)}
+        </select>
       </Field>
-      <datalist id="item-categories">
-        {categories.map(c => <option key={c} value={c} />)}
-      </datalist>
       <div className="two">
         <Field label={t('common.price')} hint={t('inventory.priceHint')}><input dir="ltr" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></Field>
         <Field label={t('common.currency')} hint={t('inventory.currencyHint')}><input dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value)} /></Field>
@@ -80,12 +79,10 @@ export default function Inventory({ wid }: { wid: string }) {
     })
 
   if (editing) {
-    const cats = Array.from(new Set((data ?? []).map(i => i.category).filter(Boolean)))
     return (
       <ItemForm
         wid={wid}
         item={editing === 'new' ? null : editing}
-        categories={cats}
         onCancel={() => setEditing(null)}
         onDone={() => {
           setEditing(null)
@@ -120,7 +117,7 @@ export default function Inventory({ wid }: { wid: string }) {
             {it.photo_urls[0] ? <img className="thumb-img" src={imageSrc(it.photo_urls[0])} alt="" loading="lazy" /> : <div className="thumb-img thumb-empty" aria-hidden="true" />}
             <div className="grow">
               <h3>{it.name} {it.status === 'sold' ? <Badge tone="sold">{t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}</h3>
-              <p className="muted small">{it.category} · <bdi>{fmtPrice(it.price, it.currency)}</bdi> · {t('inventory.photos', { count: it.photo_urls.length })}</p>
+              <p className="muted small">{t(categoryKey(it.category))} · <bdi>{fmtPrice(it.price, it.currency)}</bdi> · {t('inventory.photos', { count: it.photo_urls.length })}</p>
               <div className="row">
                 <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(it)}>{t('common.edit')}</button>
                 <button type="button" className="btn btn-sm btn-ghost" onClick={() => toggle(it)} disabled={act.busy}>

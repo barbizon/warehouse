@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
+import { categoryKey, sortCategories } from '../categories'
 import { useI18n } from '../i18n'
 import { ItemCard } from '../components/ItemCard'
 import { WarehouseNav } from '../components/WarehouseNav'
@@ -20,7 +21,7 @@ export default function Collection({ slug }: { slug: string }) {
 
   const meta = useAsync(async () => {
     const [w, cats] = await Promise.all([api.get<Warehouse>(`/warehouses/${slug}`), api.get<string[]>(`/warehouses/${slug}/categories`)])
-    return { w, cats }
+    return { w, cats: sortCategories(cats) }
   }, [slug])
   const items = useAsync(() => {
     const q = new URLSearchParams({ status })
@@ -52,7 +53,7 @@ export default function Collection({ slug }: { slug: string }) {
           <div className="chips" role="group" aria-label={t('col.category')}>
             <button type="button" className={category === '' ? 'chip is-active' : 'chip'} aria-pressed={category === ''} onClick={() => setCategory('')}>{t('col.allCategories')}</button>
             {cats.map(c => (
-              <button key={c} type="button" className={category === c ? 'chip is-active' : 'chip'} aria-pressed={category === c} onClick={() => setCategory(c)}>{c}</button>
+              <button key={c} type="button" className={category === c ? 'chip is-active' : 'chip'} aria-pressed={category === c} onClick={() => setCategory(c)}>{t(categoryKey(c))}</button>
             ))}
           </div>
         )}

@@ -1,4 +1,5 @@
 import { imageSrc } from '../api'
+import { categoryKey } from '../categories'
 import { useI18n } from '../i18n'
 import type { Item } from '../types'
 import { fmtPrice } from '../util'
@@ -14,7 +15,7 @@ export function ItemCard({ item }: { item: Item }) {
       </div>
       <div className="item-info">
         <h3>{item.name}</h3>
-        <p className="muted small">{item.category}</p>
+        <p className="muted small">{t(categoryKey(item.category))}</p>
         <p className="price">{sold ? <span className="sr-only">{t('item.soldSr')} </span> : null}<bdi>{fmtPrice(item.price, item.currency)}</bdi></p>
       </div>
     </a>

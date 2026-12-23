@@ -161,7 +161,7 @@ func TestAccessControl(t *testing.T) {
 	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", vis, nil, 403, nil)
 	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", ownerA, nil, 200, nil)
 	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/requests", ownerA, nil, 403, nil)
-	e.do("POST", "/api/v1/admin/warehouses/"+b.ID+"/items", ownerA, map[string]any{"name": "x", "category": "y"}, 403, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+b.ID+"/items", ownerA, map[string]any{"name": "x", "category": "unspecified"}, 403, nil)
 	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/requests", admin, nil, 200, nil)
 	e.do("GET", "/api/v1/platform/staff", ownerA, nil, 403, nil)
 	e.do("POST", "/api/v1/platform/warehouses", ownerA, map[string]string{"slug": "gamma", "name": "G"}, 403, nil)
@@ -169,7 +169,7 @@ func TestAccessControl(t *testing.T) {
 
 	// An item of warehouse A cannot be changed through warehouse B's scope by B's admin path.
 	var item Item
-	e.do("POST", "/api/v1/admin/warehouses/"+a.ID+"/items", ownerA, map[string]any{"name": "Chair", "category": "Furniture"}, 201, &item)
+	e.do("POST", "/api/v1/admin/warehouses/"+a.ID+"/items", ownerA, map[string]any{"name": "Chair", "category": "furniture"}, 201, &item)
 	e.do("DELETE", "/api/v1/admin/warehouses/"+b.ID+"/items/"+item.ID, admin, nil, 404, nil)
 
 	// A deleted owner loses access at once.
@@ -235,16 +235,23 @@ func TestInventory(t *testing.T) {
 	w, owner := e.warehouse(admin, "alpha")
 	var item Item
 	price := 120.5
-	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Oak table", "category": "Furniture", "price": price,
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Oak table", "category": "furniture", "price": price,
 		"photo_urls": []string{"https://img.example/1.jpg", "/api/v1/images/0b5c1b9e-6c1e-4a51-9a63-4f7a4f0b0d11"}}, 201, &item)
 	if item.Price == nil || *item.Price != price || len(item.PhotoURLs) != 2 || item.Currency != "ILS" || item.Status != "available" {
 		t.Fatalf("created: %+v", item)
 	}
-	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "x", "category": "y", "photo_urls": []string{"javascript:alert(1)"}}, 400, nil)
-	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "x", "category": "y", "price": -1}, 400, nil)
-	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "", "category": "y"}, 400, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "x", "category": "unspecified", "photo_urls": []string{"javascript:alert(1)"}}, 400, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "x", "category": "unspecified", "price": -1}, 400, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "", "category": "unspecified"}, 400, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "x", "category": "Furniture"}, 400, nil)
+	var plain Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Box of odds"}, 201, &plain)
+	if plain.Category != "unspecified" {
+		t.Fatalf("category without a choice = %q", plain.Category)
+	}
+	e.do("DELETE", "/api/v1/admin/warehouses/"+w.ID+"/items/"+plain.ID, owner, nil, 204, nil)
 
-	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/items/"+item.ID, owner, map[string]any{"name": "Oak table (large)", "category": "Furniture", "price": 150}, 200, &item)
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/items/"+item.ID, owner, map[string]any{"name": "Oak table (large)", "category": "furniture", "price": 150}, 200, &item)
 	if item.Name != "Oak table (large)" || len(item.PhotoURLs) != 0 {
 		t.Fatalf("updated: %+v", item)
 	}
@@ -276,7 +283,7 @@ func TestRequestsAreVisitorPrivate(t *testing.T) {
 	w, owner := e.warehouse(admin, "alpha")
 	_, ownerB := e.warehouse(admin, "beta")
 	var item Item
-	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Blue cups", "category": "Tableware"}, 201, &item)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Blue cups", "category": "tableware"}, 201, &item)
 
 	anna, ben := e.visitor("anna@example.com"), e.visitor("ben@example.com")
 	var req ItemRequest
