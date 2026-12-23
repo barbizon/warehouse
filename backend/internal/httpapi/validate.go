@@ -32,7 +32,9 @@ func isUUID(s string) bool {
 	return err == nil && len(s) == 36
 }
 
-func badRequest(format string, args ...any) error { return fiber.NewError(400, fmt.Sprintf(format, args...)) }
+func badRequest(format string, args ...any) error {
+	return fiber.NewError(400, fmt.Sprintf(format, args...))
+}
 
 func requiredText(field, v string, max int) (string, error) {
 	v = strings.TrimSpace(v)

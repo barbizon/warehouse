@@ -38,7 +38,15 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 }
 
 // Migrate applies every migrations/*.sql file that is not yet recorded in schema_migrations, in name order.
+//
+// When DATABASE_URL carries search_path (e.g. ?search_path=warehouse to share a database with another app),
+// that schema is created first so every table lands inside it.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	if schema := pool.Config().ConnConfig.RuntimeParams["search_path"]; schema != "" {
+		if _, err := pool.Exec(ctx, `CREATE SCHEMA IF NOT EXISTS `+pgx.Identifier{schema}.Sanitize()); err != nil {
+			return fmt.Errorf("create schema %s: %w", schema, err)
+		}
+	}
 	if _, err := pool.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`); err != nil {
 		return fmt.Errorf("create schema_migrations: %w", err)
 	}

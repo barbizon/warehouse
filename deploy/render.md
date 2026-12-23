@@ -11,7 +11,7 @@
 | Key | Value |
 |---|---|
 | `APP_ENV` | `production` |
-| `DATABASE_URL` | Internal Database URL of `warehouse-db` |
+| `DATABASE_URL` | Internal Database URL. To share a database with another app, append `?search_path=warehouse` (or `&search_path=warehouse`): the API then creates and uses its own `warehouse` schema. |
 | `SESSION_SECRET` | random, 32+ characters |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | the main admin; created on first start only (password 12+ characters) |
 | `CORS_ORIGINS` | exact frontend URL, e.g. `https://warehouse-frontend.onrender.com` (comma-separate several) |

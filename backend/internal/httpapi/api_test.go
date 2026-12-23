@@ -112,7 +112,9 @@ func (e *env) warehouse(admin, slug string) (Warehouse, string) {
 	return w, e.staffLogin(slug+"-owner", "owner-password")
 }
 
-func future(h int) string { return time.Now().Add(time.Duration(h) * time.Hour).UTC().Format(time.RFC3339) }
+func future(h int) string {
+	return time.Now().Add(time.Duration(h) * time.Hour).UTC().Format(time.RFC3339)
+}
 
 func TestVisitorAuth(t *testing.T) {
 	e := newEnv(t)
