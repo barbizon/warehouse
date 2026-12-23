@@ -1,0 +1,91 @@
+import { useId } from 'react'
+import type { ChangeEvent } from 'react'
+import { imageSrc } from '../api'
+import { uploadImage } from '../image'
+import { useAction } from '../util'
+import { Msg } from './Feedback'
+
+/** Single optional image: upload (downscaled), replace, remove. */
+export function ImageField({ label, value, onChange }: { label: string; value: string; onChange: (url: string) => void }) {
+  const id = useId()
+  const act = useAction()
+
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    act.run(async () => {
+      onChange(await uploadImage(file))
+    })
+  }
+
+  return (
+    <div className="field">
+      <span className="field-label">{label}</span>
+      {value && <img className="upload-preview" src={imageSrc(value)} alt="" />}
+      <div className="row">
+        <label className="btn btn-sm btn-ghost file-btn" aria-disabled={act.busy}>
+          <input id={id} type="file" accept="image/*" className="sr-only" onChange={pick} disabled={act.busy} />
+          {act.busy ? 'Uploading…' : value ? 'Replace image' : 'Upload image'}
+        </label>
+        {value && !act.busy && (
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange('')}>Remove</button>
+        )}
+      </div>
+      <Msg error={act.error} />
+    </div>
+  )
+}
+
+/** Ordered list of photos: add several, reorder, remove. First photo is the cover. */
+export function PhotoListField({ label, value, onChange }: { label: string; value: string[]; onChange: (urls: string[]) => void }) {
+  const act = useAction()
+
+  const add = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length === 0) return
+    act.run(async () => {
+      const added: string[] = []
+      for (const f of files) {
+        added.push(await uploadImage(f))
+      }
+      onChange([...value, ...added])
+    })
+  }
+  const move = (i: number, d: number) => {
+    const next = value.slice()
+    const j = i + d
+    ;[next[i], next[j]] = [next[j], next[i]]
+    onChange(next)
+  }
+  const remove = (i: number) => onChange(value.filter((_, k) => k !== i))
+
+  return (
+    <div className="field">
+      <span className="field-label">{label}</span>
+      {value.length > 0 && (
+        <ul className="photo-list">
+          {value.map((u, i) => (
+            <li key={u}>
+              <img src={imageSrc(u)} alt={`Photo ${i + 1}`} />
+              <div className="photo-actions">
+                {i === 0 && <span className="small muted">Cover</span>}
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`}>←</button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label={`Move photo ${i + 1} later`}>→</button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => remove(i)} aria-label={`Remove photo ${i + 1}`}>Remove</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="row">
+        <label className="btn btn-sm btn-ghost file-btn" aria-disabled={act.busy}>
+          <input type="file" accept="image/*" multiple className="sr-only" onChange={add} disabled={act.busy} />
+          {act.busy ? 'Uploading…' : 'Add photos'}
+        </label>
+      </div>
+      <Msg error={act.error} />
+    </div>
+  )
+}

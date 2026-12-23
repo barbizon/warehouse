@@ -1,0 +1,144 @@
+package httpapi
+
+import (
+	"errors"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5"
+)
+
+// visitorID returns the signed-in visitor's id, or nil for anonymous and staff callers.
+func visitorID(c *fiber.Ctx) *string {
+	if cl := currentClaims(c); cl != nil && cl.Role == roleVisitor {
+		return &cl.Subject
+	}
+	return nil
+}
+
+func (s *Server) activeWarehouse(c *fiber.Ctx) (Warehouse, error) {
+	return one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
+		warehouseSelect+`WHERE slug=$1 AND active`, c.Params("slug"))
+}
+
+func (s *Server) listWarehouses(c *fiber.Ctx) error {
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Warehouse], warehouseSelect+`WHERE active ORDER BY name`)
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+func (s *Server) getWarehouse(c *fiber.Ctx) error {
+	w, err := s.activeWarehouse(c)
+	if err != nil {
+		return err
+	}
+	return c.JSON(w)
+}
+
+func (s *Server) upcomingEvents(c *fiber.Ctx) error {
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Event],
+		eventSelect+`WHERE `+upcomingCondition+` ORDER BY e.starts_at LIMIT 50`, visitorID(c))
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+func (s *Server) warehouseEvents(c *fiber.Ctx) error {
+	w, err := s.activeWarehouse(c)
+	if err != nil {
+		return err
+	}
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Event],
+		eventSelect+`WHERE e.warehouse_id=$2 AND `+upcomingCondition+` ORDER BY e.starts_at`, visitorID(c), w.ID)
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+func itemStatusFilter(v, fallback string) (string, error) {
+	if v == "" {
+		v = fallback
+	}
+	if err := oneOf("status", v, "available", "sold", "all"); err != nil {
+		return "", err
+	}
+	return v, nil
+}
+
+func (s *Server) warehouseItems(c *fiber.Ctx) error {
+	w, err := s.activeWarehouse(c)
+	if err != nil {
+		return err
+	}
+	status, err := itemStatusFilter(c.Query("status"), "available")
+	if err != nil {
+		return err
+	}
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE i.warehouse_id=$1
+		AND ($2='all' OR i.status=$2) AND ($3='' OR i.category=$3)
+		ORDER BY (i.status='sold'), COALESCE(i.sold_at, i.created_at) DESC LIMIT 500`, w.ID, status, c.Query("category"))
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+func (s *Server) warehouseCategories(c *fiber.Ctx) error {
+	w, err := s.activeWarehouse(c)
+	if err != nil {
+		return err
+	}
+	list, err := many(c.UserContext(), s, pgx.RowTo[string], `SELECT DISTINCT category FROM inventory_items WHERE warehouse_id=$1 ORDER BY 1`, w.ID)
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+func (s *Server) getItem(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "item not found")
+	}
+	item, err := one(c.UserContext(), s, "item not found", pgx.RowToStructByPos[Item], itemSelect+`WHERE i.id=$1 AND w.active`, id)
+	if err != nil {
+		return err
+	}
+	return c.JSON(item)
+}
+
+func (s *Server) warehouseAnnouncements(c *fiber.Ctx) error {
+	w, err := s.activeWarehouse(c)
+	if err != nil {
+		return err
+	}
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Announcement],
+		announcementSelect+`WHERE warehouse_id=$1 ORDER BY published_at DESC LIMIT 100`, w.ID)
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+func (s *Server) getImage(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "image not found")
+	}
+	var contentType string
+	var data []byte
+	err := s.db.QueryRow(c.UserContext(), `SELECT content_type, data FROM images WHERE id=$1`, id).Scan(&contentType, &data)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(404, "image not found")
+	}
+	if err != nil {
+		return err
+	}
+	c.Set(fiber.HeaderContentType, contentType)
+	c.Set(fiber.HeaderCacheControl, "public, max-age=31536000, immutable")
+	c.Set("Cross-Origin-Resource-Policy", "cross-origin")
+	return c.Send(data)
+}

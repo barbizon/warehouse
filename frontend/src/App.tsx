@@ -1,47 +1,53 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { Layout } from './components/Layout'
+import { Loading } from './components/Feedback'
+import Account from './pages/Account'
+import Admin from './pages/Admin'
+import { Login, Register, StaffLogin } from './pages/Auth'
+import Collection from './pages/Collection'
+import Home from './pages/Home'
+import ItemPage from './pages/ItemPage'
+import News from './pages/News'
+import Requests from './pages/Requests'
+import WarehousePage from './pages/Warehouse'
+import { useRoute, useScrollTop } from './router'
+import { SessionProvider, useSession } from './session'
 
-type Event = {id:string;title:string;description:string;image_url?:string;starts_at:string;ends_at?:string;coming_count:number}
-type Item = {id:string;name:string;description:string;image_url?:string;category:string;price?:number;currency:string;status:string}
-type Announcement = {id:string;title:string;body:string;image_url?:string;published_at:string}
-type Request = {id:string;visitor_name:string;visitor_email:string;description:string;status:string}
-const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api/v1'
-const date=(s:string)=>new Date(s).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
+function Routes() {
+  const { path } = useRoute()
+  const { ready } = useSession()
+  useScrollTop(path)
 
-function decodeVapidKey(value:string){const padding='='.repeat((4-value.length%4)%4);const base=(value+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+  if (!ready) return <Loading />
 
-function App(){
- const [events,setEvents]=useState<Event[]>([]),[items,setItems]=useState<Item[]>([]),[news,setNews]=useState<Announcement[]>([])
- const [token,setToken]=useState(localStorage.getItem('warehouse_token')||''),[user,setUser]=useState<any>(null),[tab,setTab]=useState('events'),[error,setError]=useState(''),[notice,setNotice]=useState('')
- const [auth,setAuth]=useState({username:'',email:'',name:'',password:''}),[isRegister,setIsRegister]=useState(false)
- const [requestText,setRequestText]=useState(''),[requests,setRequests]=useState<Request[]>([]),[myRequests,setMyRequests]=useState<any[]>([])
- const [eventForm,setEventForm]=useState({title:'',description:'',image_url:'',starts_at:'',status:'published'}),[itemForm,setItemForm]=useState({name:'',description:'',image_url:'',category:'Furniture',price:'',currency:'ILS'}),[announcementForm,setAnnouncementForm]=useState({title:'',body:'',image_url:''})
- const [reply,setReply]=useState({id:'',message:'',price:'',currency:'ILS',photo_url:''})
- async function api(path:string,opts:RequestInit={}){const res=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`} :{}),...(opts.headers||{})}});if(!res.ok){let msg='Something went wrong';try{msg=(await res.json()).error||msg}catch{};throw new Error(msg)}if(res.status===204)return null;return res.json()}
- async function refresh(){try{const [e,i,n]=await Promise.all([api('/events'),api('/inventory'),api('/announcements')]);setEvents(e);setItems(i);setNews(n);if(token){try{setUser(await api('/auth/me'))}catch{setToken('');localStorage.removeItem('warehouse_token')}}}catch(e:any){setError(e.message)}}
- useEffect(()=>{refresh()},[token])
- async function run(fn:()=>Promise<any>){setError('');setNotice('');try{await fn();setNotice('Saved successfully');await refresh()}catch(e:any){setError(e.message)}}
- async function login(e:FormEvent){e.preventDefault();await run(async()=>{const result=await api('/auth/login',{method:'POST',body:JSON.stringify(auth.username.trim()?{username:auth.username,password:auth.password}:{email:auth.email,password:auth.password})});setToken(result.token);localStorage.setItem('warehouse_token',result.token);setTab('events')})}
- async function register(e:FormEvent){e.preventDefault();await run(async()=>{const r=await api('/auth/register',{method:'POST',body:JSON.stringify({email:auth.email,name:auth.name,password:auth.password})});setToken(r.token);localStorage.setItem('warehouse_token',r.token);setTab('events')})}
- const admin=user?.role==='admin'
- async function submitEvent(e:FormEvent){e.preventDefault();await run(async()=>{await api('/admin/events',{method:'POST',body:JSON.stringify({...eventForm,starts_at:new Date(eventForm.starts_at).toISOString()})});setEventForm({title:'',description:'',image_url:'',starts_at:'',status:'published'})})}
- async function submitItem(e:FormEvent){e.preventDefault();await run(async()=>{await api('/admin/inventory',{method:'POST',body:JSON.stringify({...itemForm,price:itemForm.price?Number(itemForm.price):null})});setItemForm({...itemForm,name:'',description:'',image_url:'',price:''})})}
- async function submitNews(e:FormEvent){e.preventDefault();await run(async()=>{await api('/admin/announcements',{method:'POST',body:JSON.stringify(announcementForm)});setAnnouncementForm({title:'',body:'',image_url:''})})}
- async function loadRequests(){await run(async()=>setRequests(await api('/admin/requests')))}
- async function enableNotifications(){if(!token){setNotice('Sign in first to enable notifications.');return}const key=import.meta.env.VITE_VAPID_PUBLIC_KEY;if(!key){setError('Notifications are not configured by the site owner yet.');return}try{if(!('serviceWorker'in navigator)||!('PushManager'in window))throw new Error('Push notifications are not supported by this browser.');const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Notification permission was not granted.');const reg=await navigator.serviceWorker.register('/sw.js');const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(key)});const json=sub.toJSON();await api('/push/subscribe',{method:'POST',body:JSON.stringify({endpoint:json.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth})});setNotice('Notifications enabled.')}catch(e:any){setError(e.message)}}
- async function attend(event_id:string,status:string){if(!token){setNotice('Please sign in first to RSVP.');return}await run(()=>api('/attendance',{method:'POST',body:JSON.stringify({event_id,status})}))}
- async function createRequest(e:FormEvent){e.preventDefault();await run(async()=>{await api('/requests',{method:'POST',body:JSON.stringify({description:requestText})});setRequestText('');setMyRequests(await api('/requests/mine'))})}
- async function loadMyRequests(){await run(async()=>setMyRequests(await api('/requests/mine')))}
- async function sendReply(e:FormEvent){e.preventDefault();await run(async()=>{await api(`/admin/requests/${reply.id}/reply`,{method:'POST',body:JSON.stringify({...reply,price:reply.price?Number(reply.price):null})});setReply({id:'',message:'',price:'',currency:'ILS',photo_url:''});await loadRequests()})}
- return <main className="page"><header className="topbar"><a className="brand" href="#top">THE WAREHOUSE</a><nav><a href="#openings">Openings</a><a href="#collection">Collection</a><a href="#requests">Looking for?</a></nav><button className="text-button" onClick={()=>setTab(tab==='login'?'events':'login')}>{user?user.name:'Sign in'}</button></header>
- <section className="hero" id="top"><p className="eyebrow">Objects with a past. Ready for a new home.</p><h1>Good things<br/><em>find their way back.</em></h1><p className="intro">A changing collection of furniture, tableware, decorations and useful things rescued from old homes. Come and discover something unexpected.</p><a className="primary-link" href="#openings">See opening days <span>↗</span></a></section>
- {error&&<p className="alert">{error}</p>}{notice&&<p className="notice">{notice}</p>}
- {tab==='login'&&<section className="section"><div className="section-heading"><p className="eyebrow">Your account</p><h2>{isRegister?'Create an account':'Sign in'}</h2></div><form className="form" onSubmit={isRegister?register:login}>{isRegister&&<><label>Your name<input required value={auth.name} onChange={e=>setAuth({...auth,name:e.target.value})}/></label><label>Email<input type="email" required value={auth.email} onChange={e=>setAuth({...auth,email:e.target.value})}/></label></>}{!isRegister&&<><label>Email<input type="email" value={auth.email} onChange={e=>setAuth({...auth,email:e.target.value})} placeholder="Visitor email"/></label><label>Admin username (leave blank for visitor)<input value={auth.username} onChange={e=>setAuth({...auth,username:e.target.value})}/></label></>}<label>Password<input type="password" required minLength={8} value={auth.password} onChange={e=>setAuth({...auth,password:e.target.value})}/></label><button className="primary-link">{isRegister?'Create account':'Sign in'}</button></form><button className="text-button" onClick={()=>setIsRegister(!isRegister)}>{isRegister?'Already registered? Sign in':'New here? Create visitor account'}</button></section>}
- <section className="section" id="openings"><div className="section-heading"><p className="eyebrow">Come by and have a look</p><h2>Opening days</h2></div>{events.length===0?<p className="muted">No opening days announced yet. Check back soon.</p>:events.map(ev=><article className="event" key={ev.id}><p className="event-date">{date(ev.starts_at)}</p><div>{ev.image_url&&<img className="event-photo" src={ev.image_url} alt=""/>}<h3>{ev.title}</h3><p>{ev.description}</p><small>{ev.coming_count} {ev.coming_count===1?'person':'people'} coming</small></div><div className="event-actions"><button onClick={()=>attend(ev.id,'coming')}>I'm coming</button><button className="quiet" onClick={()=>attend(ev.id,'not_coming')}>Can't come</button></div></article>)}</section>
- <section className="section" id="collection"><div className="section-heading"><p className="eyebrow">A little bit of everything</p><h2>Find something <em>unexpected.</em></h2></div><div className="items">{items.map(item=><article className="item" key={item.id}>{item.image_url?<img className="item-image" src={item.image_url} alt={item.name}/>:<div className="item-image">✳</div>}<p className="eyebrow">{item.category}</p><h3>{item.name}</h3><p>{item.description}</p>{item.price!=null&&<strong>{item.price} {item.currency}</strong>}</article>)}{items.length===0&&<p className="muted">The collection is being updated. New pieces will appear here.</p>}</div></section>
- <section className="section"><div className="section-heading"><p className="eyebrow">From the warehouse</p><h2>News & notes</h2></div>{news.map(n=><article className="event" key={n.id}><p className="event-date">{date(n.published_at)}</p><div>{n.image_url&&<img className="event-photo" src={n.image_url} alt=""/>}<h3>{n.title}</h3><p>{n.body}</p></div></article>)}</section>
- <section className="section" id="requests"><div className="split"><div><p className="eyebrow">Looking for something?</p><h2>Tell us what<br/><em>you need.</em></h2></div><p className="section-copy">Describe the item you're looking for. If we find something that matches, we'll get back to you with a photo and details.</p></div>{token&&user?.role!=='admin'?<><button className="text-button" onClick={enableNotifications}>Enable push notifications</button> <button className="text-button" onClick={loadMyRequests}>My requests & replies</button><form className="form" onSubmit={createRequest}><label>Your request<textarea required rows={4} value={requestText} onChange={e=>setRequestText(e.target.value)} placeholder="I'm looking for..."/></label><button className="primary-link">Send request</button></form>{myRequests.map((r:any)=><article className="request-row" key={r.id}><strong>{r.description}</strong><p>{r.status}</p>{r.reply?.message&&<><p>{r.reply.message}</p>{r.reply.photo_url&&<img className="event-photo" src={r.reply.photo_url} alt="Reply photo"/>}{r.reply.price!=null&&<strong>{r.reply.price} {r.reply.currency||'ILS'}</strong>}</>}</article>)}</>:<p className="muted">Sign in or create a visitor account to send a request.</p>}</section>
- {admin&&<section className="section admin"><div className="section-heading"><p className="eyebrow">Private area</p><h2>Warehouse admin</h2></div><div className="admin-tabs"><button onClick={()=>setTab('events')}>Events</button><button onClick={()=>setTab('inventory')}>Inventory</button><button onClick={()=>setTab('news')}>Announcements</button><button onClick={()=>{setTab('requests');loadRequests()}}>Requests</button></div>{tab==='events'&&<><h3>Add opening day</h3><form className="form" onSubmit={submitEvent}><label>Title<input required value={eventForm.title} onChange={e=>setEventForm({...eventForm,title:e.target.value})}/></label><label>Photo URL (optional)<input type="url" value={eventForm.image_url} onChange={e=>setEventForm({...eventForm,image_url:e.target.value})}/></label><label>Description<textarea value={eventForm.description} onChange={e=>setEventForm({...eventForm,description:e.target.value})}/></label><label>Date and time<input required type="datetime-local" value={eventForm.starts_at} onChange={e=>setEventForm({...eventForm,starts_at:e.target.value})}/></label><label>Visibility<select value={eventForm.status} onChange={e=>setEventForm({...eventForm,status:e.target.value})}><option value="published">Published</option><option value="draft">Draft</option></select></label><button className="primary-link">Create event</button></form>{events.map(ev=><p className="admin-row" key={ev.id}>{ev.title} · {date(ev.starts_at)} <button onClick={()=>run(()=>api(`/admin/events/${ev.id}`,{method:'DELETE'}))}>Delete</button><button onClick={()=>run(async()=>{const a=await api(`/admin/events/${ev.id}/attendance`);alert(a.map((x:any)=>`${x.name} — ${x.status}`).join('\n')||'No responses yet')})}>Attendance list</button></p>)}</>}{tab==='inventory'&&<><h3>Add item</h3><form className="form" onSubmit={submitItem}><label>Name<input required value={itemForm.name} onChange={e=>setItemForm({...itemForm,name:e.target.value})}/></label><label>Photo URL (optional)<input type="url" value={itemForm.image_url} onChange={e=>setItemForm({...itemForm,image_url:e.target.value})}/></label><label>Description<textarea value={itemForm.description} onChange={e=>setItemForm({...itemForm,description:e.target.value})}/></label><label>Category<input required value={itemForm.category} onChange={e=>setItemForm({...itemForm,category:e.target.value})}/></label><label>Price (optional)<input type="number" step="0.01" value={itemForm.price} onChange={e=>setItemForm({...itemForm,price:e.target.value})}/></label><button className="primary-link">Add item</button></form>{items.map(i=><p className="admin-row" key={i.id}>{i.name} <button onClick={()=>run(()=>api(`/admin/inventory/${i.id}`,{method:'PATCH',body:JSON.stringify({status:'sold',name:i.name,description:i.description,category:i.category,image_url:i.image_url,currency:i.currency,price:i.price})}))}>Mark sold</button><button onClick={()=>run(()=>api(`/admin/inventory/${i.id}`,{method:'DELETE'}))}>Delete</button></p>)}</>}{tab==='news'&&<><h3>Publish announcement</h3><form className="form" onSubmit={submitNews}><label>Title<input required value={announcementForm.title} onChange={e=>setAnnouncementForm({...announcementForm,title:e.target.value})}/></label><label>Photo URL (optional)<input type="url" value={announcementForm.image_url} onChange={e=>setAnnouncementForm({...announcementForm,image_url:e.target.value})}/></label><label>Text<textarea value={announcementForm.body} onChange={e=>setAnnouncementForm({...announcementForm,body:e.target.value})}/></label><button className="primary-link">Publish</button></form></>}{tab==='requests'&&<><h3>Visitor requests</h3>{requests.map(r=><article className="request-row" key={r.id}><strong>{r.visitor_name} · {r.visitor_email}</strong><p>{r.description}</p><small>{r.status}</small>{r.status!=='closed'&&<button onClick={()=>setReply({...reply,id:r.id})}>Reply</button>}</article>)}{reply.id&&<form className="form" onSubmit={sendReply}><h3>Send one response</h3><label>Message<textarea value={reply.message} onChange={e=>setReply({...reply,message:e.target.value})}/></label><label>Price<input type="number" step="0.01" value={reply.price} onChange={e=>setReply({...reply,price:e.target.value})}/></label><label>Photo URL<input type="url" placeholder="https://..." value={reply.photo_url} onChange={e=>setReply({...reply,photo_url:e.target.value})}/></label><button className="primary-link">Send reply</button></form>}</>}</section>}
- <footer><span>THE WAREHOUSE</span><span>Second-hand, thoughtfully collected.</span>{user&&<button className="text-button" onClick={()=>{setToken('');setUser(null);localStorage.removeItem('warehouse_token')}}>Sign out</button>}</footer></main>
+  const p = path.split('/').filter(Boolean)
+  const [a, b, c] = p
+
+  if (p.length === 0) return <Home />
+  if (a === 'w' && b && p.length === 2) return <WarehousePage key={b} slug={b} />
+  if (a === 'w' && b && c === 'collection' && p.length === 3) return <Collection key={b} slug={b} />
+  if (a === 'w' && b && c === 'news' && p.length === 3) return <News key={b} slug={b} />
+  if (a === 'item' && b && p.length === 2) return <ItemPage key={b} id={b} />
+  if (a === 'requests' && p.length === 1) return <Requests />
+  if (a === 'login' && p.length === 1) return <Login />
+  if (a === 'register' && p.length === 1) return <Register />
+  if (a === 'staff' && p.length === 1) return <StaffLogin />
+  if (a === 'account' && p.length === 1) return <Account />
+  if (a === 'admin' && p.length === 1) return <Admin />
+
+  return (
+    <>
+      <h1>Page not found</h1>
+      <p><a href="#/">Back to the warehouses</a></p>
+    </>
+  )
 }
-export default App
+
+export default function App() {
+  return (
+    <SessionProvider>
+      <Layout>
+        <Routes />
+      </Layout>
+    </SessionProvider>
+  )
+}

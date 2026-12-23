@@ -1,0 +1,79 @@
+import { clearSession, getToken } from './auth-store'
+
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+export const API_BASE = API_ORIGIN + '/api/v1'
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+type Options = {
+  body?: unknown
+  form?: FormData
+  // Do not drop the session on 401 (used where 401 may mean "wrong current password").
+  keepSession?: boolean
+}
+
+async function request<T>(method: string, path: string, opts: Options = {}): Promise<T> {
+  const headers: Record<string, string> = {}
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  let body: BodyInit | undefined
+  if (opts.form) {
+    body = opts.form
+  } else if (opts.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(opts.body)
+  }
+
+  let res: Response
+  try {
+    res = await fetch(API_BASE + path, { method, headers, body })
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your connection and try again.', 0)
+  }
+
+  if (res.status === 204) return undefined as T
+  const text = await res.text()
+  let data: unknown = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = null
+    }
+  }
+  if (!res.ok) {
+    if (res.status === 401 && token && !opts.keepSession) clearSession()
+    const msg = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : ''
+    throw new ApiError(msg || `Request failed (${res.status})`, res.status)
+  }
+  return data as T
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown, o?: Options) => request<T>('POST', path, { ...o, body }),
+  put: <T>(path: string, body?: unknown, o?: Options) => request<T>('PUT', path, { ...o, body }),
+  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
+  del: <T = void>(path: string, body?: unknown) => request<T>('DELETE', path, { body }),
+  upload: (file: Blob, name: string) => {
+    const form = new FormData()
+    form.append('file', file, name)
+    return request<{ url: string }>('POST', '/admin/images', { form })
+  },
+}
+
+export function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : 'Something went wrong.'
+}
+
+// Relative `/api/...` image URLs are served by the API host; absolute ones pass through.
+export function imageSrc(url: string | null | undefined): string {
+  if (!url) return ''
+  return url.startsWith('/') ? API_ORIGIN + url : url
+}

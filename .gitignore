@@ -5,3 +5,5 @@ dist/
 bin/
 *.log
 .DS_Store
+*.test
+coverage.out

@@ -1,0 +1,124 @@
+# Warehouse API (v1)
+
+Base URL: `${VITE_API_URL}/api/v1`. JSON everywhere except image upload and image download.
+Errors are always `{"error": "human readable message"}` with a 4xx/5xx status.
+Auth: `Authorization: Bearer <token>` (JWT, 14 days). Times are RFC 3339 strings. Prices are JSON numbers (2 decimals) or `null`.
+
+## Roles
+
+- `visitor` — registers with email + password. One account works for every warehouse.
+- `owner` — staff account bound to one warehouse (`warehouse_id`). Manages that warehouse only.
+- `superadmin` — the platform's main admin (bootstrapped from `ADMIN_USERNAME`/`ADMIN_PASSWORD`).
+  Creates warehouses and owner accounts, and can manage every warehouse like an owner.
+
+## Shapes
+
+```ts
+type User = { id: string; name: string; role: 'visitor'|'owner'|'superadmin';
+  email?: string;                  // visitors
+  username?: string;               // staff
+  warehouse_id?: string|null;      // owners
+  warehouse_slug?: string|null }   // owners
+type Warehouse = { id: string; slug: string; name: string; tagline: string; description: string;
+  address: string; active: boolean }
+type Event = { id: string; warehouse_id: string; warehouse_slug: string; warehouse_name: string;
+  title: string; description: string; image_url: string; starts_at: string; ends_at: string|null;
+  status: 'draft'|'published'|'cancelled'; coming_count: number; not_coming_count: number;
+  my_status: 'coming'|'not_coming'|null }   // my_status only filled for a signed-in visitor
+type Item = { id: string; warehouse_id: string; warehouse_slug: string; warehouse_name: string;
+  name: string; description: string; category: string; price: number|null; currency: string;
+  status: 'available'|'sold'; photo_urls: string[]; created_at: string; sold_at: string|null }
+type Announcement = { id: string; warehouse_id: string; title: string; body: string; image_url: string;
+  published_at: string }
+type Reply = { message: string; price: number|null; currency: string; photo_url: string; updated_at: string }
+type VisitorRequest = { id: string; warehouse_slug: string; warehouse_name: string;
+  item: { id: string; name: string } | null; description: string;
+  status: 'pending'|'answered'|'closed'; created_at: string; reply: Reply|null }
+type AdminRequest = VisitorRequest & { visitor_name: string; visitor_email: string }
+type Attendee = { visitor_name: string; visitor_email: string; status: 'coming'|'not_coming'; updated_at: string }
+type StaffAccount = { id: string; username: string; name: string; role: 'owner'|'superadmin';
+  warehouse_id: string|null; warehouse_name: string|null; created_at: string }
+```
+
+Image URLs (`image_url`, `photo_urls[]`, `photo_url`) are either absolute `https://…` URLs or
+relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative ones with `VITE_API_URL`.
+
+## Public (no auth; a visitor token is optional and fills `my_status`)
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/warehouses` | `Warehouse[]` (active only) |
+| GET | `/warehouses/:slug` | `Warehouse` |
+| GET | `/events/upcoming` | `Event[]` upcoming published events across all warehouses, soonest first |
+| GET | `/warehouses/:slug/events` | `Event[]` upcoming published events of one warehouse |
+| GET | `/warehouses/:slug/items?status=available\|sold\|all&category=X` | `Item[]` (default `available`), newest first |
+| GET | `/warehouses/:slug/categories` | `string[]` categories that have items |
+| GET | `/items/:id` | `Item` |
+| GET | `/warehouses/:slug/announcements` | `Announcement[]` newest first |
+| GET | `/images/:id` | image bytes (immutable cache) |
+
+"Upcoming" = `starts_at` (or `ends_at` when set) is later than now minus 12 hours.
+
+## Auth
+
+| Method | Path | Body | Result |
+|---|---|---|---|
+| POST | `/auth/register` | `{email, name, password}` (password ≥ 8) | 201 `{token, user}` |
+| POST | `/auth/login` | `{email, password}` | `{token, user}` (visitors) |
+| POST | `/auth/staff-login` | `{username, password}` | `{token, user}` (owner / superadmin) |
+| GET | `/auth/me` | — | `User` |
+| PUT | `/auth/password` | `{current_password, new_password}` | 204 (any role) |
+
+## Visitor (role `visitor`)
+
+| Method | Path | Body | Result |
+|---|---|---|---|
+| PUT | `/events/:id/rsvp` | `{status: 'coming'\|'not_coming'}` | `Event` (updated counts + `my_status`) |
+| POST | `/requests` | `{warehouse_slug, item_id?: string, description}` (≤ 3000 chars) | 201 `VisitorRequest` |
+| GET | `/me/requests` | — | `VisitorRequest[]` newest first |
+| POST | `/push/subscriptions` | `{endpoint, keys: {p256dh, auth}}` (the `PushSubscription.toJSON()` value) | 204 |
+| DELETE | `/push/subscriptions` | `{endpoint}` | 204 |
+| POST | `/push/test` | — | 202, queues a test notification to the caller's devices |
+
+## Staff (role `owner` for its own `:wid`, or `superadmin` for any)
+
+`:wid` is the warehouse id.
+
+| Method | Path | Body | Result |
+|---|---|---|---|
+| GET | `/admin/warehouses/:wid` | — | `Warehouse & {stats: {upcoming_events, available_items, sold_items, pending_requests}}` |
+| PUT | `/admin/warehouses/:wid` | `{name, tagline, description, address}` | `Warehouse` |
+| GET | `/admin/warehouses/:wid/events` | — | `Event[]` all statuses, newest `starts_at` first |
+| POST | `/admin/warehouses/:wid/events` | `{title, description, image_url, starts_at, ends_at?, status}` | 201 `Event` |
+| PUT | `/admin/warehouses/:wid/events/:id` | same as POST | `Event` |
+| DELETE | `/admin/warehouses/:wid/events/:id` | — | 204 |
+| GET | `/admin/warehouses/:wid/events/:id/attendance` | — | `Attendee[]` |
+| GET | `/admin/warehouses/:wid/items?status=available\|sold\|all` | — | `Item[]` (default `all`) |
+| POST | `/admin/warehouses/:wid/items` | `{name, description, category, price, currency?, status?, photo_urls}` | 201 `Item` |
+| PUT | `/admin/warehouses/:wid/items/:id` | same as POST | `Item` |
+| PATCH | `/admin/warehouses/:wid/items/:id/status` | `{status: 'available'\|'sold'}` | `Item` |
+| DELETE | `/admin/warehouses/:wid/items/:id` | — | 204 |
+| GET | `/admin/warehouses/:wid/announcements` | — | `Announcement[]` |
+| POST | `/admin/warehouses/:wid/announcements` | `{title, body, image_url}` | 201 `Announcement` |
+| PUT | `/admin/warehouses/:wid/announcements/:id` | same | `Announcement` |
+| DELETE | `/admin/warehouses/:wid/announcements/:id` | — | 204 |
+| GET | `/admin/warehouses/:wid/requests` | — | `AdminRequest[]` pending first, then newest |
+| PUT | `/admin/warehouses/:wid/requests/:id/reply` | `{message, price, currency?, photo_url}` (message required) | `AdminRequest`; queues a push to the visitor |
+| PATCH | `/admin/warehouses/:wid/requests/:id/status` | `{status: 'closed'\|'pending'\|'answered'}` | `AdminRequest` |
+| POST | `/admin/images` | `multipart/form-data` field `file` (JPEG/PNG/WebP/GIF, ≤ 5 MB) | 201 `{url}` (relative) |
+
+## Platform (role `superadmin`)
+
+| Method | Path | Body | Result |
+|---|---|---|---|
+| GET | `/platform/warehouses` | — | `Warehouse[]` including inactive |
+| POST | `/platform/warehouses` | `{slug, name, tagline, description, address}` | 201 `Warehouse` |
+| PATCH | `/platform/warehouses/:id/active` | `{active: boolean}` | `Warehouse` |
+| GET | `/platform/staff` | — | `StaffAccount[]` |
+| POST | `/platform/staff` | `{username, name, password, warehouse_id}` (creates an owner) | 201 `StaffAccount` |
+| PUT | `/platform/staff/:id/password` | `{password}` | 204 |
+| DELETE | `/platform/staff/:id` | — | 204 (owners only) |
+
+## Push payload (what the service worker receives)
+
+`{"title": string, "body": string, "url": string}` — `url` is a frontend hash route such as `/#/requests`.

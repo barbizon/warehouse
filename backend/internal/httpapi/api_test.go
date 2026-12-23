@@ -1,0 +1,453 @@
+package httpapi
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/barbizon/warehouse/backend/internal/config"
+	"github.com/barbizon/warehouse/backend/internal/db"
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Integration tests run against a disposable PostgreSQL database named by TEST_DATABASE_URL.
+// The public schema of that database is dropped and recreated.
+
+type env struct {
+	t    *testing.T
+	app  *fiber.App
+	srv  *Server
+	pool *pgxpool.Pool
+}
+
+func newEnv(t *testing.T) *env {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := db.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if _, err = pool.Exec(ctx, `DROP SCHEMA public CASCADE; CREATE SCHEMA public`); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{AppEnv: "test", SessionSecret: "test-secret-test-secret-test-secret!", AdminUsername: "admin",
+		AdminPassword: "admin-password-123", DefaultCurrency: "ILS", CORSOrigins: []string{"https://shop.example"}}
+	srv := NewServer(cfg, pool)
+	if err = srv.EnsureSuperadmin(ctx); err != nil {
+		t.Fatal(err)
+	}
+	return &env{t: t, app: srv.App(), srv: srv, pool: pool}
+}
+
+func (e *env) do(method, path, token string, body any, wantStatus int, out any) {
+	e.t.Helper()
+	var r io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		r = bytes.NewReader(b)
+	}
+	req := httptest.NewRequest(method, path, r)
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	e.send(req, wantStatus, out)
+}
+
+func (e *env) send(req *http.Request, wantStatus int, out any) {
+	e.t.Helper()
+	resp, err := e.app.Test(req, 10000)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != wantStatus {
+		e.t.Fatalf("%s %s: status %d, want %d: %s", req.Method, req.URL.Path, resp.StatusCode, wantStatus, raw)
+	}
+	if out != nil {
+		if err = json.Unmarshal(raw, out); err != nil {
+			e.t.Fatalf("%s %s: decode %s: %v", req.Method, req.URL.Path, raw, err)
+		}
+	}
+}
+
+type authResp struct {
+	Token string   `json:"token"`
+	User  userJSON `json:"user"`
+}
+
+func (e *env) staffLogin(user, pw string) string {
+	var a authResp
+	e.do("POST", "/api/v1/auth/staff-login", "", map[string]string{"username": user, "password": pw}, 200, &a)
+	return a.Token
+}
+
+func (e *env) visitor(email string) string {
+	var a authResp
+	e.do("POST", "/api/v1/auth/register", "", map[string]string{"email": email, "name": "Visitor " + email, "password": "visitor-pass"}, 201, &a)
+	return a.Token
+}
+
+// warehouse creates a warehouse plus its owner and returns the warehouse and an owner token.
+func (e *env) warehouse(admin, slug string) (Warehouse, string) {
+	var w Warehouse
+	e.do("POST", "/api/v1/platform/warehouses", admin, map[string]string{"slug": slug, "name": "WH " + slug}, 201, &w)
+	e.do("POST", "/api/v1/platform/staff", admin, map[string]string{"username": slug + "-owner", "name": "Owner", "password": "owner-password", "warehouse_id": w.ID}, 201, nil)
+	return w, e.staffLogin(slug+"-owner", "owner-password")
+}
+
+func future(h int) string { return time.Now().Add(time.Duration(h) * time.Hour).UTC().Format(time.RFC3339) }
+
+func TestVisitorAuth(t *testing.T) {
+	e := newEnv(t)
+	tok := e.visitor("anna@example.com")
+	var me userJSON
+	e.do("GET", "/api/v1/auth/me", tok, nil, 200, &me)
+	if me.Role != roleVisitor || me.Email != "anna@example.com" {
+		t.Fatalf("me = %+v", me)
+	}
+	e.do("POST", "/api/v1/auth/register", "", map[string]string{"email": "ANNA@example.com", "name": "A", "password": "another-pass"}, 409, nil)
+	e.do("POST", "/api/v1/auth/register", "", map[string]string{"email": "bad", "name": "A", "password": "another-pass"}, 400, nil)
+	e.do("POST", "/api/v1/auth/register", "", map[string]string{"email": "b@example.com", "name": "A", "password": "short"}, 400, nil)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "anna@example.com", "password": "wrong-pass"}, 401, nil)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "Anna@Example.com", "password": "visitor-pass"}, 200, nil)
+	e.do("PUT", "/api/v1/auth/password", tok, map[string]string{"current_password": "visitor-pass", "new_password": "new-visitor-pass"}, 204, nil)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "anna@example.com", "password": "new-visitor-pass"}, 200, nil)
+
+	var stored string
+	if err := e.pool.QueryRow(context.Background(), `SELECT password_hash FROM visitors`).Scan(&stored); err != nil || stored == "new-visitor-pass" || len(stored) < 50 {
+		t.Fatalf("password not hashed: %q %v", stored, err)
+	}
+}
+
+func TestTokensRejected(t *testing.T) {
+	e := newEnv(t)
+	e.do("GET", "/api/v1/auth/me", "", nil, 401, nil)
+	e.do("GET", "/api/v1/auth/me", "not-a-token", nil, 401, nil)
+	// alg=none token with a superadmin claim
+	none := "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJyb2xlIjoic3VwZXJhZG1pbiIsInN1YiI6IngiLCJleHAiOjk5OTk5OTk5OTl9."
+	e.do("GET", "/api/v1/platform/warehouses", none, nil, 401, nil)
+	other := NewServer(config.Config{SessionSecret: "a-completely-different-secret-value!!"}, nil)
+	forged, _ := other.issueToken(roleSuperadmin, "00000000-0000-0000-0000-000000000000")
+	e.do("GET", "/api/v1/platform/warehouses", forged, nil, 401, nil)
+}
+
+func TestAccessControl(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	a, ownerA := e.warehouse(admin, "alpha")
+	b, _ := e.warehouse(admin, "beta")
+	vis := e.visitor("v@example.com")
+
+	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", "", nil, 401, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", vis, nil, 403, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", ownerA, nil, 200, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/requests", ownerA, nil, 403, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+b.ID+"/items", ownerA, map[string]any{"name": "x", "category": "y"}, 403, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/requests", admin, nil, 200, nil)
+	e.do("GET", "/api/v1/platform/staff", ownerA, nil, 403, nil)
+	e.do("POST", "/api/v1/platform/warehouses", ownerA, map[string]string{"slug": "gamma", "name": "G"}, 403, nil)
+	e.do("PUT", "/api/v1/events/"+a.ID+"/rsvp", ownerA, map[string]string{"status": "coming"}, 403, nil)
+
+	// An item of warehouse A cannot be changed through warehouse B's scope by B's admin path.
+	var item Item
+	e.do("POST", "/api/v1/admin/warehouses/"+a.ID+"/items", ownerA, map[string]any{"name": "Chair", "category": "Furniture"}, 201, &item)
+	e.do("DELETE", "/api/v1/admin/warehouses/"+b.ID+"/items/"+item.ID, admin, nil, 404, nil)
+
+	// A deleted owner loses access at once.
+	var staff []staffAccount
+	e.do("GET", "/api/v1/platform/staff", admin, nil, 200, &staff)
+	for i := range staff {
+		if staff[i].Username == "alpha-owner" {
+			e.do("DELETE", "/api/v1/platform/staff/"+staff[i].ID, admin, nil, 204, nil)
+		}
+		if staff[i].Role == roleSuperadmin {
+			e.do("DELETE", "/api/v1/platform/staff/"+staff[i].ID, admin, nil, 404, nil)
+		}
+	}
+	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", ownerA, nil, 401, nil)
+}
+
+func TestRSVP(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	var ev, draft Event
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]string{"title": "Winter opening", "starts_at": future(48), "status": "published"}, 201, &ev)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]string{"title": "Draft", "starts_at": future(72), "status": "draft"}, 201, &draft)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]string{"title": "Bad", "starts_at": future(5), "ends_at": future(4)}, 400, nil)
+
+	v1, v2 := e.visitor("one@example.com"), e.visitor("two@example.com")
+	var got Event
+	e.do("PUT", "/api/v1/events/"+ev.ID+"/rsvp", v1, map[string]string{"status": "coming"}, 200, &got)
+	e.do("PUT", "/api/v1/events/"+ev.ID+"/rsvp", v2, map[string]string{"status": "coming"}, 200, nil)
+	e.do("PUT", "/api/v1/events/"+ev.ID+"/rsvp", v1, map[string]string{"status": "not_coming"}, 200, &got)
+	if got.ComingCount != 1 || got.NotComingCount != 1 || got.MyStatus == nil || *got.MyStatus != "not_coming" {
+		t.Fatalf("after change: %+v", got)
+	}
+	e.do("PUT", "/api/v1/events/"+ev.ID+"/rsvp", v1, map[string]string{"status": "maybe"}, 400, nil)
+	e.do("PUT", "/api/v1/events/"+draft.ID+"/rsvp", v1, map[string]string{"status": "coming"}, 404, nil)
+
+	var n int
+	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM attendance WHERE event_id=$1`, ev.ID).Scan(&n)
+	if n != 2 {
+		t.Fatalf("attendance rows = %d, want 2", n)
+	}
+	var public []Event
+	e.do("GET", "/api/v1/warehouses/alpha/events", v1, nil, 200, &public)
+	if len(public) != 1 || public[0].MyStatus == nil || *public[0].MyStatus != "not_coming" {
+		t.Fatalf("public events: %+v", public)
+	}
+	var attendees []map[string]any
+	e.do("GET", "/api/v1/admin/warehouses/"+w.ID+"/events/"+ev.ID+"/attendance", owner, nil, 200, &attendees)
+	if len(attendees) != 2 || attendees[0]["visitor_name"] == "" {
+		t.Fatalf("attendees: %+v", attendees)
+	}
+	// Publishing the draft later makes it public.
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/events/"+draft.ID, owner, map[string]string{"title": "Now public", "starts_at": future(72), "status": "published"}, 200, nil)
+	e.do("GET", "/api/v1/events/upcoming", "", nil, 200, &public)
+	if len(public) != 2 {
+		t.Fatalf("upcoming = %d, want 2", len(public))
+	}
+}
+
+func TestInventory(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	var item Item
+	price := 120.5
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Oak table", "category": "Furniture", "price": price,
+		"photo_urls": []string{"https://img.example/1.jpg", "/api/v1/images/0b5c1b9e-6c1e-4a51-9a63-4f7a4f0b0d11"}}, 201, &item)
+	if item.Price == nil || *item.Price != price || len(item.PhotoURLs) != 2 || item.Currency != "ILS" || item.Status != "available" {
+		t.Fatalf("created: %+v", item)
+	}
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "x", "category": "y", "photo_urls": []string{"javascript:alert(1)"}}, 400, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "x", "category": "y", "price": -1}, 400, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "", "category": "y"}, 400, nil)
+
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/items/"+item.ID, owner, map[string]any{"name": "Oak table (large)", "category": "Furniture", "price": 150}, 200, &item)
+	if item.Name != "Oak table (large)" || len(item.PhotoURLs) != 0 {
+		t.Fatalf("updated: %+v", item)
+	}
+	e.do("PATCH", "/api/v1/admin/warehouses/"+w.ID+"/items/"+item.ID+"/status", owner, map[string]string{"status": "sold"}, 200, &item)
+	if item.Status != "sold" || item.SoldAt == nil {
+		t.Fatalf("sold: %+v", item)
+	}
+	var list []Item
+	e.do("GET", "/api/v1/warehouses/alpha/items", "", nil, 200, &list)
+	if len(list) != 0 {
+		t.Fatalf("available list has sold item")
+	}
+	e.do("GET", "/api/v1/warehouses/alpha/items?status=sold", "", nil, 200, &list)
+	if len(list) != 1 {
+		t.Fatalf("sold list = %d", len(list))
+	}
+	e.do("GET", "/api/v1/items/"+item.ID, "", nil, 200, &item)
+	e.do("GET", "/api/v1/items/not-a-uuid", "", nil, 404, nil)
+
+	// A deactivated warehouse disappears from the public site.
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/active", admin, map[string]bool{"active": false}, 200, nil)
+	e.do("GET", "/api/v1/items/"+item.ID, "", nil, 404, nil)
+	e.do("GET", "/api/v1/warehouses/alpha", "", nil, 404, nil)
+}
+
+func TestRequestsAreVisitorPrivate(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	_, ownerB := e.warehouse(admin, "beta")
+	var item Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Blue cups", "category": "Tableware"}, 201, &item)
+
+	anna, ben := e.visitor("anna@example.com"), e.visitor("ben@example.com")
+	var req ItemRequest
+	e.do("POST", "/api/v1/requests", anna, map[string]any{"warehouse_slug": "alpha", "item_id": item.ID, "description": "Do you have 6 of these?"}, 201, &req)
+	if req.Item == nil || req.Item.Name != "Blue cups" || req.Status != "pending" {
+		t.Fatalf("request: %+v", req)
+	}
+	e.do("POST", "/api/v1/requests", ben, map[string]any{"warehouse_slug": "beta", "item_id": item.ID, "description": "x"}, 400, nil)
+	e.do("POST", "/api/v1/requests", ben, map[string]any{"warehouse_slug": "alpha", "description": "   "}, 400, nil)
+	e.do("POST", "/api/v1/requests", "", map[string]any{"warehouse_slug": "alpha", "description": "x"}, 401, nil)
+
+	_, err := e.pool.Exec(context.Background(), `INSERT INTO push_subscriptions(endpoint, visitor_id, p256dh, auth) SELECT 'https://push.example/1', id, 'k', 'a' FROM visitors WHERE email='anna@example.com'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/requests/"+req.ID+"/reply", ownerB, map[string]any{"message": "hi"}, 403, nil)
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/requests/"+req.ID+"/reply", owner, map[string]any{"message": ""}, 400, nil)
+	var replied ItemRequest
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/requests/"+req.ID+"/reply", owner,
+		map[string]any{"message": "Yes, 6 cups", "price": 60, "photo_url": "https://img.example/cups.jpg"}, 200, &replied)
+	if replied.Status != "answered" || replied.Reply == nil || replied.VisitorEmail != "anna@example.com" {
+		t.Fatalf("reply: %+v", replied)
+	}
+
+	var mine []ItemRequest
+	e.do("GET", "/api/v1/me/requests", anna, nil, 200, &mine)
+	if len(mine) != 1 || mine[0].Reply == nil || mine[0].Reply.Message != "Yes, 6 cups" || *mine[0].Reply.Price != 60 || mine[0].VisitorEmail != "" {
+		t.Fatalf("anna's requests: %+v", mine)
+	}
+	e.do("GET", "/api/v1/me/requests", ben, nil, 200, &mine)
+	if len(mine) != 0 {
+		t.Fatalf("ben sees %d requests of others", len(mine))
+	}
+
+	var payload string
+	if err = e.pool.QueryRow(context.Background(), `SELECT payload::text FROM notification_jobs WHERE status='pending'`).Scan(&payload); err != nil {
+		t.Fatalf("no notification queued: %v", err)
+	}
+	var p pushPayload
+	_ = json.Unmarshal([]byte(payload), &p)
+	if p.URL != "/#/requests" || p.Body != "Yes, 6 cups" {
+		t.Fatalf("payload: %s", payload)
+	}
+
+	var closed ItemRequest
+	e.do("PATCH", "/api/v1/admin/warehouses/"+w.ID+"/requests/"+req.ID+"/status", owner, map[string]string{"status": "closed"}, 200, &closed)
+	if closed.Status != "closed" {
+		t.Fatalf("close: %+v", closed)
+	}
+}
+
+func TestPushSubscriptionAndDelivery(t *testing.T) {
+	e := newEnv(t)
+	tok := e.visitor("anna@example.com")
+	sub := map[string]any{"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": map[string]string{"p256dh": "key1", "auth": "auth1"}}
+	e.do("POST", "/api/v1/push/subscriptions", tok, sub, 204, nil)
+	sub["keys"] = map[string]string{"p256dh": "key2", "auth": "auth2"}
+	e.do("POST", "/api/v1/push/subscriptions", tok, sub, 204, nil)
+	e.do("POST", "/api/v1/push/subscriptions", tok, map[string]any{"endpoint": "http://insecure", "keys": map[string]string{"p256dh": "k", "auth": "a"}}, 400, nil)
+	var n int
+	var key string
+	_ = e.pool.QueryRow(context.Background(), `SELECT count(*), max(p256dh) FROM push_subscriptions`).Scan(&n, &key)
+	if n != 1 || key != "key2" {
+		t.Fatalf("subscriptions = %d (%s)", n, key)
+	}
+	// Without VAPID keys the test endpoint reports that push is off.
+	e.do("POST", "/api/v1/push/test", tok, nil, 503, nil)
+	e.do("DELETE", "/api/v1/push/subscriptions", tok, map[string]string{"endpoint": "https://fcm.googleapis.com/fcm/send/abc"}, 204, nil)
+	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM push_subscriptions`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("subscription not removed")
+	}
+}
+
+func TestPushWorkerDropsExpiredSubscriptions(t *testing.T) {
+	e := newEnv(t)
+	e.visitor("anna@example.com")
+	gone := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusGone) }))
+	defer gone.Close()
+	ok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" || r.Header.Get("Content-Encoding") != "aes128gcm" {
+			w.WriteHeader(400)
+			return
+		}
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer ok.Close()
+	ctx := context.Background()
+	priv, pub, err := generateTestVAPID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.srv.cfg.VAPIDPrivateKey, e.srv.cfg.VAPIDPublicKey, e.srv.cfg.VAPIDSubject = priv, pub, "mailto:test@example.com"
+	// Real browser keys are needed to encrypt; use a valid P-256 public key and 16-byte auth secret.
+	p256dh, auth := testSubscriberKeys(t)
+	for _, endpoint := range []string{gone.URL + "/gone", ok.URL + "/ok"} {
+		if _, err = e.pool.Exec(ctx, `INSERT INTO push_subscriptions(endpoint, visitor_id, p256dh, auth) SELECT $1, id, $2, $3 FROM visitors`, endpoint, p256dh, auth); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var vid string
+	_ = e.pool.QueryRow(ctx, `SELECT id::text FROM visitors`).Scan(&vid)
+	if err = e.srv.enqueue(ctx, []string{vid}, pushPayload{Title: "t", Body: "b", URL: "/"}); err != nil {
+		t.Fatal(err)
+	}
+	e.srv.ProcessNotifications(ctx)
+	var status string
+	var subs int
+	_ = e.pool.QueryRow(ctx, `SELECT status FROM notification_jobs`).Scan(&status)
+	_ = e.pool.QueryRow(ctx, `SELECT count(*) FROM push_subscriptions`).Scan(&subs)
+	if status != "sent" || subs != 1 {
+		t.Fatalf("status=%s subs=%d, want sent and 1", status, subs)
+	}
+}
+
+func TestImageUpload(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	png := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa7V\xbd\xfa\x00\x00\x00\x00IEND\xaeB`\x82")
+	upload := func(token string, data []byte, want int) map[string]string {
+		var buf bytes.Buffer
+		mw := multipart.NewWriter(&buf)
+		fw, _ := mw.CreateFormFile("file", "photo.png")
+		_, _ = fw.Write(data)
+		_ = mw.Close()
+		req := httptest.NewRequest("POST", "/api/v1/admin/images", &buf)
+		req.Header.Set("Content-Type", mw.FormDataContentType())
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		out := map[string]string{}
+		var target any
+		if want == 201 {
+			target = &out
+		}
+		e.send(req, want, target)
+		return out
+	}
+	upload("", png, 401)
+	upload(e.visitor("v@example.com"), png, 403)
+	upload(admin, []byte("<html><script>alert(1)</script></html>"), 400)
+	res := upload(admin, png, 201)
+
+	req := httptest.NewRequest("GET", res["url"], nil)
+	resp, err := e.app.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "image/png" || !bytes.Equal(body, png) {
+		t.Fatalf("download: %d %s", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+}
+
+func TestCORS(t *testing.T) {
+	e := newEnv(t)
+	for origin, allowed := range map[string]bool{"https://shop.example": true, "https://evil.example": false} {
+		req := httptest.NewRequest("OPTIONS", "/api/v1/warehouses", nil)
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Access-Control-Request-Method", "POST")
+		resp, err := e.app.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := resp.Header.Get("Access-Control-Allow-Origin")
+		if (got == origin) != allowed {
+			t.Fatalf("origin %s: allow-origin=%q", origin, got)
+		}
+	}
+	var health map[string]any
+	e.do("GET", "/health", "", nil, 200, &health)
+	if health["database"] != "ok" {
+		t.Fatalf("health: %v", health)
+	}
+	e.do("GET", "/api/v1/nope", "", nil, 404, nil)
+}

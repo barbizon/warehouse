@@ -1,0 +1,116 @@
+export type Role = 'visitor' | 'owner' | 'superadmin'
+
+export type User = {
+  id: string
+  name: string
+  role: Role
+  email?: string
+  username?: string
+  warehouse_id?: string | null
+  warehouse_slug?: string | null
+}
+
+export type Warehouse = {
+  id: string
+  slug: string
+  name: string
+  tagline: string
+  description: string
+  address: string
+  active: boolean
+}
+
+export type WarehouseStats = {
+  upcoming_events: number
+  available_items: number
+  sold_items: number
+  pending_requests: number
+}
+
+export type EventStatus = 'draft' | 'published' | 'cancelled'
+export type RsvpStatus = 'coming' | 'not_coming'
+
+export type WarehouseEvent = {
+  id: string
+  warehouse_id: string
+  warehouse_slug: string
+  warehouse_name: string
+  title: string
+  description: string
+  image_url: string
+  starts_at: string
+  ends_at: string | null
+  status: EventStatus
+  coming_count: number
+  not_coming_count: number
+  my_status: RsvpStatus | null
+}
+
+export type ItemStatus = 'available' | 'sold'
+
+export type Item = {
+  id: string
+  warehouse_id: string
+  warehouse_slug: string
+  warehouse_name: string
+  name: string
+  description: string
+  category: string
+  price: number | null
+  currency: string
+  status: ItemStatus
+  photo_urls: string[]
+  created_at: string
+  sold_at: string | null
+}
+
+export type Announcement = {
+  id: string
+  warehouse_id: string
+  title: string
+  body: string
+  image_url: string
+  published_at: string
+}
+
+export type Reply = {
+  message: string
+  price: number | null
+  currency: string
+  photo_url: string
+  updated_at: string
+}
+
+export type RequestStatus = 'pending' | 'answered' | 'closed'
+
+export type VisitorRequest = {
+  id: string
+  warehouse_slug: string
+  warehouse_name: string
+  item: { id: string; name: string } | null
+  description: string
+  status: RequestStatus
+  created_at: string
+  reply: Reply | null
+}
+
+export type AdminRequest = VisitorRequest & { visitor_name: string; visitor_email: string }
+
+export type Attendee = {
+  visitor_name: string
+  visitor_email: string
+  status: RsvpStatus
+  updated_at: string
+}
+
+export type StaffAccount = {
+  id: string
+  username: string
+  name: string
+  role: 'owner' | 'superadmin'
+  warehouse_id: string | null
+  warehouse_name: string | null
+  created_at: string
+}
+
+export type AuthResult = { token: string; user: User }

@@ -1,0 +1,150 @@
+// Package httpapi exposes the warehouse REST API.
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"log"
+	"strings"
+	"time"
+
+	"github.com/barbizon/warehouse/backend/internal/config"
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"github.com/gofiber/fiber/v2/middleware/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const maxImageBytes = 5 * 1024 * 1024
+
+type Server struct {
+	db     *pgxpool.Pool
+	cfg    config.Config
+	wakeup chan struct{}
+}
+
+func NewServer(cfg config.Config, pool *pgxpool.Pool) *Server {
+	return &Server{db: pool, cfg: cfg, wakeup: make(chan struct{}, 1)}
+}
+
+// App builds the Fiber application with every route.
+func (s *Server) App() *fiber.App {
+	app := fiber.New(fiber.Config{
+		AppName:      "Warehouse API",
+		ReadTimeout:  20 * time.Second,
+		WriteTimeout: 30 * time.Second,
+		BodyLimit:    maxImageBytes + 512*1024,
+		ErrorHandler: errorHandler,
+	})
+	app.Use(logger.New(logger.Config{Format: "${status} ${method} ${path} ${latency}\n"}))
+	app.Use(func(c *fiber.Ctx) error {
+		c.Set("X-Content-Type-Options", "nosniff")
+		c.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		c.Set("X-Frame-Options", "DENY")
+		if s.cfg.Production() {
+			c.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		return c.Next()
+	})
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: strings.Join(s.cfg.CORSOrigins, ","),
+		AllowHeaders: "Authorization, Content-Type",
+		AllowMethods: "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+		MaxAge:       600,
+	}))
+
+	app.Get("/health", s.health)
+
+	api := app.Group("/api/v1", s.optionalAuth)
+	authLimit := limiter.New(limiter.Config{Max: 20, Expiration: time.Minute, KeyGenerator: clientIP,
+		LimitReached: func(c *fiber.Ctx) error { return fiber.NewError(429, "too many attempts, try again in a minute") }})
+
+	api.Get("/warehouses", s.listWarehouses)
+	api.Get("/warehouses/:slug", s.getWarehouse)
+	api.Get("/warehouses/:slug/events", s.warehouseEvents)
+	api.Get("/warehouses/:slug/items", s.warehouseItems)
+	api.Get("/warehouses/:slug/categories", s.warehouseCategories)
+	api.Get("/warehouses/:slug/announcements", s.warehouseAnnouncements)
+	api.Get("/events/upcoming", s.upcomingEvents)
+	api.Get("/items/:id", s.getItem)
+	api.Get("/images/:id", s.getImage)
+
+	api.Post("/auth/register", authLimit, s.register)
+	api.Post("/auth/login", authLimit, s.login)
+	api.Post("/auth/staff-login", authLimit, s.staffLogin)
+	api.Get("/auth/me", s.requireAny, s.me)
+	api.Put("/auth/password", authLimit, s.requireAny, s.changePassword)
+
+	// Per-route middleware: a Group("") would apply requireVisitor to every later /api/v1 route.
+	api.Put("/events/:id/rsvp", s.requireVisitor, s.rsvp)
+	api.Post("/requests", s.requireVisitor, s.createRequest)
+	api.Get("/me/requests", s.requireVisitor, s.myRequests)
+	api.Post("/push/subscriptions", s.requireVisitor, s.subscribePush)
+	api.Delete("/push/subscriptions", s.requireVisitor, s.unsubscribePush)
+	api.Post("/push/test", s.requireVisitor, s.testPush)
+
+	staff := api.Group("/admin", s.requireStaff)
+	staff.Post("/images", s.uploadImage)
+	wh := staff.Group("/warehouses/:wid", s.warehouseScope)
+	wh.Get("", s.adminWarehouse)
+	wh.Put("", s.updateWarehouse)
+	wh.Get("/events", s.adminEvents)
+	wh.Post("/events", s.createEvent)
+	wh.Put("/events/:id", s.updateEvent)
+	wh.Delete("/events/:id", s.deleteEvent)
+	wh.Get("/events/:id/attendance", s.eventAttendance)
+	wh.Get("/items", s.adminItems)
+	wh.Post("/items", s.createItem)
+	wh.Put("/items/:id", s.updateItem)
+	wh.Patch("/items/:id/status", s.setItemStatus)
+	wh.Delete("/items/:id", s.deleteItem)
+	wh.Get("/announcements", s.adminAnnouncements)
+	wh.Post("/announcements", s.createAnnouncement)
+	wh.Put("/announcements/:id", s.updateAnnouncement)
+	wh.Delete("/announcements/:id", s.deleteAnnouncement)
+	wh.Get("/requests", s.adminRequests)
+	wh.Put("/requests/:id/reply", s.replyRequest)
+	wh.Patch("/requests/:id/status", s.setRequestStatus)
+
+	platform := api.Group("/platform", s.requireStaff, s.requireSuperadmin)
+	platform.Get("/warehouses", s.platformWarehouses)
+	platform.Post("/warehouses", s.createWarehouse)
+	platform.Patch("/warehouses/:id/active", s.setWarehouseActive)
+	platform.Get("/staff", s.listStaff)
+	platform.Post("/staff", s.createStaff)
+	platform.Put("/staff/:id/password", s.resetStaffPassword)
+	platform.Delete("/staff/:id", s.deleteStaff)
+	return app
+}
+
+func (s *Server) health(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.UserContext(), 3*time.Second)
+	defer cancel()
+	if err := s.db.Ping(ctx); err != nil {
+		log.Printf("health: database ping failed: %v", err)
+		return c.Status(503).JSON(fiber.Map{"status": "degraded", "service": "warehouse-api", "database": "unreachable"})
+	}
+	return c.JSON(fiber.Map{"status": "ok", "service": "warehouse-api", "database": "ok", "push": s.cfg.PushEnabled()})
+}
+
+// errorHandler returns every error as {"error": "..."}; unexpected errors are logged and hidden from the client.
+func errorHandler(c *fiber.Ctx, err error) error {
+	code, msg := fiber.StatusInternalServerError, "internal server error"
+	var fe *fiber.Error
+	if errors.As(err, &fe) {
+		code, msg = fe.Code, fe.Message
+	} else {
+		log.Printf("ERROR %s %s: %v", c.Method(), c.Path(), err)
+	}
+	return c.Status(code).JSON(fiber.Map{"error": msg})
+}
+
+// clientIP uses the last X-Forwarded-For entry, which Render's proxy appends and a client cannot forge.
+func clientIP(c *fiber.Ctx) string {
+	if xff := c.Get("X-Forwarded-For"); xff != "" {
+		parts := strings.Split(xff, ",")
+		return strings.TrimSpace(parts[len(parts)-1])
+	}
+	return c.IP()
+}

@@ -1,0 +1,336 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"log"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/jackc/pgx/v5"
+	"golang.org/x/crypto/bcrypt"
+)
+
+const (
+	roleVisitor    = "visitor"
+	roleOwner      = "owner"
+	roleSuperadmin = "superadmin"
+	tokenLifetime  = 14 * 24 * time.Hour
+)
+
+type claims struct {
+	Role string `json:"role"`
+	jwt.RegisteredClaims
+}
+
+type staffInfo struct {
+	ID          string
+	Role        string
+	WarehouseID *string
+}
+
+func (s *Server) issueToken(role, userID string) (string, error) {
+	now := time.Now()
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims{Role: role, RegisteredClaims: jwt.RegisteredClaims{
+		Subject: userID, IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(tokenLifetime)),
+	}}).SignedString([]byte(s.cfg.SessionSecret))
+}
+
+func (s *Server) parseToken(raw string) (*claims, error) {
+	cl := &claims{}
+	_, err := jwt.ParseWithClaims(raw, cl, func(*jwt.Token) (any, error) { return []byte(s.cfg.SessionSecret), nil },
+		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithExpirationRequired())
+	if err != nil || cl.Subject == "" {
+		return nil, errors.New("invalid token")
+	}
+	return cl, nil
+}
+
+// optionalAuth records valid claims; a missing or invalid token leaves the request anonymous.
+func (s *Server) optionalAuth(c *fiber.Ctx) error {
+	header := c.Get(fiber.HeaderAuthorization)
+	if raw, ok := strings.CutPrefix(header, "Bearer "); ok && raw != "" {
+		if cl, err := s.parseToken(raw); err == nil {
+			c.Locals("claims", cl)
+		} else {
+			c.Locals("badToken", true)
+		}
+	}
+	return c.Next()
+}
+
+func currentClaims(c *fiber.Ctx) *claims {
+	cl, _ := c.Locals("claims").(*claims)
+	return cl
+}
+
+func unauthenticated(c *fiber.Ctx) error {
+	if c.Locals("badToken") != nil {
+		return fiber.NewError(401, "your session has expired, please sign in again")
+	}
+	return fiber.NewError(401, "please sign in")
+}
+
+func (s *Server) requireAny(c *fiber.Ctx) error {
+	if currentClaims(c) == nil {
+		return unauthenticated(c)
+	}
+	return c.Next()
+}
+
+func (s *Server) requireVisitor(c *fiber.Ctx) error {
+	cl := currentClaims(c)
+	if cl == nil {
+		return unauthenticated(c)
+	}
+	if cl.Role != roleVisitor {
+		return fiber.NewError(403, "this action is for visitor accounts")
+	}
+	return c.Next()
+}
+
+// requireStaff re-reads the staff account so deleted or reassigned accounts lose access immediately.
+func (s *Server) requireStaff(c *fiber.Ctx) error {
+	cl := currentClaims(c)
+	if cl == nil {
+		return unauthenticated(c)
+	}
+	if cl.Role != roleOwner && cl.Role != roleSuperadmin {
+		return fiber.NewError(403, "staff access only")
+	}
+	st := staffInfo{ID: cl.Subject}
+	err := s.db.QueryRow(c.UserContext(), `SELECT role, warehouse_id::text FROM staff_accounts WHERE id=$1`, cl.Subject).Scan(&st.Role, &st.WarehouseID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(401, "this staff account no longer exists")
+	}
+	if err != nil {
+		return err
+	}
+	c.Locals("staff", st)
+	return c.Next()
+}
+
+func currentStaff(c *fiber.Ctx) staffInfo {
+	st, _ := c.Locals("staff").(staffInfo)
+	return st
+}
+
+func (s *Server) requireSuperadmin(c *fiber.Ctx) error {
+	if currentStaff(c).Role != roleSuperadmin {
+		return fiber.NewError(403, "main admin access only")
+	}
+	return c.Next()
+}
+
+// warehouseScope lets owners act on their own warehouse only; the main admin may act on any.
+func (s *Server) warehouseScope(c *fiber.Ctx) error {
+	wid := c.Params("wid")
+	if !isUUID(wid) {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	st := currentStaff(c)
+	if st.Role == roleOwner && (st.WarehouseID == nil || *st.WarehouseID != wid) {
+		return fiber.NewError(403, "you can only manage your own warehouse")
+	}
+	var exists bool
+	if err := s.db.QueryRow(c.UserContext(), `SELECT EXISTS(SELECT 1 FROM warehouses WHERE id=$1)`, wid).Scan(&exists); err != nil {
+		return err
+	}
+	if !exists {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	c.Locals("wid", wid)
+	return c.Next()
+}
+
+func scopedWarehouse(c *fiber.Ctx) string { return c.Locals("wid").(string) }
+
+func hashPassword(pw string) (string, error) {
+	h, err := bcrypt.GenerateFromPassword([]byte(pw), bcrypt.DefaultCost)
+	return string(h), err
+}
+
+func (s *Server) register(c *fiber.Ctx) error {
+	var in struct {
+		Email    string `json:"email"`
+		Name     string `json:"name"`
+		Password string `json:"password"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	email, err := normalizeEmail(in.Email)
+	if err != nil {
+		return err
+	}
+	name, err := requiredText("name", in.Name, 80)
+	if err != nil {
+		return err
+	}
+	if err = checkPassword(in.Password, 8); err != nil {
+		return err
+	}
+	hash, err := hashPassword(in.Password)
+	if err != nil {
+		return err
+	}
+	var id string
+	err = s.db.QueryRow(c.UserContext(), `INSERT INTO visitors(email, display_name, password_hash) VALUES($1,$2,$3)
+		ON CONFLICT (email) DO NOTHING RETURNING id::text`, email, name, hash).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(409, "this email is already registered, please sign in")
+	}
+	if err != nil {
+		return err
+	}
+	tok, err := s.issueToken(roleVisitor, id)
+	if err != nil {
+		return err
+	}
+	return c.Status(201).JSON(fiber.Map{"token": tok, "user": userJSON{ID: id, Name: name, Role: roleVisitor, Email: email}})
+}
+
+func (s *Server) login(c *fiber.Ctx) error {
+	var in struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	var id, name, hash string
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	err := s.db.QueryRow(c.UserContext(), `SELECT id::text, display_name, password_hash FROM visitors WHERE email=$1`, email).Scan(&id, &name, &hash)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil {
+		return fiber.NewError(401, "wrong email or password")
+	}
+	tok, err := s.issueToken(roleVisitor, id)
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"token": tok, "user": userJSON{ID: id, Name: name, Role: roleVisitor, Email: email}})
+}
+
+func (s *Server) staffLogin(c *fiber.Ctx) error {
+	var in struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	u, hash, err := s.staffUser(c.UserContext(), `lower(s.username)=lower($1)`, strings.TrimSpace(in.Username))
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil {
+		return fiber.NewError(401, "wrong username or password")
+	}
+	tok, err := s.issueToken(u.Role, u.ID)
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"token": tok, "user": u})
+}
+
+type userJSON struct {
+	ID            string  `json:"id"`
+	Name          string  `json:"name"`
+	Role          string  `json:"role"`
+	Email         string  `json:"email,omitempty"`
+	Username      string  `json:"username,omitempty"`
+	WarehouseID   *string `json:"warehouse_id"`
+	WarehouseSlug *string `json:"warehouse_slug"`
+}
+
+func (s *Server) staffUser(ctx context.Context, where string, arg any) (userJSON, string, error) {
+	var u userJSON
+	var hash string
+	err := s.db.QueryRow(ctx, `SELECT s.id::text, s.display_name, s.role, s.username, s.warehouse_id::text, w.slug, s.password_hash
+		FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id WHERE `+where, arg).
+		Scan(&u.ID, &u.Name, &u.Role, &u.Username, &u.WarehouseID, &u.WarehouseSlug, &hash)
+	return u, hash, err
+}
+
+func (s *Server) me(c *fiber.Ctx) error {
+	cl := currentClaims(c)
+	if cl.Role == roleVisitor {
+		u := userJSON{ID: cl.Subject, Role: roleVisitor}
+		err := s.db.QueryRow(c.UserContext(), `SELECT email, display_name FROM visitors WHERE id=$1`, cl.Subject).Scan(&u.Email, &u.Name)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fiber.NewError(401, "this account no longer exists")
+		}
+		if err != nil {
+			return err
+		}
+		return c.JSON(u)
+	}
+	u, _, err := s.staffUser(c.UserContext(), `s.id=$1`, cl.Subject)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(401, "this account no longer exists")
+	}
+	if err != nil {
+		return err
+	}
+	return c.JSON(u)
+}
+
+func (s *Server) changePassword(c *fiber.Ctx) error {
+	var in struct {
+		Current string `json:"current_password"`
+		New     string `json:"new_password"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	cl := currentClaims(c)
+	table, minLen := "staff_accounts", 10
+	if cl.Role == roleVisitor {
+		table, minLen = "visitors", 8
+	}
+	if err := checkPassword(in.New, minLen); err != nil {
+		return err
+	}
+	var hash string
+	if err := s.db.QueryRow(c.UserContext(), `SELECT password_hash FROM `+table+` WHERE id=$1`, cl.Subject).Scan(&hash); err != nil {
+		return fiber.NewError(401, "this account no longer exists")
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Current)) != nil {
+		return fiber.NewError(400, "the current password is wrong")
+	}
+	newHash, err := hashPassword(in.New)
+	if err != nil {
+		return err
+	}
+	if _, err = s.db.Exec(c.UserContext(), `UPDATE `+table+` SET password_hash=$2 WHERE id=$1`, cl.Subject, newHash); err != nil {
+		return err
+	}
+	return c.SendStatus(204)
+}
+
+// EnsureSuperadmin creates the main admin from ADMIN_USERNAME/ADMIN_PASSWORD when it does not exist yet.
+// An existing account keeps its password: change it in the app.
+func (s *Server) EnsureSuperadmin(ctx context.Context) error {
+	if s.cfg.AdminPassword == "" {
+		log.Printf("ADMIN_PASSWORD not set: main admin account not bootstrapped")
+		return nil
+	}
+	hash, err := hashPassword(s.cfg.AdminPassword)
+	if err != nil {
+		return err
+	}
+	tag, err := s.db.Exec(ctx, `INSERT INTO staff_accounts(username, display_name, password_hash, role)
+		VALUES($1, 'Main admin', $2, 'superadmin') ON CONFLICT (username) DO NOTHING`, s.cfg.AdminUsername, hash)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 1 {
+		log.Printf("created main admin account %q", s.cfg.AdminUsername)
+	}
+	return nil
+}
