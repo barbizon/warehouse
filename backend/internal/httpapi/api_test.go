@@ -227,6 +227,10 @@ func TestRSVP(t *testing.T) {
 	if len(public) != 2 {
 		t.Fatalf("upcoming = %d, want 2", len(public))
 	}
+	e.do("DELETE", "/api/v1/events/"+ev.ID+"/rsvp", v2, nil, 200, &got)
+	if got.ComingCount != 0 || got.MyStatus != nil {
+		t.Fatalf("after withdrawing: %+v", got)
+	}
 }
 
 func TestInventory(t *testing.T) {

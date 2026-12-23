@@ -80,6 +80,7 @@ func (s *Server) App() *fiber.App {
 
 	// Per-route middleware: a Group("") would apply requireVisitor to every later /api/v1 route.
 	api.Put("/events/:id/rsvp", s.requireVisitor, s.rsvp)
+	api.Delete("/events/:id/rsvp", s.requireVisitor, s.clearRSVP)
 	api.Post("/requests", s.requireVisitor, s.createRequest)
 	api.Get("/me/requests", s.requireVisitor, s.myRequests)
 	api.Post("/push/subscriptions", s.requireVisitor, s.subscribePush)

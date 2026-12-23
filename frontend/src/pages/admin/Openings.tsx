@@ -71,22 +71,21 @@ function Attendance({ wid, event }: { wid: string; event: WarehouseEvent }) {
   const { data, error, loading, reload } = useAsync(() => api.get<Attendee[]>(`/admin/warehouses/${wid}/events/${event.id}/attendance`), [wid, event.id])
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />
-  const coming = data.filter(a => a.status === 'coming').length
+  const people = data.filter(a => a.status === 'coming')
   return (
     <div className="attendance">
-      <p className="small">{rich('att.summary', [c => <strong>{c}</strong>, c => <strong>{c}</strong>], { coming, notComing: data.length - coming, replies: t('att.replies', { count: data.length }) })}</p>
-      {data.length === 0 ? (
+      <p className="small"><strong>{t('event.coming', { count: people.length })}</strong></p>
+      {people.length === 0 ? (
         <p className="muted small">{t('att.none')}</p>
       ) : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>{t('common.name')}</th><th>{t('common.email')}</th><th>{t('common.status')}</th><th>{t('att.updated')}</th></tr></thead>
+            <thead><tr><th>{t('common.name')}</th><th>{t('common.email')}</th><th>{t('att.updated')}</th></tr></thead>
             <tbody>
-              {data.map(a => (
+              {people.map(a => (
                 <tr key={a.visitor_email}>
                   <td>{a.visitor_name}</td>
                   <td><a href={`mailto:${a.visitor_email}`}><bdi dir="ltr">{a.visitor_email}</bdi></a></td>
-                  <td>{a.status === 'coming' ? <Badge tone="ok">{t('att.coming')}</Badge> : <Badge tone="muted">{t('att.cantCome')}</Badge>}</td>
                   <td>{fmtDateTime(a.updated_at)}</td>
                 </tr>
               ))}
@@ -144,7 +143,7 @@ export default function Openings({ wid }: { wid: string }) {
             <div className="grow">
               <p className="eyebrow">{fmtRange(ev.starts_at, ev.ends_at)} · <Badge tone={TONE[ev.status]}>{t(STATUS_LABEL[ev.status])}</Badge></p>
               <h3>{ev.title}</h3>
-              <p className="muted small">{t('event.coming', { count: ev.coming_count })} · {t('event.notComing', { count: ev.not_coming_count })}</p>
+              <p className="muted small">{t('event.coming', { count: ev.coming_count })}</p>
               <div className="row">
                 <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(ev)}>{t('common.edit')}</button>
                 <button type="button" className="btn btn-sm btn-ghost" aria-expanded={openAtt === ev.id} onClick={() => setOpenAtt(openAtt === ev.id ? '' : ev.id)}>

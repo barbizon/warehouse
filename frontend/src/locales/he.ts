@@ -134,10 +134,10 @@ export const he: Dict = {
   // Events
   'event.cancelled': 'בוטל',
   'event.at': 'במחסן <0>{warehouse}</0>',
-  'event.coming': { one: 'מגיע/ה 1', other: '{count} מגיעים' },
+  'event.coming': { one: 'מתעניין/ת אחד/ת', other: '{count} מתעניינים' },
   'event.notComing': { one: 'לא מגיע/ה 1', other: '{count} לא מגיעים' },
   'event.rsvpAria': 'אישור הגעה: {title}',
-  'event.imComing': 'אני מגיע/ה',
+  'event.imComing': 'מעוניין/ת',
   'event.cantCome': 'לא אוכל להגיע',
   'event.signInPrompt': '<0>היכנסו</0> כדי לעדכן אם אתם מגיעים.',
 
@@ -273,7 +273,7 @@ export const he: Dict = {
   'estatus.cancelled': 'בוטל',
   'att.summary': '<0>{coming}</0> מגיעים · <1>{notComing}</1> לא מגיעים · {replies}',
   'att.replies': { one: 'תשובה אחת', other: '{count} תשובות' },
-  'att.none': 'עדיין אין תשובות.',
+  'att.none': 'עדיין אף אחד.',
   'att.updated': 'עודכן',
   'att.coming': 'מגיע/ה',
   'att.cantCome': 'לא מגיע/ה',

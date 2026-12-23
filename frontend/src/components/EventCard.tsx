@@ -3,7 +3,7 @@ import { api, imageSrc } from '../api'
 import { loginHref, currentPath } from '../router'
 import { useI18n } from '../i18n'
 import { useSession } from '../session'
-import type { RsvpStatus, WarehouseEvent } from '../types'
+import type { WarehouseEvent } from '../types'
 import { fmtRange, useAction } from '../util'
 import { Badge, Msg } from './Feedback'
 
@@ -13,9 +13,13 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
   const [ev, setEv] = useState(event)
   const act = useAction()
 
-  const rsvp = (status: RsvpStatus) =>
+  // One toggle: interested, or no answer at all.
+  const interested = ev.my_status === 'coming'
+  const toggle = () =>
     act.run(async () => {
-      setEv(await api.put<WarehouseEvent>(`/events/${ev.id}/rsvp`, { status }))
+      setEv(interested
+        ? await api.del<WarehouseEvent>(`/events/${ev.id}/rsvp`)
+        : await api.put<WarehouseEvent>(`/events/${ev.id}/rsvp`, { status: 'coming' }))
     })
 
   const cancelled = ev.status === 'cancelled'
@@ -43,11 +47,8 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
 
         {!cancelled && user?.role === 'visitor' && (
           <div className="rsvp" role="group" aria-label={t('event.rsvpAria', { title: ev.title })}>
-            <button type="button" className={ev.my_status === 'coming' ? 'btn btn-sm is-selected' : 'btn btn-sm btn-ghost'} aria-pressed={ev.my_status === 'coming'} disabled={act.busy} onClick={() => rsvp('coming')}>
-              {t('event.imComing')}
-            </button>
-            <button type="button" className={ev.my_status === 'not_coming' ? 'btn btn-sm is-selected' : 'btn btn-sm btn-ghost'} aria-pressed={ev.my_status === 'not_coming'} disabled={act.busy} onClick={() => rsvp('not_coming')}>
-              {t('event.cantCome')}
+            <button type="button" className={interested ? 'btn btn-sm is-selected' : 'btn btn-sm btn-ghost'} aria-pressed={interested} disabled={act.busy} onClick={toggle}>
+              {interested && <span aria-hidden="true">✓ </span>}{t('event.imComing')}
             </button>
           </div>
         )}

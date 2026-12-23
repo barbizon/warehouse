@@ -137,10 +137,10 @@ export const en = {
   // Events
   'event.cancelled': 'Cancelled',
   'event.at': 'at <0>{warehouse}</0>',
-  'event.coming': { one: '{count} coming', other: '{count} coming' } as Plural,
+  'event.coming': { one: '{count} interested', other: '{count} interested' } as Plural,
   'event.notComing': { one: '{count} can\'t come', other: '{count} can\'t come' } as Plural,
   'event.rsvpAria': 'RSVP for {title}',
-  'event.imComing': 'I\'m coming',
+  'event.imComing': 'Interested',
   'event.cantCome': 'Can\'t come',
   'event.signInPrompt': '<0>Sign in</0> to let them know if you\'re coming.',
 
@@ -276,7 +276,7 @@ export const en = {
   'estatus.cancelled': 'cancelled',
   'att.summary': '<0>{coming}</0> coming · <1>{notComing}</1> can\'t come · {replies}',
   'att.replies': { one: '{count} reply', other: '{count} replies' } as Plural,
-  'att.none': 'No replies yet.',
+  'att.none': 'Nobody yet.',
   'att.updated': 'Updated',
   'att.coming': 'Coming',
   'att.cantCome': 'Can\'t come',

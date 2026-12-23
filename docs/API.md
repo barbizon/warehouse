@@ -74,6 +74,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | Method | Path | Body | Result |
 |---|---|---|---|
 | PUT | `/events/:id/rsvp` | `{status: 'coming'\|'not_coming'}` | `Event` (updated counts + `my_status`) |
+| DELETE | `/events/:id/rsvp` | — | Withdraws the visitor's answer. |
 | POST | `/requests` | `{warehouse_slug, item_id?: string, description}` (≤ 3000 chars) | 201 `VisitorRequest` |
 | GET | `/me/requests` | — | `VisitorRequest[]` newest first |
 | POST | `/push/subscriptions` | `{endpoint, keys: {p256dh, auth}, lang: 'en'\|'he'}` (`PushSubscription.toJSON()` plus the site language; re-post to change the language) | 204 |

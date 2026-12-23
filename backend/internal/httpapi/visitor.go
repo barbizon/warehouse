@@ -39,6 +39,22 @@ func (s *Server) rsvp(c *fiber.Ctx) error {
 	return c.JSON(ev)
 }
 
+// clearRSVP withdraws the visitor's answer, so they are counted neither as coming nor as not coming.
+func (s *Server) clearRSVP(c *fiber.Ctx) error {
+	id, vid := c.Params("id"), visitorID(c)
+	if !isUUID(id) {
+		return fiber.NewError(404, "opening not found")
+	}
+	if _, err := s.db.Exec(c.UserContext(), `DELETE FROM attendance WHERE event_id=$1 AND visitor_id=$2`, id, *vid); err != nil {
+		return err
+	}
+	ev, err := one(c.UserContext(), s, "opening not found", pgx.RowToStructByPos[Event], eventSelect+`WHERE e.id=$2`, vid, id)
+	if err != nil {
+		return err
+	}
+	return c.JSON(ev)
+}
+
 func (s *Server) createRequest(c *fiber.Ctx) error {
 	var in struct {
 		WarehouseSlug string  `json:"warehouse_slug"`
