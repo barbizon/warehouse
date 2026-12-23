@@ -86,6 +86,31 @@ func (s *Server) warehouseItems(c *fiber.Ctx) error {
 	return c.JSON(list)
 }
 
+// allItems lists items of every active warehouse, newest first: the home page feed.
+func (s *Server) allItems(c *fiber.Ctx) error {
+	status, err := itemStatusFilter(c.Query("status"), "available")
+	if err != nil {
+		return err
+	}
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE w.active
+		AND ($1='all' OR i.status=$1) AND ($2='' OR i.category=$2)
+		ORDER BY (i.status='sold'), COALESCE(i.sold_at, i.created_at) DESC LIMIT 200`, status, c.Query("category"))
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+// latestAnnouncements lists the newest posts of every active warehouse.
+func (s *Server) latestAnnouncements(c *fiber.Ctx) error {
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Announcement],
+		announcementSelect+`WHERE warehouse_id IN (SELECT id FROM warehouses WHERE active) ORDER BY published_at DESC LIMIT 6`)
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
 func (s *Server) warehouseCategories(c *fiber.Ctx) error {
 	w, err := s.activeWarehouse(c)
 	if err != nil {

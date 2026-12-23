@@ -67,6 +67,8 @@ func (s *Server) App() *fiber.App {
 	api.Get("/warehouses/:slug/categories", s.warehouseCategories)
 	api.Get("/warehouses/:slug/announcements", s.warehouseAnnouncements)
 	api.Get("/events/upcoming", s.upcomingEvents)
+	api.Get("/items", s.allItems)
+	api.Get("/announcements", s.latestAnnouncements)
 	api.Get("/items/:id", s.getItem)
 	api.Get("/images/:id", s.getImage)
 

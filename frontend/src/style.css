@@ -20,7 +20,7 @@
   --focus: #2563eb;
   --radius: 16px;
   --radius-sm: 10px;
-  --shadow: 0 1px 2px rgba(22, 24, 29, .05), 0 2px 8px rgba(22, 24, 29, .05);
+  --shadow: none;
   --shadow-lift: 0 4px 10px rgba(22, 24, 29, .06), 0 14px 32px rgba(22, 24, 29, .10);
   --sans: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --serif: var(--sans);
@@ -91,6 +91,17 @@ em { font-style: normal; }
 .lede { font-size: 1.08rem; color: var(--ink-soft); max-width: 40rem; }
 .tagline { font-size: 1.15rem; font-weight: 500; color: var(--ink-soft); margin-bottom: .4em; }
 .hero { padding: 22px 0 8px; }
+.intro { margin-bottom: 1.75rem !important; }
+.intro h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); margin-bottom: .25em; }
+.intro h1 em { color: var(--accent); }
+.intro .lede { margin: 0; }
+.ask { background: var(--accent-soft); border-radius: var(--radius); padding: 20px; }
+.ask h2 { margin-bottom: .3em; }
+.ask .form { max-width: 640px; }
+.ask textarea { background: #fff; }
+.ask-pick { max-width: 320px; margin-bottom: 12px; }
+.main > section > h2 { margin-bottom: .75rem; }
+.chips + .grid { margin-top: 14px; }
 .hero h1 { max-width: 16ch; }
 .hero h1 em { color: var(--accent); }
 .hero .lede, .hero p { max-width: 36rem; }
@@ -108,7 +119,7 @@ em { font-style: normal; }
 .grid-wh { grid-template-columns: 1fr; }
 .grid-items { grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .wh-card { text-decoration: none; color: inherit; display: block; position: relative; padding: 22px; transition: box-shadow .2s, transform .2s, border-color .2s; }
-.wh-card:hover { box-shadow: var(--shadow-lift); transform: translateY(-2px); border-color: transparent; color: inherit; }
+.wh-card:hover { border-color: var(--line-strong); color: inherit; }
 .wh-card h3 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
 .more { color: var(--accent); font-weight: 600; font-size: .92rem; text-decoration: none; }
 .more:hover { text-decoration: underline; }
@@ -125,11 +136,10 @@ em { font-style: normal; }
 .reply-img { max-width: 320px; width: 100%; margin-top: 8px; border-radius: var(--radius-sm); }
 
 /* Items */
-.item { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); transition: box-shadow .2s, transform .2s; }
-.item:hover { box-shadow: var(--shadow-lift); transform: translateY(-3px); color: inherit; }
+.item { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.item:hover { border-color: var(--line-strong); color: inherit; }
 .item-photo { position: relative; aspect-ratio: 1 / 1; background: var(--bg-soft); overflow: hidden; }
-.item-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
-.item:hover .item-photo img { transform: scale(1.04); }
+.item-photo img { width: 100%; height: 100%; object-fit: cover; }
 .item-noimg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-soft); font-size: .85rem; }
 .item-info { padding: 12px 14px 14px; display: grid; gap: 2px; }
 .item-info h3 { font-size: .98rem; font-weight: 600; margin: 0; line-height: 1.3; }
@@ -138,6 +148,7 @@ em { font-style: normal; }
 .item.is-sold .item-photo img { filter: grayscale(1); opacity: .6; }
 .item.is-sold .item-info { color: var(--ink-soft); }
 .item.is-sold .price { color: var(--ink-soft); text-decoration: line-through; }
+.new-tag { position: absolute; top: 10px; inset-inline-start: 10px; background: var(--accent); color: #fff; font-size: .72rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
 .sold-tag { position: absolute; top: 10px; inset-inline-start: 10px; background: var(--dark); color: #fff; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px; border-radius: 99px; }
 
 .item-detail { display: grid; gap: 24px; margin-bottom: 1rem; }
@@ -174,7 +185,6 @@ em { font-style: normal; }
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--dark); background: var(--dark); color: #fff; padding: 11px 20px; font: inherit; font-size: .93rem; font-weight: 600; cursor: pointer; text-decoration: none; min-height: 44px; border-radius: 12px; transition: background .15s, border-color .15s, transform .1s; }
 .btn:hover:not(:disabled) { background: #2c2f37; color: #fff; }
-.btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled, .btn[aria-disabled='true'] { opacity: .5; cursor: not-allowed; }
 .btn-ghost { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
 .btn-ghost:hover:not(:disabled) { background: var(--bg-soft); color: var(--ink); border-color: var(--ink); }
@@ -227,7 +237,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .tab.is-active { color: var(--ink); background: var(--card); box-shadow: var(--shadow); }
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 1.5rem; }
 .stat { text-align: start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; font: inherit; cursor: pointer; color: var(--ink); box-shadow: var(--shadow); transition: box-shadow .2s, transform .2s; }
-.stat:hover { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+.stat:hover { border-color: var(--line-strong); }
 .stat-n { display: block; font-size: 2.4rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; margin-bottom: 6px; color: var(--accent); }
 .stat-l { font-size: .85rem; color: var(--ink-soft); font-weight: 500; }
 .row-card { display: flex; gap: 14px; align-items: flex-start; }
@@ -277,7 +287,6 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 :lang(he) h1, :lang(he) h2, :lang(he) h3 { letter-spacing: 0; }
 :lang(he) .brand, :lang(he) .eyebrow, :lang(he) .badge, :lang(he) .sold-tag, :lang(he) th { letter-spacing: 0; }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  * { transition: none !important; }
-}
+/* Calm by design: nothing moves. */
+html { scroll-behavior: auto; }
+* { transition: none !important; }

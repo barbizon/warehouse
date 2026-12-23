@@ -63,7 +63,7 @@ export const en = {
   'err.notificationsDenied': 'Notifications were not allowed. Enable them in your browser settings to continue.',
 
   // Layout
-  'nav.warehouses': 'Warehouses',
+  'nav.warehouses': 'Home',
   'nav.requests': 'My requests',
   'nav.admin': 'Admin',
   'nav.account': 'Account',
@@ -82,6 +82,18 @@ export const en = {
   'wnav.news': 'News',
 
   // Home
+  'home.nextSale': { one: 'Next sale', other: 'Upcoming sales' } as Plural,
+  'home.fresh': 'In the warehouse now',
+  'home.allItems': 'See everything',
+  'home.noItems': 'Nothing listed yet. Check back soon.',
+  'home.snapped': 'Recently sold',
+  'home.ask': 'Looking for something?',
+  'home.askLede': 'Tell us what you are after. We keep an eye out and reply here when it turns up.',
+  'home.askPlaceholder': 'e.g. a wooden dining table for six, or green glass bottles',
+  'home.askWarehouse': 'Ask',
+  'home.news': 'News',
+  'home.allNews': 'All news',
+  'item.new': 'New',
   'home.eyebrow': 'Second-hand warehouses',
   'home.title': 'Objects with <0>a past</0>',
   'home.lede': 'Furniture, plates, cups and household things rescued from old buildings. Browse the collections, come to an opening, or ask for something specific.',

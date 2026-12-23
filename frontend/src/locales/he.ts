@@ -60,7 +60,7 @@ export const he: Dict = {
   'err.notificationsDenied': 'לא אישרתם התראות. אפשרו אותן בהגדרות הדפדפן כדי להמשיך.',
 
   // Layout
-  'nav.warehouses': 'מחסנים',
+  'nav.warehouses': 'בית',
   'nav.requests': 'הבקשות שלי',
   'nav.admin': 'ניהול',
   'nav.account': 'החשבון',
@@ -79,6 +79,18 @@ export const he: Dict = {
   'wnav.news': 'עדכונים',
 
   // Home
+  'home.nextSale': { one: 'המכירה הבאה', other: 'מכירות קרובות' },
+  'home.fresh': 'מה יש עכשיו במחסן',
+  'home.allItems': 'לכל הפריטים',
+  'home.noItems': 'עוד אין פריטים. בדקו שוב בקרוב.',
+  'home.snapped': 'נחטף לאחרונה',
+  'home.ask': 'מחפשים משהו מסוים?',
+  'home.askLede': 'ספרו לנו מה אתם מחפשים. נשים עין ונענה לכם כאן כשזה יגיע.',
+  'home.askPlaceholder': 'למשל: שולחן אוכל מעץ לשישה, או בקבוקי זכוכית ירוקים',
+  'home.askWarehouse': 'לשאול את',
+  'home.news': 'עדכונים',
+  'home.allNews': 'לכל העדכונים',
+  'item.new': 'חדש',
   'home.eyebrow': 'מחסני יד שנייה',
   'home.title': 'חפצים <0>עם עבר</0>',
   'home.lede': 'רהיטים, צלחות, כוסות וחפצי בית שחולצו מבניינים ישנים. עיינו באוספים, בואו ליום פתיחה, או בקשו משהו מסוים.',

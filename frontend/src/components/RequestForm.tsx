@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { api } from '../api'
 import { useI18n } from '../i18n'
 import { currentPath, loginHref } from '../router'
@@ -15,33 +15,37 @@ export function RequestForm({
   itemId,
   title,
   placeholder,
+  bare = false,
 }: {
   warehouseSlug: string
   itemId?: string
   title: string
   placeholder: string
+  /** Render without the panel and heading, inside a section that has its own. */
+  bare?: boolean
 }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
   const [text, setText] = useState('')
   const act = useAction()
+  // A plain function, not a component: a component defined here would remount the textarea on every keystroke.
+  const box = (children: ReactNode) =>
+    bare ? <div className="ask-box">{children}</div> : <section className="panel"><h2>{title}</h2>{children}</section>
 
   if (!user) {
     return (
-      <section className="panel">
-        <h2>{title}</h2>
+      box(<>
         <p>
           {rich('reqForm.signInOrRegister', [c => <a href={loginHref(currentPath())}>{c}</a>, c => <a href="#/register">{c}</a>])}
         </p>
-      </section>
+      </>)
     )
   }
   if (user.role !== 'visitor') {
     return (
-      <section className="panel">
-        <h2>{title}</h2>
+      box(<>
         <p className="muted">{t('reqForm.visitorsOnly')}</p>
-      </section>
+      </>)
     )
   }
 
@@ -60,8 +64,7 @@ export function RequestForm({
   }
 
   return (
-    <section className="panel">
-      <h2>{title}</h2>
+    box(<>
       <form className="form" onSubmit={submit} noValidate>
         <Field label={t('reqForm.message')} hint={<bdi dir="ltr">{`${text.length} / ${MAX}`}</bdi>}>
           <textarea rows={4} value={text} maxLength={MAX} placeholder={placeholder} onChange={e => setText(e.target.value)} />
@@ -72,6 +75,6 @@ export function RequestForm({
         </div>
         <Msg error={act.error} ok={act.ok} />
       </form>
-    </section>
+    </>)
   )
 }

@@ -268,6 +268,20 @@ func TestInventory(t *testing.T) {
 	if len(list) != 1 {
 		t.Fatalf("sold list = %d", len(list))
 	}
+	e.do("GET", "/api/v1/items?status=sold", "", nil, 200, &list)
+	if len(list) != 1 || list[0].ID != item.ID {
+		t.Fatalf("all sold items = %+v", list)
+	}
+	e.do("GET", "/api/v1/items", "", nil, 200, &list)
+	if len(list) != 0 {
+		t.Fatalf("all available items = %d", len(list))
+	}
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/announcements", owner, map[string]any{"title": "Garage sale", "body": "Friday"}, 201, nil)
+	var posts []Announcement
+	e.do("GET", "/api/v1/announcements", "", nil, 200, &posts)
+	if len(posts) != 1 || posts[0].Title != "Garage sale" {
+		t.Fatalf("latest posts = %+v", posts)
+	}
 	e.do("GET", "/api/v1/items/"+item.ID, "", nil, 200, &item)
 	e.do("GET", "/api/v1/items/not-a-uuid", "", nil, 404, nil)
 
