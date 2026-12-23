@@ -79,7 +79,7 @@ function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) 
 
   const reset = (e: FormEvent) => {
     e.preventDefault()
-    if (pw.length < 8) return act.fail('Password must be at least 8 characters.')
+    if (pw.length < 10) return act.fail('Password must be at least 10 characters.')
     return act.run(async () => {
       await api.put(`/platform/staff/${s.id}/password`, { password: pw })
       setPw('')
@@ -106,7 +106,7 @@ function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) 
         )}
         {mode === 'password' && (
           <form className="form inline-form" onSubmit={reset} noValidate>
-            <Field label="New password" hint="At least 8 characters"><input type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></Field>
+            <Field label="New password" hint="At least 10 characters"><input type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></Field>
             <div className="form-actions">
               <button className="btn btn-sm" type="submit" disabled={act.busy}>{act.busy ? 'Saving…' : 'Set password'}</button>
               <button className="btn btn-sm btn-ghost" type="button" onClick={() => { setMode(''); setPw('') }} disabled={act.busy}>Cancel</button>
@@ -139,7 +139,7 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
     const wh = wid || warehouses[0]?.id
     if (!username.trim()) return create.fail('Username is required.')
     if (!name.trim()) return create.fail('Name is required.')
-    if (password.length < 8) return create.fail('Password must be at least 8 characters.')
+    if (password.length < 10) return create.fail('Password must be at least 10 characters.')
     if (!wh) return create.fail('Create a warehouse first.')
     return create.run(async () => {
       await api.post<StaffAccount>('/platform/staff', { username: username.trim(), name: name.trim(), password, warehouse_id: wh })
@@ -164,7 +164,7 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
         <h3>New owner account</h3>
         <Field label="Username"><input autoCapitalize="none" autoComplete="off" value={username} onChange={e => setUsername(e.target.value)} /></Field>
         <Field label="Name"><input value={name} onChange={e => setName(e.target.value)} /></Field>
-        <Field label="Password" hint="At least 8 characters"><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+        <Field label="Password" hint="At least 10 characters"><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
         <Field label="Warehouse">
           <select value={wid || warehouses[0]?.id || ''} onChange={e => setWid(e.target.value)}>
             {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}

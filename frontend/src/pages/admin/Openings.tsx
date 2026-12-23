@@ -70,7 +70,7 @@ function Attendance({ wid, event }: { wid: string; event: WarehouseEvent }) {
   const coming = data.filter(a => a.status === 'coming').length
   return (
     <div className="attendance">
-      <p className="small"><strong>{coming}</strong> coming · <strong>{data.length - coming}</strong> can't come · {data.length} replies</p>
+      <p className="small"><strong>{coming}</strong> coming · <strong>{data.length - coming}</strong> can't come · {data.length} {data.length === 1 ? 'reply' : 'replies'}</p>
       {data.length === 0 ? (
         <p className="muted small">No replies yet.</p>
       ) : (

@@ -25,7 +25,8 @@ export default function Account() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!current) return act.fail('Enter your current password.')
-    if (next.length < 8) return act.fail('New password must be at least 8 characters.')
+    const min = user.role === 'visitor' ? 8 : 10
+    if (next.length < min) return act.fail(`New password must be at least ${min} characters.`)
     if (next !== confirm) return act.fail('The new passwords do not match.')
     return act.run(async () => {
       await api.put('/auth/password', { current_password: current, new_password: next }, { keepSession: true })
@@ -49,7 +50,7 @@ export default function Account() {
         <h2>Change password</h2>
         <form className="form" onSubmit={submit} noValidate>
           <Field label="Current password"><input type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></Field>
-          <Field label="New password" hint="At least 8 characters"><input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
+          <Field label="New password" hint={`At least ${user.role === 'visitor' ? 8 : 10} characters`}><input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
           <Field label="Repeat new password"><input type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></Field>
           <button className="btn" type="submit" disabled={act.busy}>{act.busy ? 'Saving…' : 'Change password'}</button>
           <Msg error={act.error} ok={act.ok} />
