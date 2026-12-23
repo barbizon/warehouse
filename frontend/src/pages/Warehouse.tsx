@@ -1,6 +1,7 @@
 import { api, imageSrc } from '../api'
 import { EventCard } from '../components/EventCard'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
+import { useI18n } from '../i18n'
 import { ItemCard } from '../components/ItemCard'
 import { RequestForm } from '../components/RequestForm'
 import { WarehouseNav } from '../components/WarehouseNav'
@@ -10,6 +11,7 @@ import { fmtDate, useAsync } from '../util'
 type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; news: Announcement[] }
 
 export default function WarehousePage({ slug }: { slug: string }) {
+  const { t } = useI18n()
   const { data, error, loading, reload } = useAsync<Data>(async () => {
     const [w, events, items, news] = await Promise.all([
       api.get<Warehouse>(`/warehouses/${slug}`),
@@ -21,23 +23,23 @@ export default function WarehousePage({ slug }: { slug: string }) {
   }, [slug])
 
   if (loading && !data) return <Loading />
-  if (error || !data) return <ErrorBox message={error || 'Warehouse not found.'} onRetry={reload} />
+  if (error || !data) return <ErrorBox message={error || t('wh.notFound')} onRetry={reload} />
   const { w, events, items, news } = data
 
   return (
     <>
       <header className="page-head">
-        <p className="eyebrow"><a href="#/">All warehouses</a></p>
+        <p className="eyebrow"><a href="#/">{t('wh.all')}</a></p>
         <h1>{w.name}</h1>
-        {w.tagline && <p className="tagline">{w.tagline}</p>}
-        {w.address && <p className="muted">{w.address}</p>}
-        {w.description && <p className="prewrap lede">{w.description}</p>}
+        {w.tagline && <p className="tagline"><bdi>{w.tagline}</bdi></p>}
+        {w.address && <p className="muted"><bdi>{w.address}</bdi></p>}
+        {w.description && <p className="prewrap lede" dir="auto">{w.description}</p>}
       </header>
       <WarehouseNav slug={slug} current="home" />
 
       <section aria-labelledby="ev-h">
-        <h2 id="ev-h">Upcoming openings</h2>
-        {events.length === 0 && <Empty>No openings scheduled at the moment.</Empty>}
+        <h2 id="ev-h">{t('home.openings')}</h2>
+        {events.length === 0 && <Empty>{t('wh.noOpenings')}</Empty>}
         <div className="stack">
           {events.map(e => <EventCard key={e.id} event={e} />)}
         </div>
@@ -45,10 +47,10 @@ export default function WarehousePage({ slug }: { slug: string }) {
 
       <section aria-labelledby="col-h">
         <div className="section-head">
-          <h2 id="col-h">From the collection</h2>
-          <a href={`#/w/${slug}/collection`}>See everything →</a>
+          <h2 id="col-h">{t('wh.fromCollection')}</h2>
+          <a href={`#/w/${slug}/collection`}>{t('wh.seeAll')} <span className="flip" aria-hidden="true">→</span></a>
         </div>
-        {items.length === 0 && <Empty>Nothing on the shelves right now.</Empty>}
+        {items.length === 0 && <Empty>{t('wh.emptyShelves')}</Empty>}
         <div className="grid grid-items">
           {items.slice(0, 6).map(i => <ItemCard key={i.id} item={i} />)}
         </div>
@@ -56,10 +58,10 @@ export default function WarehousePage({ slug }: { slug: string }) {
 
       <section aria-labelledby="news-h">
         <div className="section-head">
-          <h2 id="news-h">Latest news</h2>
-          <a href={`#/w/${slug}/news`}>All news →</a>
+          <h2 id="news-h">{t('wh.latestNews')}</h2>
+          <a href={`#/w/${slug}/news`}>{t('wh.allNews')} <span className="flip" aria-hidden="true">→</span></a>
         </div>
-        {news.length === 0 && <Empty>No announcements yet.</Empty>}
+        {news.length === 0 && <Empty>{t('wh.noNews')}</Empty>}
         <div className="stack">
           {news.slice(0, 3).map(n => (
             <article key={n.id} className="card news">
@@ -67,14 +69,14 @@ export default function WarehousePage({ slug }: { slug: string }) {
               <div>
                 <p className="eyebrow">{fmtDate(n.published_at)}</p>
                 <h3>{n.title}</h3>
-                <p className="prewrap">{n.body}</p>
+                <p className="prewrap" dir="auto">{n.body}</p>
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      <RequestForm warehouseSlug={slug} title="Looking for something?" placeholder="A set of six matching chairs, an old enamel pot, a mirror about this size…" />
+      <RequestForm warehouseSlug={slug} title={t('wh.lookingTitle')} placeholder={t('wh.lookingPlaceholder')} />
     </>
   )
 }

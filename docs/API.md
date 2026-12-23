@@ -76,7 +76,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | PUT | `/events/:id/rsvp` | `{status: 'coming'\|'not_coming'}` | `Event` (updated counts + `my_status`) |
 | POST | `/requests` | `{warehouse_slug, item_id?: string, description}` (≤ 3000 chars) | 201 `VisitorRequest` |
 | GET | `/me/requests` | — | `VisitorRequest[]` newest first |
-| POST | `/push/subscriptions` | `{endpoint, keys: {p256dh, auth}}` (the `PushSubscription.toJSON()` value) | 204 |
+| POST | `/push/subscriptions` | `{endpoint, keys: {p256dh, auth}, lang: 'en'\|'he'}` (`PushSubscription.toJSON()` plus the site language; re-post to change the language) | 204 |
 | DELETE | `/push/subscriptions` | `{endpoint}` | 204 |
 | POST | `/push/test` | — | 202, queues a test notification to the caller's devices |
 
@@ -122,3 +122,4 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 ## Push payload (what the service worker receives)
 
 `{"title": string, "body": string, "url": string}` — `url` is a frontend hash route such as `/#/requests`.
+Title and body are in the language the device subscribed with (English or Hebrew).

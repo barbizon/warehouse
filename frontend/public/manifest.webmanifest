@@ -1,5 +1,7 @@
 {
   "name": "The Warehouse",
+  "lang": "en",
+  "dir": "auto",
   "short_name": "Warehouse",
   "description": "Objects with a past — second-hand warehouses, openings and finds.",
   "start_url": "/",

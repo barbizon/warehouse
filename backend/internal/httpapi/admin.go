@@ -193,8 +193,11 @@ func (s *Server) notifyNewOpening(ctx context.Context, ev Event) {
 		SELECT a.visitor_id FROM attendance a JOIN opening_events e ON e.id=a.event_id WHERE e.warehouse_id=$1
 		UNION SELECT visitor_id FROM item_requests WHERE warehouse_id=$1)`, ev.WarehouseID)
 	if err == nil {
-		err = s.enqueue(ctx, ids, pushPayload{Title: ev.WarehouseName + ": new opening day",
-			Body: ev.Title + " — " + ev.StartsAt.Format("Mon 2 Jan, 15:04 MST"), URL: "/#/w/" + ev.WarehouseSlug})
+		at := ev.StartsAt.In(israelTime)
+		err = s.enqueue(ctx, ids, pushPayload{URL: "/#/w/" + ev.WarehouseSlug, Text: map[string]pushText{
+			"en": {Title: ev.WarehouseName + ": new opening day", Body: ev.Title + " — " + at.Format("Mon 2 Jan, 15:04")},
+			"he": {Title: ev.WarehouseName + ": יום פתיחה חדש", Body: ev.Title + " — " + at.Format("02.01 בשעה 15:04")},
+		}})
 	}
 	if err != nil {
 		// The opening is saved; a failed notification must not undo it.
@@ -538,8 +541,10 @@ func (s *Server) replyRequest(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if err = s.enqueue(c.UserContext(), []string{visitor}, pushPayload{Title: warehouseName + " replied to your request",
-		Body: truncate(in.Message, 140), URL: "/#/requests"}); err != nil {
+	if err = s.enqueue(c.UserContext(), []string{visitor}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
+		"en": {Title: warehouseName + " replied to your request", Body: truncate(in.Message, 140)},
+		"he": {Title: "תשובה חדשה מ" + warehouseName, Body: truncate(in.Message, 140)},
+	}}); err != nil {
 		logf("push: queue reply %s: %v", id, err)
 	}
 	r, err := s.requestByID(c.UserContext(), id, true)

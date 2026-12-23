@@ -3,10 +3,14 @@ import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
+import { useI18n } from '../../i18n'
 import type { Item } from '../../types'
 import { fmtPrice, parsePrice, useAction, useAsync } from '../../util'
 
+const FILTER_LABEL = { all: 'common.all', available: 'item.available', sold: 'item.sold' } as const
+
 function ItemForm({ wid, item, categories, onDone, onCancel }: { wid: string; item: Item | null; categories: string[]; onDone: () => void; onCancel: () => void }) {
+  const { t } = useI18n()
   const [name, setName] = useState(item?.name ?? '')
   const [description, setDescription] = useState(item?.description ?? '')
   const [category, setCategory] = useState(item?.category ?? '')
@@ -17,8 +21,8 @@ function ItemForm({ wid, item, categories, onDone, onCancel }: { wid: string; it
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return act.fail('Name is required.')
-    if (!category.trim()) return act.fail('Category is required.')
+    if (!name.trim()) return act.fail(t('inventory.nameRequired'))
+    if (!category.trim()) return act.fail(t('inventory.categoryRequired'))
     const p = parsePrice(price)
     if (p.error) return act.fail(p.error)
     return act.run(async () => {
@@ -32,23 +36,23 @@ function ItemForm({ wid, item, categories, onDone, onCancel }: { wid: string; it
 
   return (
     <form className="form panel" onSubmit={submit} noValidate>
-      <h3>{item ? 'Edit item' : 'New item'}</h3>
-      <Field label="Name"><input value={name} onChange={e => setName(e.target.value)} /></Field>
-      <Field label="Category">
-        <input list="item-categories" value={category} onChange={e => setCategory(e.target.value)} placeholder="Furniture, Plates, Decorations…" />
+      <h3>{item ? t('inventory.edit') : t('inventory.new')}</h3>
+      <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
+      <Field label={t('common.category')}>
+        <input list="item-categories" value={category} onChange={e => setCategory(e.target.value)} placeholder={t('inventory.categoryPlaceholder')} />
       </Field>
       <datalist id="item-categories">
         {categories.map(c => <option key={c} value={c} />)}
       </datalist>
       <div className="two">
-        <Field label="Price" hint="Leave empty for “price on request”"><input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></Field>
-        <Field label="Currency" hint="Optional, e.g. EUR"><input maxLength={3} value={currency} onChange={e => setCurrency(e.target.value)} /></Field>
+        <Field label={t('common.price')} hint={t('inventory.priceHint')}><input dir="ltr" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></Field>
+        <Field label={t('common.currency')} hint={t('inventory.currencyHint')}><input dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value)} /></Field>
       </div>
-      <Field label="Description"><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
-      <PhotoListField label="Photos" value={photos} onChange={setPhotos} />
+      <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
+      <PhotoListField label={t('photos.label')} value={photos} onChange={setPhotos} />
       <div className="form-actions">
-        <button className="btn" type="submit" disabled={act.busy}>{act.busy ? 'Saving…' : 'Save item'}</button>
-        <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={act.busy}>Cancel</button>
+        <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('inventory.save')}</button>
+        <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={act.busy}>{t('common.cancel')}</button>
       </div>
       <Msg error={act.error} />
     </form>
@@ -56,6 +60,7 @@ function ItemForm({ wid, item, categories, onDone, onCancel }: { wid: string; it
 }
 
 export default function Inventory({ wid }: { wid: string }) {
+  const { t } = useI18n()
   const [filter, setFilter] = useState<'all' | 'available' | 'sold'>('all')
   const { data, error, loading, reload, mutate } = useAsync(() => api.get<Item[]>(`/admin/warehouses/${wid}/items?status=all`), [wid])
   const [editing, setEditing] = useState<Item | 'new' | null>(null)
@@ -95,40 +100,40 @@ export default function Inventory({ wid }: { wid: string }) {
   return (
     <>
       <div className="section-head">
-        <h2>Inventory</h2>
-        <button type="button" className="btn btn-sm" onClick={() => setEditing('new')}>+ New item</button>
+        <h2>{t('inventory.title')}</h2>
+        <button type="button" className="btn btn-sm" onClick={() => setEditing('new')}>{t('inventory.add')}</button>
       </div>
-      <div className="seg" role="group" aria-label="Filter items">
+      <div className="seg" role="group" aria-label={t('inventory.filter')}>
         {(['all', 'available', 'sold'] as const).map(f => (
           <button key={f} type="button" className={filter === f ? 'is-active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {f[0].toUpperCase() + f.slice(1)}
+            {t(FILTER_LABEL[f])}
           </button>
         ))}
       </div>
       <Msg error={act.error} />
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
-      {data && shown.length === 0 && <Empty>No items here yet.</Empty>}
+      {data && shown.length === 0 && <Empty>{t('inventory.none')}</Empty>}
       <div className="stack">
         {shown.map(it => (
           <article key={it.id} className="card row-card">
             {it.photo_urls[0] ? <img className="thumb-img" src={imageSrc(it.photo_urls[0])} alt="" loading="lazy" /> : <div className="thumb-img thumb-empty" aria-hidden="true" />}
             <div className="grow">
-              <h3>{it.name} {it.status === 'sold' ? <Badge tone="sold">Sold</Badge> : <Badge tone="ok">Available</Badge>}</h3>
-              <p className="muted small">{it.category} · {fmtPrice(it.price, it.currency)} · {it.photo_urls.length} photo{it.photo_urls.length === 1 ? '' : 's'}</p>
+              <h3>{it.name} {it.status === 'sold' ? <Badge tone="sold">{t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}</h3>
+              <p className="muted small">{it.category} · <bdi>{fmtPrice(it.price, it.currency)}</bdi> · {t('inventory.photos', { count: it.photo_urls.length })}</p>
               <div className="row">
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(it)}>Edit</button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(it)}>{t('common.edit')}</button>
                 <button type="button" className="btn btn-sm btn-ghost" onClick={() => toggle(it)} disabled={act.busy}>
-                  {it.status === 'sold' ? 'Mark available' : 'Mark sold'}
+                  {it.status === 'sold' ? t('inventory.markAvailable') : t('inventory.markSold')}
                 </button>
                 {confirmId === it.id ? (
                   <>
-                    <span className="small">Delete “{it.name}”?</span>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(it.id)} disabled={act.busy}>{act.busy ? 'Deleting…' : 'Yes, delete'}</button>
-                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={act.busy}>Keep</button>
+                    <span className="small">{t('inventory.confirmDelete', { name: it.name })}</span>
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(it.id)} disabled={act.busy}>{act.busy ? t('common.deleting') : t('common.yesDelete')}</button>
+                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={act.busy}>{t('common.keep')}</button>
                   </>
                 ) : (
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId(it.id)}>Delete</button>
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId(it.id)}>{t('common.delete')}</button>
                 )}
               </div>
             </div>

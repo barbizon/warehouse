@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errMsg } from './api'
+import { getLocale, translate } from './i18n'
 
 export function fmtDateTime(iso: string) {
-  return new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  return new Date(iso).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export function fmtRange(start: string, end: string | null) {
@@ -14,15 +15,15 @@ export function fmtRange(start: string, end: string | null) {
   const s = new Date(start)
   const e = new Date(end)
   if (s.toDateString() === e.toDateString()) {
-    return `${fmtDateTime(start)} – ${e.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    return `${fmtDateTime(start)} – ${e.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })}`
   }
   return `${fmtDateTime(start)} – ${fmtDateTime(end)}`
 }
 
 export function fmtPrice(price: number | null | undefined, currency: string) {
-  if (price === null || price === undefined) return 'Price on request'
+  if (price === null || price === undefined) return translate('price.onRequest')
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'EUR' }).format(price)
+    return new Intl.NumberFormat(getLocale(), { style: 'currency', currency: currency || 'EUR' }).format(price)
   } catch {
     return `${price.toFixed(2)} ${currency}`.trim()
   }
@@ -45,7 +46,7 @@ export function parsePrice(v: string): { value: number | null; error: string } {
   const t = v.trim().replace(',', '.')
   if (t === '') return { value: null, error: '' }
   const n = Number(t)
-  if (!Number.isFinite(n) || n < 0) return { value: null, error: 'Price must be a number, 0 or more.' }
+  if (!Number.isFinite(n) || n < 0) return { value: null, error: translate('price.invalid') }
   return { value: Math.round(n * 100) / 100, error: '' }
 }
 

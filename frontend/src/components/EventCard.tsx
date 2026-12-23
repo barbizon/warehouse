@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, imageSrc } from '../api'
 import { loginHref, currentPath } from '../router'
+import { useI18n } from '../i18n'
 import { useSession } from '../session'
 import type { RsvpStatus, WarehouseEvent } from '../types'
 import { fmtRange, useAction } from '../util'
@@ -8,6 +9,7 @@ import { Badge, Msg } from './Feedback'
 
 export function EventCard({ event, showWarehouse = false }: { event: WarehouseEvent; showWarehouse?: boolean }) {
   const { user } = useSession()
+  const { t, rich } = useI18n()
   const [ev, setEv] = useState(event)
   const act = useAction()
 
@@ -24,32 +26,32 @@ export function EventCard({ event, showWarehouse = false }: { event: WarehouseEv
       <div className="event-body">
         <p className="eyebrow">
           {fmtRange(ev.starts_at, ev.ends_at)}
-          {cancelled && <> · <Badge tone="warn">Cancelled</Badge></>}
+          {cancelled && <> · <Badge tone="warn">{t('event.cancelled')}</Badge></>}
         </p>
         <h3>{ev.title}</h3>
         {showWarehouse && (
           <p className="muted">
-            at <a href={`#/w/${ev.warehouse_slug}`}>{ev.warehouse_name}</a>
+            {rich('event.at', [c => <a href={`#/w/${ev.warehouse_slug}`}><bdi>{c}</bdi></a>], { warehouse: ev.warehouse_name })}
           </p>
         )}
-        {ev.description && <p className="prewrap">{ev.description}</p>}
+        {ev.description && <p className="prewrap" dir="auto">{ev.description}</p>}
         <p className="muted small">
-          {ev.coming_count} coming{ev.not_coming_count > 0 ? ` · ${ev.not_coming_count} can't come` : ''}
+          {t('event.coming', { count: ev.coming_count })}{ev.not_coming_count > 0 ? ` · ${t('event.notComing', { count: ev.not_coming_count })}` : ''}
         </p>
 
         {!cancelled && user?.role === 'visitor' && (
-          <div className="rsvp" role="group" aria-label={`RSVP for ${ev.title}`}>
+          <div className="rsvp" role="group" aria-label={t('event.rsvpAria', { title: ev.title })}>
             <button type="button" className={ev.my_status === 'coming' ? 'btn btn-sm is-selected' : 'btn btn-sm btn-ghost'} aria-pressed={ev.my_status === 'coming'} disabled={act.busy} onClick={() => rsvp('coming')}>
-              I'm coming
+              {t('event.imComing')}
             </button>
             <button type="button" className={ev.my_status === 'not_coming' ? 'btn btn-sm is-selected' : 'btn btn-sm btn-ghost'} aria-pressed={ev.my_status === 'not_coming'} disabled={act.busy} onClick={() => rsvp('not_coming')}>
-              Can't come
+              {t('event.cantCome')}
             </button>
           </div>
         )}
         {!cancelled && !user && (
           <p className="small">
-            <a href={loginHref(currentPath())}>Sign in</a> to let them know if you're coming.
+            {rich('event.signInPrompt', [c => <a href={loginHref(currentPath())}>{c}</a>])}
           </p>
         )}
         <Msg error={act.error} />

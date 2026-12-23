@@ -317,7 +317,7 @@ func TestRequestsAreVisitorPrivate(t *testing.T) {
 	}
 	var p pushPayload
 	_ = json.Unmarshal([]byte(payload), &p)
-	if p.URL != "/#/requests" || p.Body != "Yes, 6 cups" {
+	if p.URL != "/#/requests" || p.Text["en"].Body != "Yes, 6 cups" || p.Text["he"].Title != "תשובה חדשה מWH alpha" {
 		t.Fatalf("payload: %s", payload)
 	}
 
@@ -334,12 +334,15 @@ func TestPushSubscriptionAndDelivery(t *testing.T) {
 	sub := map[string]any{"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": map[string]string{"p256dh": "key1", "auth": "auth1"}}
 	e.do("POST", "/api/v1/push/subscriptions", tok, sub, 204, nil)
 	sub["keys"] = map[string]string{"p256dh": "key2", "auth": "auth2"}
+	sub["lang"] = "he"
 	e.do("POST", "/api/v1/push/subscriptions", tok, sub, 204, nil)
+	e.do("POST", "/api/v1/push/subscriptions", tok, map[string]any{"endpoint": "https://fcm.googleapis.com/x", "lang": "fr", "keys": map[string]string{"p256dh": "k", "auth": "a"}}, 400, nil)
 	e.do("POST", "/api/v1/push/subscriptions", tok, map[string]any{"endpoint": "http://insecure", "keys": map[string]string{"p256dh": "k", "auth": "a"}}, 400, nil)
 	var n int
 	var key string
-	_ = e.pool.QueryRow(context.Background(), `SELECT count(*), max(p256dh) FROM push_subscriptions`).Scan(&n, &key)
-	if n != 1 || key != "key2" {
+	var lang string
+	_ = e.pool.QueryRow(context.Background(), `SELECT count(*), max(p256dh), max(lang) FROM push_subscriptions`).Scan(&n, &key, &lang)
+	if n != 1 || key != "key2" || lang != "he" {
 		t.Fatalf("subscriptions = %d (%s)", n, key)
 	}
 	// Without VAPID keys the test endpoint reports that push is off.
@@ -379,7 +382,7 @@ func TestPushWorkerDropsExpiredSubscriptions(t *testing.T) {
 	}
 	var vid string
 	_ = e.pool.QueryRow(ctx, `SELECT id::text FROM visitors`).Scan(&vid)
-	if err = e.srv.enqueue(ctx, []string{vid}, pushPayload{Title: "t", Body: "b", URL: "/"}); err != nil {
+	if err = e.srv.enqueue(ctx, []string{vid}, pushPayload{URL: "/", Text: map[string]pushText{"en": {Title: "t", Body: "b"}}}); err != nil {
 		t.Fatal(err)
 	}
 	e.srv.ProcessNotifications(ctx)

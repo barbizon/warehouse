@@ -11,6 +11,7 @@ import (
 	"github.com/barbizon/warehouse/backend/internal/config"
 	"github.com/barbizon/warehouse/backend/internal/db"
 	"github.com/barbizon/warehouse/backend/internal/httpapi"
+	_ "time/tzdata" // Asia/Jerusalem for notification times, also where the host has no zoneinfo
 )
 
 func main() {

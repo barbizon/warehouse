@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../api'
+import { useI18n } from '../i18n'
 import { currentPath, loginHref } from '../router'
 import { useSession } from '../session'
 import type { VisitorRequest } from '../types'
@@ -21,6 +22,7 @@ export function RequestForm({
   placeholder: string
 }) {
   const { user } = useSession()
+  const { t, rich } = useI18n()
   const [text, setText] = useState('')
   const act = useAction()
 
@@ -29,7 +31,7 @@ export function RequestForm({
       <section className="panel">
         <h2>{title}</h2>
         <p>
-          <a href={loginHref(currentPath())}>Sign in</a> or <a href="#/register">create an account</a> to send a request.
+          {rich('reqForm.signInOrRegister', [c => <a href={loginHref(currentPath())}>{c}</a>, c => <a href="#/register">{c}</a>])}
         </p>
       </section>
     )
@@ -38,7 +40,7 @@ export function RequestForm({
     return (
       <section className="panel">
         <h2>{title}</h2>
-        <p className="muted">Requests are sent from visitor accounts.</p>
+        <p className="muted">{t('reqForm.visitorsOnly')}</p>
       </section>
     )
   }
@@ -46,14 +48,14 @@ export function RequestForm({
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const description = text.trim()
-    if (!description) return act.fail('Please describe what you are looking for.')
-    if (description.length > MAX) return act.fail(`Please keep it under ${MAX} characters.`)
+    if (!description) return act.fail(t('reqForm.empty'))
+    if (description.length > MAX) return act.fail(t('reqForm.tooLong', { max: MAX }))
     return act.run(async () => {
       const body: { warehouse_slug: string; item_id?: string; description: string } = { warehouse_slug: warehouseSlug, description }
       if (itemId) body.item_id = itemId
       await api.post<VisitorRequest>('/requests', body)
       setText('')
-      return 'Sent! The warehouse will reply here — see My requests.'
+      return t('reqForm.sent')
     })
   }
 
@@ -61,12 +63,12 @@ export function RequestForm({
     <section className="panel">
       <h2>{title}</h2>
       <form className="form" onSubmit={submit} noValidate>
-        <Field label="Your message" hint={`${text.length} / ${MAX}`}>
+        <Field label={t('reqForm.message')} hint={<bdi dir="ltr">{`${text.length} / ${MAX}`}</bdi>}>
           <textarea rows={4} value={text} maxLength={MAX} placeholder={placeholder} onChange={e => setText(e.target.value)} />
         </Field>
         <div className="form-actions">
-          <button className="btn" type="submit" disabled={act.busy}>{act.busy ? 'Sending…' : 'Send request'}</button>
-          <a href="#/requests" className="small">My requests</a>
+          <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
+          <a href="#/requests" className="small">{t('nav.requests')}</a>
         </div>
         <Msg error={act.error} ok={act.ok} />
       </form>

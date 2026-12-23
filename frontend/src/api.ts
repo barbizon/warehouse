@@ -1,4 +1,6 @@
 import { clearSession, getToken } from './auth-store'
+import { translateServerError } from './locales/serverErrors'
+import { translate } from './i18n'
 
 export const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 export const API_BASE = API_ORIGIN + '/api/v1'
@@ -34,7 +36,7 @@ async function request<T>(method: string, path: string, opts: Options = {}): Pro
   try {
     res = await fetch(API_BASE + path, { method, headers, body })
   } catch {
-    throw new ApiError('Cannot reach the server. Check your connection and try again.', 0)
+    throw new ApiError('', 0)
   }
 
   if (res.status === 204) return undefined as T
@@ -50,7 +52,7 @@ async function request<T>(method: string, path: string, opts: Options = {}): Pro
   if (!res.ok) {
     if (res.status === 401 && token && !opts.keepSession) clearSession()
     const msg = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : ''
-    throw new ApiError(msg || `Request failed (${res.status})`, res.status)
+    throw new ApiError(msg, res.status)
   }
   return data as T
 }
@@ -68,8 +70,14 @@ export const api = {
   },
 }
 
+/** Display text for an error, in the current language (server messages are mapped, unknown ones kept). */
 export function errMsg(e: unknown): string {
-  return e instanceof Error ? e.message : 'Something went wrong.'
+  if (e instanceof ApiError) {
+    if (e.status === 0) return translate('err.network')
+    if (!e.message) return translate('err.requestFailed', { status: e.status })
+    return translateServerError(e.message)
+  }
+  return e instanceof Error && e.message ? e.message : translate('err.generic')
 }
 
 // Relative `/api/...` image URLs are served by the API host; absolute ones pass through.

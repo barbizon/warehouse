@@ -1,4 +1,6 @@
 import { api } from './api'
+import { getLang, translate } from './i18n'
+import type { Lang } from './i18n'
 
 export type PushState = 'unsupported' | 'unconfigured' | 'blocked' | 'disabled' | 'enabled'
 
@@ -27,12 +29,25 @@ export async function getPushState(): Promise<PushState> {
 
 export async function enablePush(): Promise<void> {
   const perm = await Notification.requestPermission()
-  if (perm !== 'granted') throw new Error('Notifications were not allowed. Enable them in your browser settings to continue.')
+  if (perm !== 'granted') throw new Error(translate('err.notificationsDenied'))
   const reg = await navigator.serviceWorker.ready
   const sub =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID) }))
-  await api.post('/push/subscriptions', sub.toJSON())
+  await api.post('/push/subscriptions', { ...sub.toJSON(), lang: getLang() })
+}
+
+/** Tell the server which language this device's notifications should use. Silent: errors are ignored. */
+export async function syncPushLang(lang: Lang): Promise<void> {
+  try {
+    if (!supported() || !VAPID || Notification.permission !== 'granted') return
+    const reg = await navigator.serviceWorker.getRegistration()
+    const sub = await reg?.pushManager.getSubscription()
+    if (!sub) return
+    await api.post('/push/subscriptions', { ...sub.toJSON(), lang })
+  } catch {
+    // best effort
+  }
 }
 
 export async function disablePush(): Promise<void> {

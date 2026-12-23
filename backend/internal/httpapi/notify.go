@@ -12,10 +12,40 @@ import (
 	webpush "github.com/SherClockHolmes/webpush-go"
 )
 
-type pushPayload struct {
+// Push texts are stored for every site language; each device gets the language it subscribed with.
+type pushText struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
-	URL   string `json:"url"`
+}
+
+type pushPayload struct {
+	URL  string              `json:"url"`
+	Text map[string]pushText `json:"text"`
+}
+
+const defaultLang = "en"
+
+var israelTime = mustLocation("Asia/Jerusalem")
+
+func mustLocation(name string) *time.Location {
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		return time.UTC
+	}
+	return loc
+}
+
+// forDevice renders the JSON the service worker shows: {title, body, url} in lang, falling back to English.
+func (p pushPayload) forDevice(lang string) ([]byte, error) {
+	text, ok := p.Text[lang]
+	if !ok {
+		text = p.Text[defaultLang]
+	}
+	return json.Marshal(struct {
+		Title string `json:"title"`
+		Body  string `json:"body"`
+		URL   string `json:"url"`
+	}{text.Title, text.Body, p.URL})
 }
 
 const maxPushAttempts = 5
@@ -61,7 +91,7 @@ func (s *Server) RunNotifier(ctx context.Context) {
 
 type pushJob struct {
 	id, visitorID string
-	payload       []byte
+	payload       pushPayload
 	attempts      int
 }
 
@@ -81,7 +111,9 @@ func (s *Server) ProcessNotifications(ctx context.Context) {
 		if err = rows.Scan(&j.id, &j.visitorID, &payload, &j.attempts); err != nil {
 			break
 		}
-		j.payload = []byte(payload)
+		if err = json.Unmarshal([]byte(payload), &j.payload); err != nil {
+			break
+		}
 		jobs = append(jobs, j)
 	}
 	rows.Close()
@@ -96,10 +128,10 @@ func (s *Server) ProcessNotifications(ctx context.Context) {
 	}
 }
 
-type pushSub struct{ endpoint, p256dh, auth string }
+type pushSub struct{ endpoint, p256dh, auth, lang string }
 
 func (s *Server) deliver(ctx context.Context, j pushJob) {
-	rows, err := s.db.Query(ctx, `SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE visitor_id=$1`, j.visitorID)
+	rows, err := s.db.Query(ctx, `SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE visitor_id=$1`, j.visitorID)
 	if err != nil {
 		s.finishJob(ctx, j, "pending", err.Error())
 		return
@@ -107,7 +139,7 @@ func (s *Server) deliver(ctx context.Context, j pushJob) {
 	var subs []pushSub
 	for rows.Next() {
 		var sub pushSub
-		if err = rows.Scan(&sub.endpoint, &sub.p256dh, &sub.auth); err == nil {
+		if err = rows.Scan(&sub.endpoint, &sub.p256dh, &sub.auth, &sub.lang); err == nil {
 			subs = append(subs, sub)
 		}
 	}
@@ -134,7 +166,11 @@ func (s *Server) deliver(ctx context.Context, j pushJob) {
 	}
 }
 
-func (s *Server) send(ctx context.Context, payload []byte, sub pushSub) error {
+func (s *Server) send(ctx context.Context, p pushPayload, sub pushSub) error {
+	payload, err := p.forDevice(sub.lang)
+	if err != nil {
+		return err
+	}
 	resp, err := webpush.SendNotificationWithContext(ctx, payload, &webpush.Subscription{
 		Endpoint: sub.endpoint, Keys: webpush.Keys{P256dh: sub.p256dh, Auth: sub.auth},
 	}, &webpush.Options{

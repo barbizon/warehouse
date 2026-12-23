@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { ChangeEvent } from 'react'
 import { imageSrc } from '../api'
+import { useI18n } from '../i18n'
 import { uploadImage } from '../image'
 import { useAction } from '../util'
 import { Msg } from './Feedback'
@@ -8,6 +9,7 @@ import { Msg } from './Feedback'
 /** Single optional image: upload (downscaled), replace, remove. */
 export function ImageField({ label, value, onChange }: { label: string; value: string; onChange: (url: string) => void }) {
   const id = useId()
+  const { t } = useI18n()
   const act = useAction()
 
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
@@ -26,10 +28,10 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
       <div className="row">
         <label className="btn btn-sm btn-ghost file-btn" aria-disabled={act.busy}>
           <input id={id} type="file" accept="image/*" className="sr-only" onChange={pick} disabled={act.busy} />
-          {act.busy ? 'Uploading…' : value ? 'Replace image' : 'Upload image'}
+          {act.busy ? t('image.uploading') : value ? t('image.replace') : t('image.upload')}
         </label>
         {value && !act.busy && (
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange('')}>Remove</button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange('')}>{t('common.remove')}</button>
         )}
       </div>
       <Msg error={act.error} />
@@ -39,6 +41,7 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
 
 /** Ordered list of photos: add several, reorder, remove. First photo is the cover. */
 export function PhotoListField({ label, value, onChange }: { label: string; value: string[]; onChange: (urls: string[]) => void }) {
+  const { t } = useI18n()
   const act = useAction()
 
   const add = (e: ChangeEvent<HTMLInputElement>) => {
@@ -68,12 +71,12 @@ export function PhotoListField({ label, value, onChange }: { label: string; valu
         <ul className="photo-list">
           {value.map((u, i) => (
             <li key={u}>
-              <img src={imageSrc(u)} alt={`Photo ${i + 1}`} />
+              <img src={imageSrc(u)} alt={t('photos.alt', { n: i + 1 })} />
               <div className="photo-actions">
-                {i === 0 && <span className="small muted">Cover</span>}
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`}>←</button>
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label={`Move photo ${i + 1} later`}>→</button>
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => remove(i)} aria-label={`Remove photo ${i + 1}`}>Remove</button>
+                {i === 0 && <span className="small muted">{t('photos.cover')}</span>}
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('photos.earlier', { n: i + 1 })}><span className="flip" aria-hidden="true">←</span></button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label={t('photos.later', { n: i + 1 })}><span className="flip" aria-hidden="true">→</span></button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => remove(i)} aria-label={t('photos.remove', { n: i + 1 })}>{t('common.remove')}</button>
               </div>
             </li>
           ))}
@@ -82,7 +85,7 @@ export function PhotoListField({ label, value, onChange }: { label: string; valu
       <div className="row">
         <label className="btn btn-sm btn-ghost file-btn" aria-disabled={act.busy}>
           <input type="file" accept="image/*" multiple className="sr-only" onChange={add} disabled={act.busy} />
-          {act.busy ? 'Uploading…' : 'Add photos'}
+          {act.busy ? t('image.uploading') : t('photos.add')}
         </label>
       </div>
       <Msg error={act.error} />

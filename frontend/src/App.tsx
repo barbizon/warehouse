@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Layout } from './components/Layout'
 import { Loading } from './components/Feedback'
 import Account from './pages/Account'
@@ -9,11 +10,14 @@ import ItemPage from './pages/ItemPage'
 import News from './pages/News'
 import Requests from './pages/Requests'
 import WarehousePage from './pages/Warehouse'
+import { LanguageProvider, useI18n } from './i18n'
+import { syncPushLang } from './push'
 import { useRoute, useScrollTop } from './router'
 import { SessionProvider, useSession } from './session'
 
 function Routes() {
   const { path } = useRoute()
+  const { t } = useI18n()
   const { ready } = useSession()
   useScrollTop(path)
 
@@ -36,18 +40,35 @@ function Routes() {
 
   return (
     <>
-      <h1>Page not found</h1>
-      <p><a href="#/">Back to the warehouses</a></p>
+      <h1>{t('notFound.title')}</h1>
+      <p><a href="#/">{t('notFound.back')}</a></p>
     </>
   )
 }
 
+// When a signed-in visitor switches language, tell the server so push notifications follow it.
+function PushLangSync() {
+  const { lang } = useI18n()
+  const { user } = useSession()
+  const previous = useRef(lang)
+  const visitor = user?.role === 'visitor'
+  useEffect(() => {
+    if (previous.current === lang) return
+    previous.current = lang
+    if (visitor) void syncPushLang(lang)
+  }, [lang, visitor])
+  return null
+}
+
 export default function App() {
   return (
-    <SessionProvider>
-      <Layout>
-        <Routes />
-      </Layout>
-    </SessionProvider>
+    <LanguageProvider>
+      <SessionProvider>
+        <PushLangSync />
+        <Layout>
+          <Routes />
+        </Layout>
+      </SessionProvider>
+    </LanguageProvider>
   )
 }

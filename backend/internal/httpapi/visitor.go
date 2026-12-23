@@ -103,6 +103,7 @@ func (s *Server) myRequests(c *fiber.Ctx) error {
 func (s *Server) subscribePush(c *fiber.Ctx) error {
 	var in struct {
 		Endpoint string `json:"endpoint"`
+		Lang     string `json:"lang"`
 		Keys     struct {
 			P256dh string `json:"p256dh"`
 			Auth   string `json:"auth"`
@@ -116,9 +117,15 @@ func (s *Server) subscribePush(c *fiber.Ctx) error {
 		in.Keys.P256dh == "" || in.Keys.Auth == "" || len(in.Keys.P256dh) > 200 || len(in.Keys.Auth) > 100 {
 		return fiber.NewError(400, "invalid push subscription")
 	}
-	_, err = s.db.Exec(c.UserContext(), `INSERT INTO push_subscriptions(endpoint, visitor_id, p256dh, auth) VALUES($1,$2,$3,$4)
-		ON CONFLICT (endpoint) DO UPDATE SET visitor_id=EXCLUDED.visitor_id, p256dh=EXCLUDED.p256dh, auth=EXCLUDED.auth`,
-		in.Endpoint, *visitorID(c), in.Keys.P256dh, in.Keys.Auth)
+	if in.Lang == "" {
+		in.Lang = defaultLang
+	}
+	if err = oneOf("lang", in.Lang, "en", "he"); err != nil {
+		return err
+	}
+	_, err = s.db.Exec(c.UserContext(), `INSERT INTO push_subscriptions(endpoint, visitor_id, p256dh, auth, lang) VALUES($1,$2,$3,$4,$5)
+		ON CONFLICT (endpoint) DO UPDATE SET visitor_id=EXCLUDED.visitor_id, p256dh=EXCLUDED.p256dh, auth=EXCLUDED.auth, lang=EXCLUDED.lang`,
+		in.Endpoint, *visitorID(c), in.Keys.P256dh, in.Keys.Auth, in.Lang)
 	if err != nil {
 		return err
 	}
@@ -150,7 +157,10 @@ func (s *Server) testPush(c *fiber.Ctx) error {
 	if n == 0 {
 		return fiber.NewError(400, "enable notifications on this device first")
 	}
-	if err := s.enqueue(c.UserContext(), []string{vid}, pushPayload{Title: "The Warehouse", Body: "Notifications are working on this device.", URL: "/#/requests"}); err != nil {
+	if err := s.enqueue(c.UserContext(), []string{vid}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
+		"en": {Title: "The Warehouse", Body: "Notifications are working on this device."},
+		"he": {Title: "המחסן", Body: "ההתראות פועלות במכשיר הזה."},
+	}}); err != nil {
 		return err
 	}
 	return c.SendStatus(202)

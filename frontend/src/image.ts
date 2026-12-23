@@ -1,4 +1,5 @@
 import { api } from './api'
+import { translate } from './i18n'
 
 const MAX_EDGE = 1600
 const QUALITY = 0.82
@@ -13,7 +14,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('Could not read that image. Try a JPEG, PNG or WebP file.'))
+      reject(new Error(translate('err.imageRead')))
     }
     img.src = url
   })
@@ -29,12 +30,12 @@ export async function prepareImage(file: File): Promise<Blob> {
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Image processing is not supported in this browser.')
+  if (!ctx) throw new Error(translate('err.imageUnsupported'))
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, w, h)
   ctx.drawImage(img, 0, 0, w, h)
   const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, 'image/jpeg', QUALITY))
-  if (!blob) throw new Error('Could not process that image.')
+  if (!blob) throw new Error(translate('err.imageProcess'))
   return blob
 }
 

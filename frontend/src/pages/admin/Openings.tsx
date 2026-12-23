@@ -3,12 +3,15 @@ import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { ImageField } from '../../components/ImageFields'
+import { useI18n } from '../../i18n'
 import type { Attendee, EventStatus, WarehouseEvent } from '../../types'
 import { fmtDateTime, fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
 
 const TONE = { draft: 'muted', published: 'ok', cancelled: 'warn' } as const
+const STATUS_LABEL = { draft: 'estatus.draft', published: 'estatus.published', cancelled: 'estatus.cancelled' } as const
 
 function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: WarehouseEvent | null; onDone: () => void; onCancel: () => void }) {
+  const { t } = useI18n()
   const [title, setTitle] = useState(event?.title ?? '')
   const [description, setDescription] = useState(event?.description ?? '')
   const [image, setImage] = useState(event?.image_url ?? '')
@@ -19,9 +22,9 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!title.trim()) return act.fail('Title is required.')
-    if (!starts) return act.fail('Start date and time is required.')
-    if (ends && new Date(ends) < new Date(starts)) return act.fail('The end must be after the start.')
+    if (!title.trim()) return act.fail(t('openings.titleRequired'))
+    if (!starts) return act.fail(t('openings.startRequired'))
+    if (ends && new Date(ends) < new Date(starts)) return act.fail(t('openings.endBeforeStart'))
     return act.run(async () => {
       const body = {
         title: title.trim(),
@@ -39,24 +42,24 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
 
   return (
     <form className="form panel" onSubmit={submit} noValidate>
-      <h3>{event ? 'Edit opening' : 'New opening'}</h3>
-      <Field label="Title"><input value={title} onChange={e => setTitle(e.target.value)} /></Field>
-      <Field label="Description"><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
+      <h3>{event ? t('openings.edit') : t('openings.new')}</h3>
+      <Field label={t('common.title')}><input value={title} onChange={e => setTitle(e.target.value)} /></Field>
+      <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
       <div className="two">
-        <Field label="Starts"><input type="datetime-local" value={starts} onChange={e => setStarts(e.target.value)} /></Field>
-        <Field label="Ends (optional)"><input type="datetime-local" value={ends} onChange={e => setEnds(e.target.value)} /></Field>
+        <Field label={t('openings.starts')}><input type="datetime-local" value={starts} onChange={e => setStarts(e.target.value)} /></Field>
+        <Field label={t('openings.ends')}><input type="datetime-local" value={ends} onChange={e => setEnds(e.target.value)} /></Field>
       </div>
-      <Field label="Status">
+      <Field label={t('common.status')}>
         <select value={status} onChange={e => setStatus(e.target.value as EventStatus)}>
-          <option value="draft">Draft (hidden)</option>
-          <option value="published">Published</option>
-          <option value="cancelled">Cancelled</option>
+          <option value="draft">{t('openings.draft')}</option>
+          <option value="published">{t('openings.published')}</option>
+          <option value="cancelled">{t('openings.cancelled')}</option>
         </select>
       </Field>
-      <ImageField label="Image" value={image} onChange={setImage} />
+      <ImageField label={t('image.label')} value={image} onChange={setImage} />
       <div className="form-actions">
-        <button className="btn" type="submit" disabled={act.busy}>{act.busy ? 'Saving…' : 'Save opening'}</button>
-        <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={act.busy}>Cancel</button>
+        <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('openings.save')}</button>
+        <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={act.busy}>{t('common.cancel')}</button>
       </div>
       <Msg error={act.error} />
     </form>
@@ -64,25 +67,26 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
 }
 
 function Attendance({ wid, event }: { wid: string; event: WarehouseEvent }) {
+  const { t, rich } = useI18n()
   const { data, error, loading, reload } = useAsync(() => api.get<Attendee[]>(`/admin/warehouses/${wid}/events/${event.id}/attendance`), [wid, event.id])
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />
   const coming = data.filter(a => a.status === 'coming').length
   return (
     <div className="attendance">
-      <p className="small"><strong>{coming}</strong> coming · <strong>{data.length - coming}</strong> can't come · {data.length} {data.length === 1 ? 'reply' : 'replies'}</p>
+      <p className="small">{rich('att.summary', [c => <strong>{c}</strong>, c => <strong>{c}</strong>], { coming, notComing: data.length - coming, replies: t('att.replies', { count: data.length }) })}</p>
       {data.length === 0 ? (
-        <p className="muted small">No replies yet.</p>
+        <p className="muted small">{t('att.none')}</p>
       ) : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Updated</th></tr></thead>
+            <thead><tr><th>{t('common.name')}</th><th>{t('common.email')}</th><th>{t('common.status')}</th><th>{t('att.updated')}</th></tr></thead>
             <tbody>
               {data.map(a => (
                 <tr key={a.visitor_email}>
                   <td>{a.visitor_name}</td>
-                  <td><a href={`mailto:${a.visitor_email}`}>{a.visitor_email}</a></td>
-                  <td>{a.status === 'coming' ? <Badge tone="ok">Coming</Badge> : <Badge tone="muted">Can't come</Badge>}</td>
+                  <td><a href={`mailto:${a.visitor_email}`}><bdi dir="ltr">{a.visitor_email}</bdi></a></td>
+                  <td>{a.status === 'coming' ? <Badge tone="ok">{t('att.coming')}</Badge> : <Badge tone="muted">{t('att.cantCome')}</Badge>}</td>
                   <td>{fmtDateTime(a.updated_at)}</td>
                 </tr>
               ))}
@@ -95,6 +99,7 @@ function Attendance({ wid, event }: { wid: string; event: WarehouseEvent }) {
 }
 
 export default function Openings({ wid }: { wid: string }) {
+  const { t } = useI18n()
   const { data, error, loading, reload } = useAsync(() => api.get<WarehouseEvent[]>(`/admin/warehouses/${wid}/events`), [wid])
   const [editing, setEditing] = useState<WarehouseEvent | 'new' | null>(null)
   const [openAtt, setOpenAtt] = useState('')
@@ -125,34 +130,34 @@ export default function Openings({ wid }: { wid: string }) {
   return (
     <>
       <div className="section-head">
-        <h2>Openings</h2>
-        <button type="button" className="btn btn-sm" onClick={() => setEditing('new')}>+ New opening</button>
+        <h2>{t('tab.openings')}</h2>
+        <button type="button" className="btn btn-sm" onClick={() => setEditing('new')}>{t('openings.add')}</button>
       </div>
       <Msg error={del.error} />
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
-      {data && data.length === 0 && <Empty>No openings yet.</Empty>}
+      {data && data.length === 0 && <Empty>{t('openings.none')}</Empty>}
       <div className="stack">
         {data?.map(ev => (
           <article key={ev.id} className="card row-card">
             {ev.image_url && <img className="thumb-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />}
             <div className="grow">
-              <p className="eyebrow">{fmtRange(ev.starts_at, ev.ends_at)} · <Badge tone={TONE[ev.status]}>{ev.status}</Badge></p>
+              <p className="eyebrow">{fmtRange(ev.starts_at, ev.ends_at)} · <Badge tone={TONE[ev.status]}>{t(STATUS_LABEL[ev.status])}</Badge></p>
               <h3>{ev.title}</h3>
-              <p className="muted small">{ev.coming_count} coming · {ev.not_coming_count} can't come</p>
+              <p className="muted small">{t('event.coming', { count: ev.coming_count })} · {t('event.notComing', { count: ev.not_coming_count })}</p>
               <div className="row">
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(ev)}>Edit</button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(ev)}>{t('common.edit')}</button>
                 <button type="button" className="btn btn-sm btn-ghost" aria-expanded={openAtt === ev.id} onClick={() => setOpenAtt(openAtt === ev.id ? '' : ev.id)}>
-                  {openAtt === ev.id ? 'Hide attendance' : 'Attendance'}
+                  {openAtt === ev.id ? t('openings.hideAttendance') : t('openings.attendance')}
                 </button>
                 {confirmId === ev.id ? (
                   <>
-                    <span className="small">Delete this opening?</span>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(ev.id)} disabled={del.busy}>{del.busy ? 'Deleting…' : 'Yes, delete'}</button>
-                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={del.busy}>Keep</button>
+                    <span className="small">{t('openings.confirmDelete')}</span>
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(ev.id)} disabled={del.busy}>{del.busy ? t('common.deleting') : t('common.yesDelete')}</button>
+                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={del.busy}>{t('common.keep')}</button>
                   </>
                 ) : (
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId(ev.id)}>Delete</button>
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId(ev.id)}>{t('common.delete')}</button>
                 )}
               </div>
               {openAtt === ev.id && <Attendance wid={wid} event={ev} />}
