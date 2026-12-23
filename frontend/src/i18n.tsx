@@ -19,9 +19,9 @@ function detect(): Lang {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved === 'en' || saved === 'he') return saved
   } catch {
-    // storage unavailable: fall through to the browser language
+    // storage unavailable: use the default
   }
-  return navigator.language?.toLowerCase().startsWith('he') ? 'he' : 'en'
+  return 'he'
 }
 
 function apply(lang: Lang) {
