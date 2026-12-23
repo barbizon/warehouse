@@ -1,7 +1,6 @@
 import { api, imageSrc } from '../api'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
-import { WarehouseNav } from '../components/WarehouseNav'
 import type { Announcement, Warehouse } from '../types'
 import { fmtDate, useAsync } from '../util'
 
@@ -21,7 +20,6 @@ export default function News({ slug }: { slug: string }) {
         <p className="eyebrow"><a href={`#/w/${slug}`}>{data.w.name}</a></p>
         <h1>{t('news.title')}</h1>
       </header>
-      <WarehouseNav slug={slug} current="news" />
       {data.news.length === 0 && <Empty>{t('wh.noNews')}</Empty>}
       <div className="stack">
         {data.news.map(n => (

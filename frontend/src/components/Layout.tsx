@@ -31,37 +31,26 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <button type="button" className="skip" onClick={skip}>{t('nav.skip')}</button>
-      <header className="topbar">
-        <div className="wrap topbar-in">
-          <a className="brand" href="#/">{t('brand.name')}</a>
-          <div className="topbar-end">
-          <nav className="nav" aria-label={t('nav.main')}>
-            {tabs.map(t => (
-              <a key={t.href} href={t.href} className={t.active ? 'nav-link is-active' : 'nav-link'} aria-current={t.active ? 'page' : undefined}>
-                {t.icon}
-                <span>{t.label}</span>
-              </a>
-            ))}
-          </nav>
-          <button type="button" className="lang-btn" lang={lang === 'he' ? 'en' : 'he'} aria-label={t('lang.switchAria')} onClick={() => setLang(lang === 'he' ? 'en' : 'he')}>
-            {t('lang.other')}
-          </button>
-          </div>
-        </div>
+      <header className="wrap top">
+        <a className="brand" href="#/">{t('brand.name')}</a>
       </header>
+      <nav className="nav" aria-label={t('nav.main')}>
+        <div className="nav-in">
+          {tabs.map(t => (
+            <a key={t.href} href={t.href} className={t.active ? 'nav-link is-active' : 'nav-link'} aria-current={t.active ? 'page' : undefined}>
+              {t.icon}
+              <span>{t.label}</span>
+            </a>
+          ))}
+          <button type="button" className="nav-link" lang={lang === 'he' ? 'en' : 'he'} aria-label={t('lang.switchAria')} onClick={() => setLang(lang === 'he' ? 'en' : 'he')}>
+            <span className="nav-lang" aria-hidden="true">{lang === 'he' ? 'EN' : 'עב'}</span>
+            <span>{t('lang.other')}</span>
+          </button>
+        </div>
+      </nav>
       <main id="main" tabIndex={-1} className="wrap main">
         {children}
       </main>
-      <footer className="footer">
-        <div className="wrap footer-in">
-          <span>{t('footer.tagline')}</span>
-          {isStaff(user) ? (
-            <a href="#/admin">{t('nav.admin')}</a>
-          ) : (
-            <a href="#/staff">{t('footer.staff')}</a>
-          )}
-        </div>
-      </footer>
     </div>
   )
 }

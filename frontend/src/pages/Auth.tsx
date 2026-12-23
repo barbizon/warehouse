@@ -47,6 +47,7 @@ export function Login() {
         <Msg error={act.error} />
       </form>
       <p>{rich('login.newHere', [c => <a href={`#/register${nextSuffix(next)}`}>{c}</a>])}</p>
+      <p className="muted small"><a href="#/staff">{t('footer.staff')}</a></p>
     </div>
   )
 }

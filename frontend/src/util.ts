@@ -23,7 +23,7 @@ export function fmtRange(start: string, end: string | null) {
 export function fmtPrice(price: number | null | undefined, currency: string) {
   if (price === null || price === undefined) return translate('price.onRequest')
   try {
-    return new Intl.NumberFormat(getLocale(), { style: 'currency', currency: currency || 'EUR' }).format(price)
+    return new Intl.NumberFormat(getLocale(), { style: 'currency', currency: currency || 'EUR', maximumFractionDigits: Number.isInteger(price) ? 0 : 2 }).format(price)
   } catch {
     return `${price.toFixed(2)} ${currency}`.trim()
   }

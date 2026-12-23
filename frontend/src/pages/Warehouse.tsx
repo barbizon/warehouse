@@ -4,7 +4,6 @@ import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import { ItemCard } from '../components/ItemCard'
 import { RequestForm } from '../components/RequestForm'
-import { WarehouseNav } from '../components/WarehouseNav'
 import type { Announcement, Item, Warehouse, WarehouseEvent } from '../types'
 import { fmtDate, useAsync } from '../util'
 
@@ -35,7 +34,6 @@ export default function WarehousePage({ slug }: { slug: string }) {
         {w.address && <p className="muted"><bdi>{w.address}</bdi></p>}
         {w.description && <p className="prewrap lede" dir="auto">{w.description}</p>}
       </header>
-      <WarehouseNav slug={slug} current="home" />
 
       <section aria-labelledby="ev-h">
         <h2 id="ev-h">{t('home.openings')}</h2>

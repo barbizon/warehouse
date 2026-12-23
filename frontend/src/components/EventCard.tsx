@@ -7,7 +7,7 @@ import type { RsvpStatus, WarehouseEvent } from '../types'
 import { fmtRange, useAction } from '../util'
 import { Badge, Msg } from './Feedback'
 
-export function EventCard({ event, showWarehouse = false }: { event: WarehouseEvent; showWarehouse?: boolean }) {
+export function EventCard({ event, showWarehouse = false, compact = false }: { event: WarehouseEvent; showWarehouse?: boolean; compact?: boolean }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
   const [ev, setEv] = useState(event)
@@ -21,7 +21,7 @@ export function EventCard({ event, showWarehouse = false }: { event: WarehouseEv
   const cancelled = ev.status === 'cancelled'
 
   return (
-    <article className="card event">
+    <article className={compact ? 'card event event-compact' : 'card event'}>
       {ev.image_url && <img className="event-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />}
       <div className="event-body">
         <p className="eyebrow">
@@ -34,10 +34,12 @@ export function EventCard({ event, showWarehouse = false }: { event: WarehouseEv
             {rich('event.at', [c => <a href={`#/w/${ev.warehouse_slug}`}><bdi>{c}</bdi></a>], { warehouse: ev.warehouse_name })}
           </p>
         )}
-        {ev.description && <p className="prewrap" dir="auto">{ev.description}</p>}
-        <p className="muted small">
-          {t('event.coming', { count: ev.coming_count })}{ev.not_coming_count > 0 ? ` · ${t('event.notComing', { count: ev.not_coming_count })}` : ''}
-        </p>
+        {!compact && ev.description && <p className="prewrap" dir="auto">{ev.description}</p>}
+        {(ev.coming_count > 0 || !compact) && (
+          <p className="muted small">
+            {t('event.coming', { count: ev.coming_count })}{ev.not_coming_count > 0 ? ` · ${t('event.notComing', { count: ev.not_coming_count })}` : ''}
+          </p>
+        )}
 
         {!cancelled && user?.role === 'visitor' && (
           <div className="rsvp" role="group" aria-label={t('event.rsvpAria', { title: ev.title })}>
@@ -50,9 +52,9 @@ export function EventCard({ event, showWarehouse = false }: { event: WarehouseEv
           </div>
         )}
         {!cancelled && !user && (
-          <p className="small">
-            {rich('event.signInPrompt', [c => <a href={loginHref(currentPath())}>{c}</a>])}
-          </p>
+          <div className="rsvp">
+            <a className="btn btn-sm btn-ghost" href={loginHref(currentPath())}>{t('event.imComing')}</a>
+          </div>
         )}
         <Msg error={act.error} />
       </div>
