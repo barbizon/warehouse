@@ -294,3 +294,18 @@ html { scroll-behavior: auto; }
 .event-compact p { margin-bottom: .3em; }
 .event-compact .rsvp { margin-top: 4px; }
 .main { padding-top: 8px !important; }
+/* Compact sale row: poster, date and title, buttons at the end. */
+.event-compact { grid-template-columns: 64px 1fr !important; gap: 12px; padding: 10px; }
+.event-compact .event-img { width: 64px; height: 64px; border-radius: 8px; }
+.event-compact .event-body { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; }
+.event-compact .event-body > * { grid-column: 1; margin: 0; }
+.event-compact .eyebrow { background: none; padding: 0; font-size: .72rem; }
+.event-compact h3 { font-size: 1rem; margin: 2px 0 0; }
+.event-compact .rsvp { grid-column: 2; grid-row: 1 / span 3; margin: 0; flex-wrap: nowrap; gap: 6px; }
+.event-compact .rsvp .btn { padding: 4px 12px; min-height: 32px; font-size: .8rem; }
+/* Tight top: the logo, then content. */
+.top { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 0; }
+.main { padding-top: 4px !important; }
+.main > section { margin-bottom: 2rem; }
+.main > section > h2, .section-head h2 { font-size: 1.25rem; margin-bottom: .5rem; }
+.section-head { margin-bottom: .5rem; }

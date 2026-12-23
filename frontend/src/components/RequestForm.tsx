@@ -66,12 +66,16 @@ export function RequestForm({
   return (
     box(<>
       <form className="form" onSubmit={submit} noValidate>
-        <Field label={t('reqForm.message')} hint={<bdi dir="ltr">{`${text.length} / ${MAX}`}</bdi>}>
-          <textarea rows={4} value={text} maxLength={MAX} placeholder={placeholder} onChange={e => setText(e.target.value)} />
-        </Field>
+        {bare ? (
+          <textarea rows={3} value={text} maxLength={MAX} placeholder={placeholder} aria-label={t('reqForm.message')} onChange={e => setText(e.target.value)} />
+        ) : (
+          <Field label={t('reqForm.message')} hint={<bdi dir="ltr">{`${text.length} / ${MAX}`}</bdi>}>
+            <textarea rows={4} value={text} maxLength={MAX} placeholder={placeholder} onChange={e => setText(e.target.value)} />
+          </Field>
+        )}
         <div className="form-actions">
           <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
-          <a href="#/requests" className="small">{t('nav.requests')}</a>
+          {!bare && <a href="#/requests" className="small">{t('nav.requests')}</a>}
         </div>
         <Msg error={act.error} ok={act.ok} />
       </form>
