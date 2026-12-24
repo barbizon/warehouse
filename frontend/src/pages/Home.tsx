@@ -8,7 +8,6 @@ import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { useAsync } from '../util'
 import { hoursStatus } from '../hours'
 import type { OpenRange } from '../hours'
-import { OpenStatus } from '../components/OpenStatus'
 import { RatingSummary, TrustedBadge } from '../components/Trust'
 
 const PAGE = 12
@@ -47,7 +46,7 @@ export default function Home() {
                 <strong><bdi>{w.name}</bdi>{w.trusted && <> <TrustedBadge /></>}</strong>
                 {w.address && <span className="muted small"><bdi>{w.address}</bdi></span>}
               </span>
-              <span className="open-row-end"><OpenStatus hours={w.hours} /><RatingSummary avg={w.rating_avg} count={w.rating_count} /></span>
+              <span className="open-row-end"><span className="open-st is-open">{t('hours.until', { time: untilOf(w.hours) })}</span><RatingSummary avg={w.rating_avg} count={w.rating_count} /></span>
             </a>
           ))}
         </section>
@@ -107,4 +106,9 @@ function MoreItems({ first }: { first: Item[] }) {
       {!done && <div ref={end} className="more-loader">{busy && <Loading inline />}</div>}
     </>
   )
+}
+
+function untilOf(hours: OpenRange[]): string {
+  const s = hoursStatus(hours)
+  return s.open ? s.until : ''
 }
