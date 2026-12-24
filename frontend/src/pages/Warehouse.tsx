@@ -4,6 +4,8 @@ import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import { ItemCard } from '../components/ItemCard'
 import { RequestForm } from '../components/RequestForm'
+import { RateSeller, TrustedBadge } from '../components/Trust'
+import { useSession } from '../session'
 import type { Announcement, Item, Warehouse, WarehouseEvent } from '../types'
 import { fmtDate, useAsync } from '../util'
 
@@ -11,6 +13,7 @@ type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; news: Annou
 
 export default function WarehousePage({ slug }: { slug: string }) {
   const { t } = useI18n()
+  const { user } = useSession()
   const { data, error, loading, reload } = useAsync<Data>(async () => {
     const [w, events, items, news] = await Promise.all([
       api.get<Warehouse>(`/warehouses/${slug}`),
@@ -30,9 +33,11 @@ export default function WarehousePage({ slug }: { slug: string }) {
       <header className="page-head">
         <p className="eyebrow"><a href="#/">{t('wh.all')}</a></p>
         <h1>{w.name}</h1>
+        {w.trusted && <TrustedBadge />}
         {w.tagline && <p className="tagline"><bdi>{w.tagline}</bdi></p>}
         {w.address && <p className="muted"><bdi>{w.address}</bdi></p>}
         {w.description && <p className="prewrap lede" dir="auto">{w.description}</p>}
+        <RateSeller slug={w.slug} own={user?.warehouse_id === w.id} />
       </header>
 
       <section aria-labelledby="ev-h">

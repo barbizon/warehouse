@@ -69,7 +69,9 @@ function Shell({ user }: { user: User }) {
   const warehouses = list.data ?? []
   const wid = superadmin ? (warehouses.find(w => w.id === picked) ?? warehouses[0])?.id ?? '' : user.warehouse_id ?? ''
   const tabs = superadmin ? [...TABS, { key: 'platform' as TabKey, label: 'tab.platform' as Key }] : TABS
-  const active: TabKey = !wid ? 'platform' : tab
+  // A disabled warehouse: its owner sees only the overview, with a notice.
+  const disabled = !superadmin && user.warehouse_active === false
+  const active: TabKey = !wid ? 'platform' : disabled ? 'overview' : tab
 
   return (
     <>
@@ -89,7 +91,7 @@ function Shell({ user }: { user: User }) {
 
       <div className="tiles" role="tablist" aria-label={t('admin.sections')}>
         {tabs.filter(x => wid || x.key === 'platform').map(x => (
-          <button key={x.key} type="button" role="tab" aria-selected={active === x.key} className={active === x.key ? 'tile is-active' : 'tile'} onClick={() => setTab(x.key)}>
+          <button key={x.key} type="button" role="tab" aria-selected={active === x.key} className={active === x.key ? 'tile is-active' : 'tile'} disabled={disabled && x.key !== 'overview'} onClick={() => setTab(x.key)}>
             {TAB_ICON[x.key]}
             <span>{t(x.label)}</span>
           </button>
@@ -97,6 +99,7 @@ function Shell({ user }: { user: User }) {
       </div>
 
       <div role="tabpanel">
+        {disabled && <p className="msg msg-error">{t('admin.disabled')}</p>}
         {!wid && !superadmin && <p className="msg msg-error">{t('admin.notLinked')}</p>}
         {wid && active === 'overview' && <Overview key={wid} wid={wid} onNavigate={t => (t === 'requests' ? navigate('/admin/requests') : setTab(t))} />}
         {wid && active === 'openings' && <Openings key={wid} wid={wid} />}

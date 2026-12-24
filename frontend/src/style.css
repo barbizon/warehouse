@@ -842,3 +842,34 @@ span.inv-status { cursor: default; }
   .tiles { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
   .tile { grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px; padding: 10px 4px; }
 }
+
+/* Trusted seller label. */
+.trusted { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: #e8f3ff; color: #1d5fa8; font-size: .72rem; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+.page-head .trusted { margin-top: 4px; }
+.wh-box-name + .trusted, .wh-box-toggle .rating-sum { margin-inline-start: 6px; }
+.icon-btn.is-trust { color: #1d5fa8; background: #e8f3ff; }
+
+/* Ratings. */
+.rating-sum { display: inline-flex; align-items: center; gap: 3px; font-size: .8rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.rating-sum svg { fill: #e6a817; }
+.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.rate-stars { display: inline-flex; align-items: center; gap: 2px; }
+.rate-stars .muted { margin-inline-end: 6px; }
+.star { background: none; border: 0; padding: 2px; cursor: pointer; line-height: 0; }
+.star svg { fill: none; stroke: #c9b9ad; stroke-width: 1.6; stroke-linejoin: round; }
+.star.is-on svg { fill: #e6a817; stroke: #e6a817; }
+.star:hover svg { stroke: #e6a817; }
+
+/* Limits. */
+.limits-link { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; text-decoration: none; color: var(--ink-soft); font-weight: 600; }
+.limits-link svg { width: 16px; height: 16px; }
+.limits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.limits-form .field { margin: 0; }
+.usage { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: 10px; }
+.usage li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: .85rem; }
+.usage-n { font-weight: 700; }
+.usage-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--bg-soft); overflow: hidden; }
+.usage-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.usage li.is-full .usage-n { color: var(--err); }
+.usage li.is-full .usage-bar span { background: var(--err); }
+.tile:disabled { opacity: .4; cursor: not-allowed; }

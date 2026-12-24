@@ -69,7 +69,7 @@ func (s *Server) updateWarehouse(c *fiber.Ctx) error {
 		return err
 	}
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
-		`UPDATE warehouses SET name=$2, tagline=$3, description=$4, address=$5 WHERE id=$1 RETURNING id::text, slug, name, tagline, description, address, active, notify_requests`,
+		`UPDATE warehouses SET name=$2, tagline=$3, description=$4, address=$5 WHERE id=$1 RETURNING `+warehouseCols,
 		scopedWarehouse(c), in.Name, in.Tagline, in.Description, in.Address)
 	if err != nil {
 		return err
@@ -176,6 +176,9 @@ func (s *Server) createEvent(c *fiber.Ctx) error {
 	if err := s.validateEvent(&in); err != nil {
 		return err
 	}
+	if err := s.checkLimits(c, true, true, in.Status == "published" && saleNotOver(*in.starts, in.ends)); err != nil {
+		return err
+	}
 	wid := scopedWarehouse(c)
 	var id string
 	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status, photo_urls, address, lat, lng, questions_allowed)
@@ -204,6 +207,19 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 	wid, id := scopedWarehouse(c), c.Params("id")
 	if !isUUID(id) {
 		return fiber.NewError(404, "opening not found")
+	}
+	if in.Status == "published" && saleNotOver(*in.starts, in.ends) {
+		var activeNow bool
+		err := s.db.QueryRow(c.UserContext(), `SELECT `+activeSaleCond+` FROM opening_events WHERE id=$1 AND warehouse_id=$2`, id, wid).Scan(&activeNow)
+		if err == pgx.ErrNoRows {
+			return fiber.NewError(404, "opening not found")
+		}
+		if err != nil {
+			return err
+		}
+		if err := s.checkLimits(c, true, false, !activeNow); err != nil {
+			return err
+		}
 	}
 	var wasPublished bool
 	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, photo_urls=$9, address=$10, lat=$11, lng=$12, questions_allowed=$13, updated_at=now()
@@ -364,6 +380,9 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 	if err := s.validateItem(&in); err != nil {
 		return err
 	}
+	if err := s.checkLimits(c, false, true, in.Status == "available"); err != nil {
+		return err
+	}
 	wid := scopedWarehouse(c)
 	var id string
 	err := s.db.QueryRow(c.UserContext(), `INSERT INTO inventory_items(warehouse_id, name, description, category, price, currency, status, photo_urls, sold_at, questions_allowed)
@@ -390,6 +409,9 @@ func (s *Server) updateItem(c *fiber.Ctx) error {
 	wid, id := scopedWarehouse(c), c.Params("id")
 	if !isUUID(id) {
 		return fiber.NewError(404, "item not found")
+	}
+	if err := s.itemBecomesActive(c, wid, id, in.Status); err != nil {
+		return err
 	}
 	tag, err := s.db.Exec(c.UserContext(), `UPDATE inventory_items SET name=$3, description=$4, category=$5, price=$6, currency=$7, status=$8,
 		photo_urls=$9, sold_at=CASE WHEN $8='sold' THEN COALESCE(sold_at, now()) END, questions_allowed=$10, updated_at=now() WHERE id=$1 AND warehouse_id=$2`,
@@ -420,6 +442,9 @@ func (s *Server) setItemStatus(c *fiber.Ctx) error {
 	wid, id := scopedWarehouse(c), c.Params("id")
 	if !isUUID(id) {
 		return fiber.NewError(404, "item not found")
+	}
+	if err := s.itemBecomesActive(c, wid, id, in.Status); err != nil {
+		return err
 	}
 	tag, err := s.db.Exec(c.UserContext(), `UPDATE inventory_items SET status=$3, sold_at=CASE WHEN $3='sold' THEN COALESCE(sold_at, now()) END,
 		updated_at=now() WHERE id=$1 AND warehouse_id=$2`, id, wid, in.Status)

@@ -2,10 +2,11 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
-import { BellIcon, HomeIcon, KeyIcon, TrashIcon } from '../../components/Icons'
+import { BellIcon, GaugeIcon, HomeIcon, KeyIcon, ShieldIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import type { StaffAccount, StoreApplication, Warehouse } from '../../types'
 import { StoreRequests } from './StoreRequests'
+import { DefaultLimitsEditor, WarehouseLimitsEditor } from './LimitsEditor'
 import { EMAIL_RE, useAction, useAsync } from '../../util'
 
 
@@ -42,6 +43,13 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
       await api.patch<Warehouse>(`/platform/warehouses/${w.id}/active`, { active: !w.active })
       onChanged()
     })
+  const setTrusted = (w: Warehouse) =>
+    toggle.run(async () => {
+      await api.patch<Warehouse>(`/platform/warehouses/${w.id}/trusted`, { trusted: !w.trusted })
+      onChanged()
+    })
+  const [limitsFor, setLimitsFor] = useState('')
+  const [editDefaults, setEditDefaults] = useState(false)
 
   return (
     <section aria-label={t('platform.warehouses')}>
@@ -59,9 +67,12 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
       </form>}
       {warehouses.length === 0 && <Empty>{t('platform.noWarehouses')}</Empty>}
       <Msg error={toggle.error} />
+      {editDefaults ? <DefaultLimitsEditor onDone={() => setEditDefaults(false)} /> : (
+        <button type="button" className="link-btn small limits-link" onClick={() => setEditDefaults(true)}><GaugeIcon /> {t('limits.defaults')}</button>
+      )}
       <ul className="inv-list">
         {warehouses.map(w => (
-          <li key={w.id} className="inv-row">
+          <li key={w.id} className="inv-row inv-wrap">
             <span className="inv-thumb inv-ic" aria-hidden="true"><HomeIcon /></span>
             <div className="inv-main">
               <strong>{w.name}</strong>
@@ -74,7 +85,12 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
               </button>
               <button type="button" className={w.notify_requests ? 'icon-btn is-on' : 'icon-btn'} aria-pressed={w.notify_requests} onClick={() => setNotify(w)} disabled={toggle.busy}
                 aria-label={`${t('platform.notify')}: ${w.name}`} title={t('platform.notify')}><BellIcon /></button>
+              <button type="button" className={w.trusted ? 'icon-btn is-on is-trust' : 'icon-btn'} aria-pressed={w.trusted} onClick={() => setTrusted(w)} disabled={toggle.busy}
+                aria-label={`${t('trust.label')}: ${w.name}`} title={t('trust.label')}><ShieldIcon /></button>
+              <button type="button" className={limitsFor === w.id ? 'icon-btn is-on' : 'icon-btn'} aria-expanded={limitsFor === w.id} onClick={() => setLimitsFor(limitsFor === w.id ? '' : w.id)}
+                aria-label={`${t('limits.title')}: ${w.name}`} title={t('limits.title')}><GaugeIcon /></button>
             </div>
+            {limitsFor === w.id && <div className="inv-more"><WarehouseLimitsEditor wid={w.id} onDone={() => setLimitsFor('')} /></div>}
           </li>
         ))}
       </ul>

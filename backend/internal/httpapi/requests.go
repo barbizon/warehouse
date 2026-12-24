@@ -294,7 +294,7 @@ func (s *Server) setWarehouseNotify(c *fiber.Ctx) error {
 		return fiber.NewError(404, "warehouse not found")
 	}
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
-		`UPDATE warehouses SET notify_requests=$2 WHERE id=$1 RETURNING id::text, slug, name, tagline, description, address, active, notify_requests`, id, in.Notify)
+		`UPDATE warehouses SET notify_requests=$2 WHERE id=$1 RETURNING `+warehouseCols, id, in.Notify)
 	if err != nil {
 		return err
 	}

@@ -18,10 +18,18 @@ type Warehouse struct {
 	Address     string `json:"address"`
 	Active      bool   `json:"active"`
 	// NotifyRequests: the warehouse's owners get a push notification for every new general request.
-	NotifyRequests bool `json:"notify_requests"`
+	NotifyRequests bool    `json:"notify_requests"`
+	Trusted        bool    `json:"trusted"`
+	RatingAvg      float64 `json:"rating_avg"`
+	RatingCount    int     `json:"rating_count"`
 }
 
-const warehouseSelect = `SELECT id::text, slug, name, tagline, description, address, active, notify_requests FROM warehouses `
+// warehouseCols works in SELECT ... FROM warehouses and in RETURNING of statements on warehouses.
+const warehouseCols = `id::text, slug, name, tagline, description, address, active, notify_requests, trusted,
+	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id),
+	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id)`
+
+const warehouseSelect = `SELECT ` + warehouseCols + ` FROM warehouses `
 
 type Event struct {
 	ID               string     `json:"id"`
@@ -42,6 +50,7 @@ type Event struct {
 	ComingCount      int        `json:"coming_count"`
 	NotComingCount   int        `json:"not_coming_count"`
 	MyStatus         *string    `json:"my_status"`
+	WarehouseTrusted bool       `json:"warehouse_trusted"`
 }
 
 // eventSelect expects $1 to be the signed-in visitor id or NULL.
@@ -49,7 +58,7 @@ const eventSelect = `SELECT e.id::text, e.warehouse_id::text, w.slug, w.name, e.
 	e.address, e.lat, e.lng, e.starts_at, e.ends_at, e.status, e.questions_allowed,
 	(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND a.status='coming'),
 	(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND a.status='not_coming'),
-	(SELECT a.status FROM attendance a WHERE a.event_id=e.id AND a.visitor_id=$1::uuid)
+	(SELECT a.status FROM attendance a WHERE a.event_id=e.id AND a.visitor_id=$1::uuid), w.trusted
 	FROM opening_events e JOIN warehouses w ON w.id=e.warehouse_id `
 
 const upcomingCondition = `e.status='published' AND w.active AND COALESCE(e.ends_at, e.starts_at) > now() - interval '12 hours'`
@@ -70,11 +79,12 @@ type Item struct {
 	SoldAt           *time.Time `json:"sold_at"`
 	QuestionsAllowed bool       `json:"questions_allowed"`
 	FavCount         int        `json:"fav_count"`
+	WarehouseTrusted bool       `json:"warehouse_trusted"`
 }
 
 const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.name, i.description, i.category,
 	i.price::float8, i.currency, i.status, i.photo_urls, i.created_at, i.sold_at, i.questions_allowed,
-	(SELECT count(*) FROM item_favorites f WHERE f.item_id=i.id)::int
+	(SELECT count(*) FROM item_favorites f WHERE f.item_id=i.id)::int, w.trusted
 	FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id `
 
 type Announcement struct {

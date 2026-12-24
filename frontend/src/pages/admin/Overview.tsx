@@ -3,6 +3,8 @@ import { ErrorBox, Loading } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
 import type { Warehouse, WarehouseStats } from '../../types'
 import { useAsync } from '../../util'
+import { UsageLines } from './LimitsEditor'
+import { TrustedBadge } from '../../components/Trust'
 
 type Props = { wid: string; onNavigate: (t: 'openings' | 'inventory' | 'requests') => void }
 
@@ -21,6 +23,7 @@ export default function Overview({ wid, onNavigate }: Props) {
   return (
     <>
       <h2>{data.name}{!data.active && ` ${t('common.inactive')}`}</h2>
+      {data.trusted && <p><TrustedBadge /></p>}
       <div className="stats">
         {cards.map(c => (
           <button key={c.label} type="button" className="stat" onClick={() => onNavigate(c.to)}>
@@ -29,6 +32,7 @@ export default function Overview({ wid, onNavigate }: Props) {
           </button>
         ))}
       </div>
+      <UsageLines wid={wid} />
       <p><a href={`#/w/${data.slug}`}>{t('overview.viewPublic')} <span className="flip" aria-hidden="true">→</span></a></p>
     </>
   )

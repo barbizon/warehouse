@@ -43,7 +43,7 @@ func (s *Server) createWarehouse(c *fiber.Ctx) error {
 	in.Slug = slug
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
 		`INSERT INTO warehouses(slug, name, tagline, description, address) VALUES($1,$2,$3,$4,$5)
-		RETURNING id::text, slug, name, tagline, description, address, active, notify_requests`, in.Slug, in.Name, in.Tagline, in.Description, in.Address)
+		RETURNING `+warehouseCols, in.Slug, in.Name, in.Tagline, in.Description, in.Address)
 	if isUniqueViolation(err) {
 		return fiber.NewError(409, "this web address is already used by another warehouse")
 	}
@@ -65,7 +65,7 @@ func (s *Server) setWarehouseActive(c *fiber.Ctx) error {
 		return fiber.NewError(404, "warehouse not found")
 	}
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
-		`UPDATE warehouses SET active=$2 WHERE id=$1 RETURNING id::text, slug, name, tagline, description, address, active, notify_requests`, id, in.Active)
+		`UPDATE warehouses SET active=$2 WHERE id=$1 RETURNING `+warehouseCols, id, in.Active)
 	if err != nil {
 		return err
 	}

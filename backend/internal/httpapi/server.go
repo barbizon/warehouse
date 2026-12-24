@@ -62,6 +62,8 @@ func (s *Server) App() *fiber.App {
 
 	api.Get("/warehouses", s.listWarehouses)
 	api.Get("/warehouses/:slug", s.getWarehouse)
+	api.Get("/warehouses/:slug/rating", s.getRating)
+	api.Put("/warehouses/:slug/rating", s.requireVisitor, s.rateWarehouse)
 	api.Get("/warehouses/:slug/events", s.warehouseEvents)
 	api.Get("/warehouses/:slug/items", s.warehouseItems)
 	api.Get("/warehouses/:slug/categories", s.warehouseCategories)
@@ -105,6 +107,7 @@ func (s *Server) App() *fiber.App {
 	wh := staff.Group("/warehouses/:wid", s.warehouseScope)
 	wh.Get("", s.adminWarehouse)
 	wh.Put("", s.updateWarehouse)
+	wh.Get("/usage", s.warehouseUsage)
 	wh.Get("/events", s.adminEvents)
 	wh.Post("/events", s.createEvent)
 	wh.Put("/events/:id", s.updateEvent)
@@ -130,6 +133,11 @@ func (s *Server) App() *fiber.App {
 	platform.Put("/staff/:id/password", s.resetStaffPassword)
 	platform.Delete("/staff/:id", s.deleteStaff)
 	platform.Get("/store-applications", s.storeApplications)
+	platform.Get("/limits", s.getDefaultLimits)
+	platform.Put("/limits", s.setDefaultLimits)
+	platform.Get("/warehouses/:id/limits", s.platformWarehouseLimits)
+	platform.Put("/warehouses/:id/limits", s.setWarehouseLimits)
+	platform.Patch("/warehouses/:id/trusted", s.setWarehouseTrusted)
 	platform.Post("/store-applications/:id/approve", s.approveStoreApplication)
 	platform.Post("/store-applications/:id/decline", s.declineStoreApplication)
 	return app

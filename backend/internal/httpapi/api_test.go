@@ -854,3 +854,88 @@ func TestStoreApplication(t *testing.T) {
 		t.Fatalf("declined request: %+v", mine)
 	}
 }
+
+func TestPostingLimitsAndTrust(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	one, two := 1, 2
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"max_active_items": one, "items_per_month": two, "max_active_sales": one, "sales_per_month": two}, 200, nil)
+
+	items := "/api/v1/admin/warehouses/" + w.ID + "/items"
+	var first Item
+	e.do("POST", items, owner, map[string]any{"name": "Lamp"}, 201, &first)
+	e.do("POST", items, owner, map[string]any{"name": "Clock"}, 403, nil) // one item for sale at a time
+	var sold Item
+	e.do("POST", items, owner, map[string]any{"name": "Cup", "status": "sold"}, 201, &sold)
+	e.do("PATCH", items+"/"+sold.ID+"/status", owner, map[string]string{"status": "available"}, 403, nil)
+	e.do("POST", items, owner, map[string]any{"name": "Plate", "status": "sold"}, 403, nil) // two new items this month
+	e.do("POST", items, admin, map[string]any{"name": "By admin"}, 201, nil)                // the main admin has no limits
+
+	events := "/api/v1/admin/warehouses/" + w.ID + "/events"
+	e.do("POST", events, owner, map[string]any{"title": "Sale 1", "starts_at": future(24), "status": "published"}, 201, nil)
+	e.do("POST", events, owner, map[string]any{"title": "Sale 2", "starts_at": future(48), "status": "published"}, 403, nil)
+
+	var usage warehouseLimits
+	e.do("GET", "/api/v1/admin/warehouses/"+w.ID+"/usage", owner, nil, 200, &usage)
+	if usage.Limits.MaxActiveItems != 1 || usage.Used.ItemsMonth != 3 || usage.Defaults.MaxActiveItems != 30 {
+		t.Fatalf("usage: %+v", usage)
+	}
+
+	// Trusted: badge on its items, and no limits.
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/trusted", admin, map[string]bool{"trusted": true}, 200, nil)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/trusted", owner, map[string]bool{"trusted": true}, 403, nil)
+	e.do("POST", items, owner, map[string]any{"name": "Clock"}, 201, nil)
+	var got Item
+	e.do("GET", "/api/v1/items/"+first.ID, "", nil, 200, &got)
+	if !got.WarehouseTrusted {
+		t.Fatal("item does not show its warehouse as trusted")
+	}
+}
+
+func TestWarehouseRatings(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	_, owner := e.warehouse(admin, "alpha")
+	v1, v2 := e.visitor("r1@example.com"), e.visitor("r2@example.com")
+	url := "/api/v1/warehouses/alpha/rating"
+	e.do("PUT", url, v1, map[string]int{"stars": 6}, 400, nil)
+	e.do("PUT", url, v1, map[string]int{"stars": 2}, 200, nil)
+	e.do("PUT", url, v1, map[string]int{"stars": 4}, 200, nil) // changes the same rating
+	var r ratingView
+	e.do("PUT", url, v2, map[string]int{"stars": 5}, 200, &r)
+	if r.Count != 2 || r.Avg != 4.5 || r.Mine == nil || *r.Mine != 5 {
+		t.Fatalf("rating: %+v", r)
+	}
+	e.do("PUT", url, owner, map[string]int{"stars": 5}, 403, nil)
+	e.do("PUT", url, "", map[string]int{"stars": 5}, 401, nil)
+	var w Warehouse
+	e.do("GET", "/api/v1/warehouses/alpha", "", nil, 200, &w)
+	if w.RatingCount != 2 {
+		t.Fatalf("warehouse rating count = %d", w.RatingCount)
+	}
+}
+
+func TestDisabledWarehouse(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	var it Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Lamp"}, 201, &it)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/active", admin, map[string]bool{"active": false}, 200, nil)
+
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Clock"}, 403, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, nil, 200, nil)
+	e.do("GET", "/api/v1/items/"+it.ID, "", nil, 404, nil)
+	var all []Item
+	e.do("GET", "/api/v1/items", "", nil, 200, &all)
+	if len(all) != 0 {
+		t.Fatalf("a disabled warehouse's items are listed: %+v", all)
+	}
+	var me userJSON
+	e.do("GET", "/api/v1/auth/me", owner, nil, 200, &me)
+	if me.WarehouseActive == nil || *me.WarehouseActive {
+		t.Fatalf("owner does not see the warehouse as disabled: %+v", me)
+	}
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", admin, map[string]any{"name": "By admin"}, 201, nil)
+}

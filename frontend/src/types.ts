@@ -7,6 +7,7 @@ export type User = {
   email?: string
   warehouse_id?: string | null
   warehouse_slug?: string | null
+  warehouse_active?: boolean
   avatar_url?: string
 }
 
@@ -19,6 +20,9 @@ export type Warehouse = {
   address: string
   active: boolean
   notify_requests: boolean
+  trusted: boolean
+  rating_avg: number
+  rating_count: number
 }
 
 export type WarehouseStats = {
@@ -50,6 +54,7 @@ export type WarehouseEvent = {
   not_coming_count: number
   my_status: RsvpStatus | null
   questions_allowed: boolean
+  warehouse_trusted: boolean
 }
 
 export type ItemStatus = 'available' | 'sold'
@@ -70,6 +75,7 @@ export type Item = {
   sold_at: string | null
   questions_allowed: boolean
   fav_count: number
+  warehouse_trusted: boolean
 }
 
 export type Announcement = {
@@ -137,3 +143,14 @@ export type StoreApplication = {
   visitor_name: string
   visitor_email: string
 }
+
+export type Limits = { max_active_items: number; max_active_sales: number; items_per_month: number; sales_per_month: number }
+export type LimitOverrides = { [K in keyof Limits]: number | null }
+export type WarehouseLimits = {
+  trusted: boolean
+  defaults: Limits
+  overrides: LimitOverrides
+  limits: Limits
+  used: { active_items: number; active_sales: number; items_month: number; sales_month: number }
+}
+export type Rating = { rating_avg: number; rating_count: number; mine: number | null }

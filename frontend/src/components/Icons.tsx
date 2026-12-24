@@ -48,3 +48,6 @@ export const InfoIcon = () => (
 export const ShieldIcon = () => (
   <svg {...p}><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z" /><path d="m9 12 2 2 4-4" /></svg>
 )
+export const GaugeIcon = () => (
+  <svg {...p}><path d="M4 18a8 8 0 1 1 16 0" /><path d="m12 18 4-6" /></svg>
+)

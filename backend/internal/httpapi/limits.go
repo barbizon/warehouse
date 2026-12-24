@@ -1,0 +1,292 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5"
+)
+
+// Limits are the four posting limits of a warehouse.
+type Limits struct {
+	MaxActiveItems int `json:"max_active_items"`
+	MaxActiveSales int `json:"max_active_sales"`
+	ItemsPerMonth  int `json:"items_per_month"`
+	SalesPerMonth  int `json:"sales_per_month"`
+}
+
+// LimitOverrides are a warehouse's own limits; nil means the platform default.
+type LimitOverrides struct {
+	MaxActiveItems *int `json:"max_active_items"`
+	MaxActiveSales *int `json:"max_active_sales"`
+	ItemsPerMonth  *int `json:"items_per_month"`
+	SalesPerMonth  *int `json:"sales_per_month"`
+}
+
+// Usage is what a warehouse has posted, against its limits.
+type Usage struct {
+	ActiveItems int `json:"active_items"`
+	ActiveSales int `json:"active_sales"`
+	ItemsMonth  int `json:"items_month"`
+	SalesMonth  int `json:"sales_month"`
+}
+
+type warehouseLimits struct {
+	Trusted   bool           `json:"trusted"`
+	Defaults  Limits         `json:"defaults"`
+	Overrides LimitOverrides `json:"overrides"`
+	Limits    Limits         `json:"limits"`
+	Used      Usage          `json:"used"`
+}
+
+// A sale counts as active while it is published and not over; months follow Israel time.
+const (
+	activeSaleCond = `status='published' AND COALESCE(ends_at, starts_at) > now()`
+	thisMonthCond  = `created_at >= date_trunc('month', now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem'`
+)
+
+func (s *Server) loadLimits(ctx context.Context, wid string) (warehouseLimits, error) {
+	var l warehouseLimits
+	err := s.db.QueryRow(ctx, `SELECT w.trusted,
+		p.max_active_items, p.max_active_sales, p.items_per_month, p.sales_per_month,
+		w.max_active_items, w.max_active_sales, w.items_per_month, w.sales_per_month,
+		(SELECT count(*) FROM inventory_items WHERE warehouse_id=w.id AND status='available'),
+		(SELECT count(*) FROM opening_events WHERE warehouse_id=w.id AND `+activeSaleCond+`),
+		(SELECT count(*) FROM inventory_items WHERE warehouse_id=w.id AND `+thisMonthCond+`),
+		(SELECT count(*) FROM opening_events WHERE warehouse_id=w.id AND `+thisMonthCond+`)
+		FROM warehouses w, platform_limits p WHERE w.id=$1`, wid).Scan(&l.Trusted,
+		&l.Defaults.MaxActiveItems, &l.Defaults.MaxActiveSales, &l.Defaults.ItemsPerMonth, &l.Defaults.SalesPerMonth,
+		&l.Overrides.MaxActiveItems, &l.Overrides.MaxActiveSales, &l.Overrides.ItemsPerMonth, &l.Overrides.SalesPerMonth,
+		&l.Used.ActiveItems, &l.Used.ActiveSales, &l.Used.ItemsMonth, &l.Used.SalesMonth)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return l, fiber.NewError(404, "warehouse not found")
+	}
+	pick := func(o *int, d int) int {
+		if o != nil {
+			return *o
+		}
+		return d
+	}
+	l.Limits = Limits{
+		MaxActiveItems: pick(l.Overrides.MaxActiveItems, l.Defaults.MaxActiveItems),
+		MaxActiveSales: pick(l.Overrides.MaxActiveSales, l.Defaults.MaxActiveSales),
+		ItemsPerMonth:  pick(l.Overrides.ItemsPerMonth, l.Defaults.ItemsPerMonth),
+		SalesPerMonth:  pick(l.Overrides.SalesPerMonth, l.Defaults.SalesPerMonth),
+	}
+	return l, err
+}
+
+// checkLimits stops an owner who is over a limit. newPost: a new item or sale is being created;
+// becomesActive: the item or sale turns active now. The main admin and trusted sellers have no limits.
+func (s *Server) checkLimits(c *fiber.Ctx, sale, newPost, becomesActive bool) error {
+	if currentStaff(c).Role != roleOwner || (!newPost && !becomesActive) {
+		return nil
+	}
+	l, err := s.loadLimits(c.UserContext(), scopedWarehouse(c))
+	if err != nil || l.Trusted {
+		return err
+	}
+	if sale {
+		if newPost && l.Used.SalesMonth >= l.Limits.SalesPerMonth {
+			return fiber.NewError(403, "you reached this month's limit of new sales")
+		}
+		if becomesActive && l.Used.ActiveSales >= l.Limits.MaxActiveSales {
+			return fiber.NewError(403, "you reached the limit of active sales")
+		}
+		return nil
+	}
+	if newPost && l.Used.ItemsMonth >= l.Limits.ItemsPerMonth {
+		return fiber.NewError(403, "you reached this month's limit of new items")
+	}
+	if becomesActive && l.Used.ActiveItems >= l.Limits.MaxActiveItems {
+		return fiber.NewError(403, "you reached the limit of items for sale")
+	}
+	return nil
+}
+
+// warehouseUsage: limits and usage for the warehouse's own admin pages.
+func (s *Server) warehouseUsage(c *fiber.Ctx) error {
+	l, err := s.loadLimits(c.UserContext(), scopedWarehouse(c))
+	if err != nil {
+		return err
+	}
+	return c.JSON(l)
+}
+
+func validLimits(l Limits) error {
+	for _, v := range []int{l.MaxActiveItems, l.MaxActiveSales, l.ItemsPerMonth, l.SalesPerMonth} {
+		if v < 0 || v > 100000 {
+			return badRequest("limits must be numbers from 0 to 100000")
+		}
+	}
+	return nil
+}
+
+func (s *Server) setDefaultLimits(c *fiber.Ctx) error {
+	var in Limits
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	if err := validLimits(in); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(c.UserContext(), `UPDATE platform_limits SET max_active_items=$1, max_active_sales=$2, items_per_month=$3, sales_per_month=$4`,
+		in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth); err != nil {
+		return err
+	}
+	return c.JSON(in)
+}
+
+func (s *Server) getDefaultLimits(c *fiber.Ctx) error {
+	var l Limits
+	if err := s.db.QueryRow(c.UserContext(), `SELECT max_active_items, max_active_sales, items_per_month, sales_per_month FROM platform_limits`).
+		Scan(&l.MaxActiveItems, &l.MaxActiveSales, &l.ItemsPerMonth, &l.SalesPerMonth); err != nil {
+		return err
+	}
+	return c.JSON(l)
+}
+
+// platformWarehouseLimits / setWarehouseLimits: the main admin's per-warehouse view and overrides.
+func (s *Server) platformWarehouseLimits(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	l, err := s.loadLimits(c.UserContext(), id)
+	if err != nil {
+		return err
+	}
+	return c.JSON(l)
+}
+
+func (s *Server) setWarehouseLimits(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	var in LimitOverrides
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	for _, v := range []*int{in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth} {
+		if v != nil && (*v < 0 || *v > 100000) {
+			return badRequest("limits must be numbers from 0 to 100000")
+		}
+	}
+	tag, err := s.db.Exec(c.UserContext(), `UPDATE warehouses SET max_active_items=$2, max_active_sales=$3, items_per_month=$4, sales_per_month=$5 WHERE id=$1`,
+		id, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	return s.platformWarehouseLimits(c)
+}
+
+func (s *Server) setWarehouseTrusted(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	var in struct {
+		Trusted bool `json:"trusted"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
+		`UPDATE warehouses SET trusted=$2 WHERE id=$1 RETURNING `+warehouseCols, id, in.Trusted)
+	if err != nil {
+		return err
+	}
+	return c.JSON(w)
+}
+
+// Ratings: anyone signed in rates a warehouse 1-5 stars, except its own staff.
+type ratingView struct {
+	Avg   float64 `json:"rating_avg"`
+	Count int     `json:"rating_count"`
+	Mine  *int    `json:"mine"`
+}
+
+func (s *Server) ratingOf(ctx context.Context, wid string, visitor *string) (ratingView, error) {
+	var r ratingView
+	err := s.db.QueryRow(ctx, `SELECT COALESCE(avg(stars), 0)::float8, count(*)::int,
+		(SELECT stars FROM warehouse_ratings WHERE warehouse_id=$1 AND visitor_id=$2::uuid)
+		FROM warehouse_ratings WHERE warehouse_id=$1`, wid, visitor).Scan(&r.Avg, &r.Count, &r.Mine)
+	return r, err
+}
+
+func (s *Server) getRating(c *fiber.Ctx) error {
+	w, err := s.activeWarehouse(c)
+	if err != nil {
+		return err
+	}
+	r, err := s.ratingOf(c.UserContext(), w.ID, visitorID(c))
+	if err != nil {
+		return err
+	}
+	return c.JSON(r)
+}
+
+func (s *Server) rateWarehouse(c *fiber.Ctx) error {
+	w, err := s.activeWarehouse(c)
+	if err != nil {
+		return err
+	}
+	if st := currentClaims(c); st.Role == roleOwner {
+		var own bool
+		if err := s.db.QueryRow(c.UserContext(), `SELECT EXISTS(SELECT 1 FROM staff_accounts WHERE id=$1 AND warehouse_id=$2)`, st.Subject, w.ID).Scan(&own); err != nil {
+			return err
+		}
+		if own {
+			return fiber.NewError(403, "you cannot rate your own warehouse")
+		}
+	}
+	var in struct {
+		Stars int `json:"stars"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	if in.Stars < 1 || in.Stars > 5 {
+		return badRequest("choose 1 to 5 stars")
+	}
+	vid := visitorID(c)
+	if _, err := s.db.Exec(c.UserContext(), `INSERT INTO warehouse_ratings(warehouse_id, visitor_id, stars) VALUES($1,$2,$3)
+		ON CONFLICT (warehouse_id, visitor_id) DO UPDATE SET stars=EXCLUDED.stars, updated_at=now()`, w.ID, *vid, in.Stars); err != nil {
+		return err
+	}
+	r, err := s.ratingOf(c.UserContext(), w.ID, vid)
+	if err != nil {
+		return err
+	}
+	return c.JSON(r)
+}
+
+// saleNotOver: a sale with these times still counts as active once published.
+func saleNotOver(starts time.Time, ends *time.Time) bool {
+	if ends != nil {
+		return ends.After(time.Now())
+	}
+	return starts.After(time.Now())
+}
+
+// itemBecomesActive checks the active-items limit when a sold item is put back up for sale.
+func (s *Server) itemBecomesActive(c *fiber.Ctx, wid, id, status string) error {
+	if status != "available" {
+		return nil
+	}
+	var old string
+	err := s.db.QueryRow(c.UserContext(), `SELECT status FROM inventory_items WHERE id=$1 AND warehouse_id=$2`, id, wid).Scan(&old)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(404, "item not found")
+	}
+	if err != nil {
+		return err
+	}
+	return s.checkLimits(c, false, false, old != "available")
+}

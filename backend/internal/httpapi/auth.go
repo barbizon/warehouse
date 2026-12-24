@@ -154,12 +154,17 @@ func (s *Server) warehouseScope(c *fiber.Ctx) error {
 	if st.Role == roleOwner && (st.WarehouseID == nil || *st.WarehouseID != wid) {
 		return fiber.NewError(403, "you can only manage your own warehouse")
 	}
-	var exists bool
-	if err := s.db.QueryRow(c.UserContext(), `SELECT EXISTS(SELECT 1 FROM warehouses WHERE id=$1)`, wid).Scan(&exists); err != nil {
+	var active bool
+	err := s.db.QueryRow(c.UserContext(), `SELECT active FROM warehouses WHERE id=$1`, wid).Scan(&active)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	if err != nil {
 		return err
 	}
-	if !exists {
-		return fiber.NewError(404, "warehouse not found")
+	// A disabled warehouse is read-only for its owner; the main admin can still change it.
+	if !active && st.Role == roleOwner && c.Method() != fiber.MethodGet {
+		return fiber.NewError(403, "this warehouse is disabled")
 	}
 	c.Locals("wid", wid)
 	return c.Next()
@@ -259,15 +264,17 @@ type userJSON struct {
 	Email         string  `json:"email,omitempty"`
 	WarehouseID   *string `json:"warehouse_id"`
 	WarehouseSlug *string `json:"warehouse_slug"`
-	AvatarURL     string  `json:"avatar_url"`
+	// WarehouseActive: false when the main admin disabled the owner's warehouse.
+	WarehouseActive *bool  `json:"warehouse_active,omitempty"`
+	AvatarURL       string `json:"avatar_url"`
 }
 
 func (s *Server) staffUser(ctx context.Context, where string, arg any) (userJSON, string, error) {
 	var u userJSON
 	var hash string
-	err := s.db.QueryRow(ctx, `SELECT s.id::text, s.display_name, s.role, s.username, s.warehouse_id::text, w.slug, s.password_hash, s.avatar_url
+	err := s.db.QueryRow(ctx, `SELECT s.id::text, s.display_name, s.role, s.username, s.warehouse_id::text, w.slug, w.active, s.password_hash, s.avatar_url
 		FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id WHERE `+where, arg).
-		Scan(&u.ID, &u.Name, &u.Role, &u.Email, &u.WarehouseID, &u.WarehouseSlug, &hash, &u.AvatarURL)
+		Scan(&u.ID, &u.Name, &u.Role, &u.Email, &u.WarehouseID, &u.WarehouseSlug, &u.WarehouseActive, &hash, &u.AvatarURL)
 	return u, hash, err
 }
 
