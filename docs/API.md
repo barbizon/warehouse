@@ -50,6 +50,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | GET | `/warehouses` | `Warehouse[]` (active only) |
 | GET | `/warehouses/:slug` | `Warehouse` |
 | GET | `/events/upcoming` | `Event[]` upcoming published events across all warehouses, soonest first |
+| GET | `/events/:id` | — | One published garage sale, with all its photos (`photo_urls`). |
 | GET | `/warehouses/:slug/events` | `Event[]` upcoming published events of one warehouse |
 | GET | `/warehouses/:slug/items?status=available\|sold\|all&category=X` | `Item[]` (default `available`), newest first |
 | GET | `/warehouses/:slug/categories` | `string[]` categories that have items |
@@ -124,3 +125,5 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 
 `{"title": string, "body": string, "url": string}` — `url` is a frontend hash route such as `/#/requests`.
 Title and body are in the language the device subscribed with (English or Hebrew).
+
+Openings (garage sales) take `photo_urls` (up to 12) like items; the first photo is also returned as `image_url`.

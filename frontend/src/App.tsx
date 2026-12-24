@@ -7,6 +7,7 @@ import { Login, Register, StaffLogin } from './pages/Auth'
 import Collection from './pages/Collection'
 import Home from './pages/Home'
 import ItemPage from './pages/ItemPage'
+import SalePage from './pages/SalePage'
 import News from './pages/News'
 import Requests from './pages/Requests'
 import WarehousePage from './pages/Warehouse'
@@ -31,6 +32,7 @@ function Routes() {
   if (a === 'w' && b && c === 'collection' && p.length === 3) return <Collection key={b} slug={b} />
   if (a === 'w' && b && c === 'news' && p.length === 3) return <News key={b} slug={b} />
   if (a === 'item' && b && p.length === 2) return <ItemPage key={b} id={b} />
+  if (a === 'sale' && b && p.length === 2) return <SalePage key={b} id={b} />
   if (a === 'requests' && p.length === 1) return <Requests />
   if (a === 'login' && p.length === 1) return <Login />
   if (a === 'register' && p.length === 1) return <Register />

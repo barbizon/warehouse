@@ -138,6 +138,10 @@ export const he: Dict = {
   'event.notComing': { one: 'לא מגיע/ה 1', other: '{count} לא מגיעים' },
   'event.rsvpAria': 'אישור הגעה: {title}',
   'event.imComing': 'מעוניין/ת',
+  'sale.pricesOnSite': 'המחירים במקום',
+  'sale.photoCount': { one: 'תמונה אחת', other: '{count} תמונות' },
+  'sale.photos': 'תמונות של מה שיימכר',
+  'sale.notFound': 'המכירה לא נמצאה.',
   'event.cantCome': 'לא אוכל להגיע',
   'event.signInPrompt': '<0>היכנסו</0> כדי לעדכן אם אתם מגיעים.',
 

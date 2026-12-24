@@ -141,6 +141,10 @@ export const en = {
   'event.notComing': { one: '{count} can\'t come', other: '{count} can\'t come' } as Plural,
   'event.rsvpAria': 'RSVP for {title}',
   'event.imComing': 'Interested',
+  'sale.pricesOnSite': 'Prices on the spot',
+  'sale.photoCount': { one: '{count} photo', other: '{count} photos' } as Plural,
+  'sale.photos': 'Photos of what will be on sale',
+  'sale.notFound': 'This sale was not found.',
   'event.cantCome': 'Can\'t come',
   'event.signInPrompt': '<0>Sign in</0> to let them know if you\'re coming.',
 

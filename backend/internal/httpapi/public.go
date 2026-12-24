@@ -58,6 +58,20 @@ func (s *Server) warehouseEvents(c *fiber.Ctx) error {
 	return c.JSON(list)
 }
 
+// getEvent serves one published opening of an active warehouse, past ones included.
+func (s *Server) getEvent(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "opening not found")
+	}
+	ev, err := one(c.UserContext(), s, "opening not found", pgx.RowToStructByPos[Event],
+		eventSelect+`WHERE e.id=$2 AND e.status IN ('published','cancelled') AND w.active`, visitorID(c), id)
+	if err != nil {
+		return err
+	}
+	return c.JSON(ev)
+}
+
 func itemStatusFilter(v, fallback string) (string, error) {
 	if v == "" {
 		v = fallback

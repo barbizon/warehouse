@@ -26,13 +26,16 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
 
   return (
     <article className={compact ? 'card event event-compact' : 'card event'}>
-      {ev.image_url && <img className="event-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />}
+      {ev.image_url && (compact
+        ? <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true"><img className="event-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" /></a>
+        : <img className="event-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />)}
       <div className="event-body">
         <p className="eyebrow">
           {fmtRange(ev.starts_at, ev.ends_at)}
           {cancelled && <> · <Badge tone="warn">{t('event.cancelled')}</Badge></>}
         </p>
-        <h3>{ev.title}</h3>
+        <h3>{compact ? <a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a> : ev.title}</h3>
+        {compact && <p className="muted small">{t('sale.pricesOnSite')}{ev.photo_urls.length > 1 ? ` · ${t('sale.photoCount', { count: ev.photo_urls.length })}` : ''}</p>}
         {showWarehouse && (
           <p className="muted">
             {rich('event.at', [c => <a href={`#/w/${ev.warehouse_slug}`}><bdi>{c}</bdi></a>], { warehouse: ev.warehouse_name })}

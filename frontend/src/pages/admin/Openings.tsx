@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
-import { ImageField } from '../../components/ImageFields'
+import { PhotoListField } from '../../components/ImageFields'
 import { useI18n } from '../../i18n'
 import type { Attendee, EventStatus, WarehouseEvent } from '../../types'
 import { fmtDateTime, fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
@@ -14,7 +14,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
   const { t } = useI18n()
   const [title, setTitle] = useState(event?.title ?? '')
   const [description, setDescription] = useState(event?.description ?? '')
-  const [image, setImage] = useState(event?.image_url ?? '')
+  const [photos, setPhotos] = useState<string[]>(event?.photo_urls ?? [])
   const [starts, setStarts] = useState(toLocalInput(event?.starts_at))
   const [ends, setEnds] = useState(toLocalInput(event?.ends_at))
   const [status, setStatus] = useState<EventStatus>(event?.status ?? 'draft')
@@ -29,7 +29,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
       const body = {
         title: title.trim(),
         description: description.trim(),
-        image_url: image,
+        photo_urls: photos,
         starts_at: fromLocalInput(starts),
         ends_at: ends ? fromLocalInput(ends) : null,
         status,
@@ -56,7 +56,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
           <option value="cancelled">{t('openings.cancelled')}</option>
         </select>
       </Field>
-      <ImageField label={t('image.label')} value={image} onChange={setImage} />
+      <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} />
       <div className="form-actions">
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('openings.save')}</button>
         <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={act.busy}>{t('common.cancel')}</button>

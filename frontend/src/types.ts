@@ -38,6 +38,7 @@ export type WarehouseEvent = {
   title: string
   description: string
   image_url: string
+  photo_urls: string[]
   starts_at: string
   ends_at: string | null
   status: EventStatus

@@ -195,6 +195,20 @@ func TestRSVP(t *testing.T) {
 	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]string{"title": "Draft", "starts_at": future(72), "status": "draft"}, 201, &draft)
 	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]string{"title": "Bad", "starts_at": future(5), "ends_at": future(4)}, 400, nil)
 
+	// A garage sale carries several photos; the first is the cover, and one sale can be opened on its own.
+	var sale, open Event
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]any{"title": "Garage sale", "starts_at": future(96),
+		"photo_urls": []string{"https://img.example/a.jpg", "https://img.example/b.jpg"}}, 201, &sale)
+	if len(sale.PhotoURLs) != 2 || sale.ImageURL != "https://img.example/a.jpg" {
+		t.Fatalf("sale photos: %+v", sale)
+	}
+	e.do("GET", "/api/v1/events/"+sale.ID, "", nil, 200, &open)
+	if open.Title != "Garage sale" || len(open.PhotoURLs) != 2 {
+		t.Fatalf("public sale: %+v", open)
+	}
+	e.do("GET", "/api/v1/events/"+draft.ID, "", nil, 404, nil)
+	e.do("DELETE", "/api/v1/admin/warehouses/"+w.ID+"/events/"+sale.ID, owner, nil, 204, nil)
+
 	v1, v2 := e.visitor("one@example.com"), e.visitor("two@example.com")
 	var got Event
 	e.do("PUT", "/api/v1/events/"+ev.ID+"/rsvp", v1, map[string]string{"status": "coming"}, 200, &got)

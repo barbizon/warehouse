@@ -29,6 +29,7 @@ type Event struct {
 	Title          string     `json:"title"`
 	Description    string     `json:"description"`
 	ImageURL       string     `json:"image_url"`
+	PhotoURLs      []string   `json:"photo_urls"`
 	StartsAt       time.Time  `json:"starts_at"`
 	EndsAt         *time.Time `json:"ends_at"`
 	Status         string     `json:"status"`
@@ -38,7 +39,7 @@ type Event struct {
 }
 
 // eventSelect expects $1 to be the signed-in visitor id or NULL.
-const eventSelect = `SELECT e.id::text, e.warehouse_id::text, w.slug, w.name, e.title, e.description, e.image_url,
+const eventSelect = `SELECT e.id::text, e.warehouse_id::text, w.slug, w.name, e.title, e.description, e.image_url, e.photo_urls,
 	e.starts_at, e.ends_at, e.status,
 	(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND a.status='coming'),
 	(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND a.status='not_coming'),

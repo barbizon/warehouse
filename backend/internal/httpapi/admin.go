@@ -78,12 +78,13 @@ func (s *Server) updateWarehouse(c *fiber.Ctx) error {
 // ---- openings ----
 
 type eventInput struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	ImageURL    string `json:"image_url"`
-	StartsAt    string `json:"starts_at"`
-	EndsAt      string `json:"ends_at"`
-	Status      string `json:"status"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	ImageURL    string   `json:"image_url"`
+	PhotoURLs   []string `json:"photo_urls"`
+	StartsAt    string   `json:"starts_at"`
+	EndsAt      string   `json:"ends_at"`
+	Status      string   `json:"status"`
 	starts      *time.Time
 	ends        *time.Time
 }
@@ -99,6 +100,17 @@ func (s *Server) validateEvent(in *eventInput) error {
 	if in.ImageURL, err = s.imageURL("image_url", in.ImageURL); err != nil {
 		return err
 	}
+	if in.PhotoURLs, err = s.photoList(in.PhotoURLs); err != nil {
+		return err
+	}
+	// Older clients send one image_url; the first photo is always the cover.
+	if len(in.PhotoURLs) == 0 && in.ImageURL != "" {
+		in.PhotoURLs = []string{in.ImageURL}
+	}
+	in.ImageURL = ""
+	if len(in.PhotoURLs) > 0 {
+		in.ImageURL = in.PhotoURLs[0]
+	}
 	if in.starts, err = parseTime("starts_at", in.StartsAt, true); err != nil {
 		return err
 	}
@@ -112,6 +124,24 @@ func (s *Server) validateEvent(in *eventInput) error {
 		in.Status = "published"
 	}
 	return oneOf("status", in.Status, "draft", "published", "cancelled")
+}
+
+// photoList validates up to 12 photo URLs and drops empty ones.
+func (s *Server) photoList(urls []string) ([]string, error) {
+	if len(urls) > 12 {
+		return nil, badRequest("at most 12 photos are allowed")
+	}
+	photos := make([]string, 0, len(urls))
+	for i := range urls {
+		u, err := s.imageURL("photo", urls[i])
+		if err != nil {
+			return nil, err
+		}
+		if u != "" {
+			photos = append(photos, u)
+		}
+	}
+	return photos, nil
 }
 
 func (s *Server) eventByID(ctx context.Context, wid, id string) (Event, error) {
@@ -136,8 +166,8 @@ func (s *Server) createEvent(c *fiber.Ctx) error {
 	}
 	wid := scopedWarehouse(c)
 	var id string
-	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status)
-		VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id::text`, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status).Scan(&id)
+	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status, photo_urls)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id::text`, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -164,10 +194,10 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 		return fiber.NewError(404, "opening not found")
 	}
 	var wasPublished bool
-	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, updated_at=now()
+	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, photo_urls=$9, updated_at=now()
 		FROM (SELECT status FROM opening_events WHERE id=$1 AND warehouse_id=$2 FOR UPDATE) old
 		WHERE e.id=$1 AND e.warehouse_id=$2 RETURNING old.status='published'`,
-		id, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status).Scan(&wasPublished)
+		id, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs).Scan(&wasPublished)
 	if err == pgx.ErrNoRows {
 		return fiber.NewError(404, "opening not found")
 	}
@@ -289,21 +319,8 @@ func (s *Server) validateItem(in *itemInput) error {
 	if err = oneOf("status", in.Status, "available", "sold"); err != nil {
 		return err
 	}
-	if len(in.PhotoURLs) > 12 {
-		return badRequest("an item can have at most 12 photos")
-	}
-	photos := make([]string, 0, len(in.PhotoURLs))
-	for i := range in.PhotoURLs {
-		u, err := s.imageURL("photo", in.PhotoURLs[i])
-		if err != nil {
-			return err
-		}
-		if u != "" {
-			photos = append(photos, u)
-		}
-	}
-	in.PhotoURLs = photos
-	return nil
+	in.PhotoURLs, err = s.photoList(in.PhotoURLs)
+	return err
 }
 
 func (s *Server) itemByID(ctx context.Context, wid, id string) (Item, error) {
