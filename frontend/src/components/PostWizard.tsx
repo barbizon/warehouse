@@ -35,6 +35,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const [to, setTo] = useState('14:00')
   const [photos, setPhotos] = useState<string[]>([])
   const [place, setPlace] = useState<Place>({ address: '', lat: null, lng: null })
+  const [questions, setQuestions] = useState(true)
   const upload = useAction()
   const act = useAction()
 
@@ -70,12 +71,12 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
     act.run(async () => {
       if (kind === 'item') {
         const it = await api.post<Item>(`/admin/warehouses/${wid}/items`, {
-          name: title.trim(), description: description.trim(), category, price: parsePrice(price).value, photo_urls: photos,
+          name: title.trim(), description: description.trim(), category, price: parsePrice(price).value, photo_urls: photos, questions_allowed: questions,
         })
         navigate(`/item/${it.id}`)
       } else {
         const ev = await api.post<WarehouseEvent>(`/admin/warehouses/${wid}/events`, {
-          title: title.trim(), description: description.trim(), photo_urls: photos, status: 'published',
+          title: title.trim(), description: description.trim(), photo_urls: photos, status: 'published', questions_allowed: questions,
           address: place.address.trim(), lat: place.lat, lng: place.lng,
           starts_at: fromLocalInput(`${date}T${from}`), ends_at: to ? fromLocalInput(`${date}T${to}`) : null,
         })
@@ -135,6 +136,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
                   </div>
                 </>
               )}
+              <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
             </div>
             <Msg error={act.error} />
             <div className="wizard-foot">

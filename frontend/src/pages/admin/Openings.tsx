@@ -17,6 +17,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
   const [title, setTitle] = useState(event?.title ?? '')
   const [description, setDescription] = useState(event?.description ?? '')
   const [photos, setPhotos] = useState<string[]>(event?.photo_urls ?? [])
+  const [questions, setQuestions] = useState(event?.questions_allowed ?? true)
   const [starts, setStarts] = useState(toLocalInput(event?.starts_at))
   const [ends, setEnds] = useState(toLocalInput(event?.ends_at))
   const [status, setStatus] = useState<EventStatus>(event?.status ?? 'draft')
@@ -33,6 +34,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
         title: title.trim(),
         description: description.trim(),
         photo_urls: photos,
+        questions_allowed: questions,
         address: place.address.trim(),
         lat: place.lat,
         lng: place.lng,
@@ -64,6 +66,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
       </Field>
       <MapPicker value={place} onChange={setPlace} />
       <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} />
+      <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
       <div className="form-actions">
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('openings.save')}</button>
         <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={act.busy}>{t('common.cancel')}</button>

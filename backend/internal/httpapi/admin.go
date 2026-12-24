@@ -80,18 +80,19 @@ func (s *Server) updateWarehouse(c *fiber.Ctx) error {
 // ---- openings ----
 
 type eventInput struct {
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	ImageURL    string   `json:"image_url"`
-	PhotoURLs   []string `json:"photo_urls"`
-	Address     string   `json:"address"`
-	Lat         *float64 `json:"lat"`
-	Lng         *float64 `json:"lng"`
-	StartsAt    string   `json:"starts_at"`
-	EndsAt      string   `json:"ends_at"`
-	Status      string   `json:"status"`
-	starts      *time.Time
-	ends        *time.Time
+	Title            string   `json:"title"`
+	Description      string   `json:"description"`
+	ImageURL         string   `json:"image_url"`
+	PhotoURLs        []string `json:"photo_urls"`
+	Address          string   `json:"address"`
+	Lat              *float64 `json:"lat"`
+	Lng              *float64 `json:"lng"`
+	StartsAt         string   `json:"starts_at"`
+	EndsAt           string   `json:"ends_at"`
+	Status           string   `json:"status"`
+	QuestionsAllowed *bool    `json:"questions_allowed"`
+	starts           *time.Time
+	ends             *time.Time
 }
 
 func (s *Server) validateEvent(in *eventInput) error {
@@ -177,8 +178,8 @@ func (s *Server) createEvent(c *fiber.Ctx) error {
 	}
 	wid := scopedWarehouse(c)
 	var id string
-	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status, photo_urls, address, lat, lng)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id::text`, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng).Scan(&id)
+	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status, photo_urls, address, lat, lng, questions_allowed)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id::text`, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng, allowed(in.QuestionsAllowed)).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -205,10 +206,10 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 		return fiber.NewError(404, "opening not found")
 	}
 	var wasPublished bool
-	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, photo_urls=$9, address=$10, lat=$11, lng=$12, updated_at=now()
+	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, photo_urls=$9, address=$10, lat=$11, lng=$12, questions_allowed=$13, updated_at=now()
 		FROM (SELECT status FROM opening_events WHERE id=$1 AND warehouse_id=$2 FOR UPDATE) old
 		WHERE e.id=$1 AND e.warehouse_id=$2 RETURNING old.status='published'`,
-		id, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng).Scan(&wasPublished)
+		id, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng, allowed(in.QuestionsAllowed)).Scan(&wasPublished)
 	if err == pgx.ErrNoRows {
 		return fiber.NewError(404, "opening not found")
 	}
@@ -291,14 +292,18 @@ func (s *Server) deleteScoped(c *fiber.Ctx, table, notFound string) error {
 // ---- inventory ----
 
 type itemInput struct {
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	Category    string   `json:"category"`
-	Price       *float64 `json:"price"`
-	Currency    string   `json:"currency"`
-	Status      string   `json:"status"`
-	PhotoURLs   []string `json:"photo_urls"`
+	Name             string   `json:"name"`
+	Description      string   `json:"description"`
+	Category         string   `json:"category"`
+	Price            *float64 `json:"price"`
+	Currency         string   `json:"currency"`
+	Status           string   `json:"status"`
+	PhotoURLs        []string `json:"photo_urls"`
+	QuestionsAllowed *bool    `json:"questions_allowed"`
 }
+
+// allowed: questions are on unless the owner turned them off.
+func allowed(b *bool) bool { return b == nil || *b }
 
 // itemCategories is the fixed category list; the frontend translates each key.
 // An item saved without a category is "unspecified".
@@ -361,9 +366,9 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 	}
 	wid := scopedWarehouse(c)
 	var id string
-	err := s.db.QueryRow(c.UserContext(), `INSERT INTO inventory_items(warehouse_id, name, description, category, price, currency, status, photo_urls, sold_at)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $7='sold' THEN now() END) RETURNING id::text`,
-		wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs).Scan(&id)
+	err := s.db.QueryRow(c.UserContext(), `INSERT INTO inventory_items(warehouse_id, name, description, category, price, currency, status, photo_urls, sold_at, questions_allowed)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $7='sold' THEN now() END, $9) RETURNING id::text`,
+		wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed)).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -387,8 +392,8 @@ func (s *Server) updateItem(c *fiber.Ctx) error {
 		return fiber.NewError(404, "item not found")
 	}
 	tag, err := s.db.Exec(c.UserContext(), `UPDATE inventory_items SET name=$3, description=$4, category=$5, price=$6, currency=$7, status=$8,
-		photo_urls=$9, sold_at=CASE WHEN $8='sold' THEN COALESCE(sold_at, now()) END, updated_at=now() WHERE id=$1 AND warehouse_id=$2`,
-		id, wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs)
+		photo_urls=$9, sold_at=CASE WHEN $8='sold' THEN COALESCE(sold_at, now()) END, questions_allowed=$10, updated_at=now() WHERE id=$1 AND warehouse_id=$2`,
+		id, wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed))
 	if err != nil {
 		return err
 	}

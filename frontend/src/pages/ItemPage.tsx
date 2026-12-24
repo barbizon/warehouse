@@ -17,14 +17,13 @@ export default function ItemPage({ id }: { id: string }) {
 
   return (
     <>
-      <p className="eyebrow">
-        <a href={`#/w/${item.warehouse_slug}/collection`}><span className="flip" aria-hidden="true">←</span> {t('itemPage.back', { warehouse: item.warehouse_name })}</a>
-      </p>
       <div className="item-detail">
-        <Gallery urls={item.photo_urls} alt={item.name} />
+        <div className="detail-photo">
+          <Gallery urls={item.photo_urls} alt={item.name} />
+          {item.price != null && <span className="price-badge"><bdi>{fmtPrice(item.price, item.currency)}</bdi></span>}
+        </div>
         <div>
           <h1>{item.name}</h1>
-          <p className="detail-price"><bdi>{fmtPrice(item.price, item.currency)}</bdi></p>
           <p>
             {sold ? <Badge tone="sold">{item.sold_at ? t('item.soldOn', { date: fmtDate(item.sold_at) }) : t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}
             {item.category && <> <Badge tone="muted">{t(categoryKey(item.category))}</Badge></>}
@@ -35,11 +34,11 @@ export default function ItemPage({ id }: { id: string }) {
           </p>
         </div>
       </div>
-      <RequestForm
+      {item.questions_allowed && <RequestForm
         itemId={item.id}
         title={t('itemPage.askTitle')}
         placeholder={sold ? t('itemPage.askPlaceholderSold') : t('itemPage.askPlaceholder')}
-      />
+      />}
     </>
   )
 }

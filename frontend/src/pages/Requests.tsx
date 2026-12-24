@@ -46,6 +46,7 @@ export default function Requests() {
               {r.warehouse_slug ? <a href={`#/w/${r.warehouse_slug}`}>{r.warehouse_name}</a> : t('requests.general')} · {fmtDate(r.created_at)} · <Badge tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
             </p>
             {r.item && <p className="small">{rich('requests.about', [c => <a href={`#/item/${r.item!.id}`}><bdi>{c}</bdi></a>], { name: r.item.name })}</p>}
+            {r.sale && <p className="small">{rich('requests.about', [c => <a href={`#/sale/${r.sale!.id}`}><bdi>{c}</bdi></a>], { name: r.sale.name })}</p>}
             <p className="prewrap" dir="auto">{r.description}</p>
             {r.replies.length === 0 && r.status !== 'closed' && <p className="muted small">{t('requests.waiting')}</p>}
             {r.replies.map(rp => (

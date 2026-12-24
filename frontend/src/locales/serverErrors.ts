@@ -22,6 +22,7 @@ const EXACT: Record<string, Key> = {
   'warehouse not found': 'srv.warehouseNotFound',
   'opening not found': 'srv.openingNotFound',
   'item not found': 'srv.itemNotFound',
+  'questions are turned off here': 'srv.questionsOff',
   'announcement not found': 'srv.announcementNotFound',
   'request not found': 'srv.requestNotFound',
   'account not found': 'srv.accountNotFound',

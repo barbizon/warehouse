@@ -6,8 +6,9 @@ import { REQUESTS_SEEN } from '../pages/StaffRequests'
 import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
 import { Avatar } from './Avatar'
-import { GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, LogoutIcon, PlusIcon, UserIcon } from './Icons'
+import { GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, LogoutIcon, PlusIcon, SearchIcon, UserIcon } from './Icons'
 import { PostWizard } from './PostWizard'
+import { SearchBar } from '../pages/Search'
 
 type Tab = { href: string; label: string; icon: ReactNode; active: boolean }
 
@@ -16,6 +17,14 @@ export function Layout({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n()
   const { path } = useRoute()
   const [posting, setPosting] = useState(false)
+  const [searching, setSearching] = useState(false)
+  useEffect(() => setSearching(false), [path])
+  useEffect(() => {
+    if (!searching) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSearching(false)
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [searching])
 
   const tabs: Tab[] = [
     { href: '#/', label: t('nav.warehouses'), icon: <HomeIcon />, active: path === '/' || path.startsWith('/w/') || path.startsWith('/item/') },
@@ -42,9 +51,24 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         {posting && <PostWizard onClose={() => setPosting(false)} />}
       </header>
+      {searching && (
+        <div className="float-search">
+          <SearchBar autoFocus onDone={() => setSearching(false)} />
+        </div>
+      )}
       <nav className="nav" aria-label={t('nav.main')}>
         <div className="nav-in">
-          {tabs.map(t => (
+          {tabs.slice(0, 1).map(t => (
+            <a key={t.href} href={t.href} className={t.active ? 'nav-link is-active' : 'nav-link'} aria-current={t.active ? 'page' : undefined}>
+              {t.icon}
+              <span>{t.label}</span>
+            </a>
+          ))}
+          <button type="button" className={searching || path === '/search' ? 'nav-link is-active' : 'nav-link'} aria-expanded={searching} onClick={() => setSearching(v => !v)}>
+            <SearchIcon />
+            <span>{t('search.go')}</span>
+          </button>
+          {tabs.slice(1).map(t => (
             <a key={t.href} href={t.href} className={t.active ? 'nav-link is-active' : 'nav-link'} aria-current={t.active ? 'page' : undefined}>
               {t.icon}
               <span>{t.label}</span>

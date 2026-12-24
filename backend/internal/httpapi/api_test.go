@@ -680,3 +680,44 @@ func TestSearchPlaceAndAvatar(t *testing.T) {
 		t.Fatalf("avatar after removing = %q", me.AvatarURL)
 	}
 }
+
+func TestQuestionsOnItemsAndSales(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	_, other := e.warehouse(admin, "beta")
+	vis := e.visitor("q@example.com")
+
+	var open, closed Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Oak chair"}, 201, &open)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Clock", "questions_allowed": false}, 201, &closed)
+	if !open.QuestionsAllowed || closed.QuestionsAllowed {
+		t.Fatalf("questions default on, can be turned off: %v %v", open.QuestionsAllowed, closed.QuestionsAllowed)
+	}
+	e.do("POST", "/api/v1/requests", vis, map[string]any{"item_id": closed.ID, "description": "price?"}, 403, nil)
+	e.do("POST", "/api/v1/requests", vis, map[string]any{"item_id": open.ID, "description": "price?"}, 201, nil)
+
+	// A question about a sale goes to that sale's warehouse only.
+	var sale Event
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]any{"title": "Garage sale", "starts_at": future(24), "status": "published"}, 201, &sale)
+	var r ItemRequest
+	e.do("POST", "/api/v1/requests", vis, map[string]any{"event_id": sale.ID, "description": "is there parking?"}, 201, &r)
+	if r.Sale == nil || r.Sale.Name != "Garage sale" || r.WarehouseSlug != "alpha" {
+		t.Fatalf("sale question: %+v", r)
+	}
+	e.do("POST", "/api/v1/requests", vis, map[string]any{"event_id": sale.ID, "item_id": open.ID, "description": "x"}, 400, nil)
+	var seen []ItemRequest
+	e.do("GET", "/api/v1/admin/requests", other, nil, 200, &seen)
+	if len(seen) != 0 {
+		t.Fatalf("other warehouse sees questions it was not asked: %+v", seen)
+	}
+	e.do("PATCH", "/api/v1/admin/requests/"+r.ID+"/status", owner, map[string]any{"status": "closed"}, 200, nil)
+
+	// Turning questions off on the sale stops new ones.
+	sale2 := map[string]any{"title": "Garage sale", "starts_at": future(24), "status": "published", "questions_allowed": false}
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/events/"+sale.ID, owner, sale2, 200, &sale)
+	if sale.QuestionsAllowed {
+		t.Fatal("sale questions still on")
+	}
+	e.do("POST", "/api/v1/requests", vis, map[string]any{"event_id": sale.ID, "description": "again"}, 403, nil)
+}

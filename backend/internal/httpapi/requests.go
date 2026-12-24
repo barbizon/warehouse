@@ -9,11 +9,12 @@ import (
 )
 
 // A request asked from the home page is general: it belongs to no warehouse, every owner sees it and may answer once.
-// A question asked on an item's page belongs to that item's warehouse. Only the asking visitor sees the answers.
+// A question asked on an item's or a sale's page belongs to that warehouse. Only the asking visitor sees the answers.
 
 func (s *Server) createRequest(c *fiber.Ctx) error {
 	var in struct {
 		ItemID      *string `json:"item_id"`
+		EventID     *string `json:"event_id"`
 		Description string  `json:"description"`
 	}
 	if err := parseBody(c, &in); err != nil {
@@ -23,27 +24,32 @@ func (s *Server) createRequest(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var warehouseID *string
 	if in.ItemID != nil && *in.ItemID == "" {
 		in.ItemID = nil
 	}
+	if in.EventID != nil && *in.EventID == "" {
+		in.EventID = nil
+	}
+	if in.ItemID != nil && in.EventID != nil {
+		return fiber.NewError(400, "ask about an item or a sale, not both")
+	}
+	var warehouseID *string
 	if in.ItemID != nil {
-		var wid string
-		if isUUID(*in.ItemID) {
-			err = s.db.QueryRow(c.UserContext(), `SELECT i.warehouse_id::text FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id
-				WHERE i.id=$1 AND w.active`, *in.ItemID).Scan(&wid)
-		}
-		if !isUUID(*in.ItemID) || errors.Is(err, pgx.ErrNoRows) {
-			return fiber.NewError(404, "item not found")
-		}
-		if err != nil {
+		if warehouseID, err = s.askTarget(c, *in.ItemID, "item not found",
+			`SELECT i.warehouse_id::text, i.questions_allowed FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.id=$1 AND w.active`); err != nil {
 			return err
 		}
-		warehouseID = &wid
+	}
+	if in.EventID != nil {
+		if warehouseID, err = s.askTarget(c, *in.EventID, "opening not found",
+			`SELECT e.warehouse_id::text, e.questions_allowed FROM opening_events e JOIN warehouses w ON w.id=e.warehouse_id
+			WHERE e.id=$1 AND w.active AND e.status IN ('published','cancelled')`); err != nil {
+			return err
+		}
 	}
 	var id string
-	err = s.db.QueryRow(c.UserContext(), `INSERT INTO item_requests(warehouse_id, visitor_id, item_id, description)
-		VALUES($1,$2,$3,$4) RETURNING id::text`, warehouseID, *visitorID(c), in.ItemID, desc).Scan(&id)
+	err = s.db.QueryRow(c.UserContext(), `INSERT INTO item_requests(warehouse_id, visitor_id, item_id, event_id, description)
+		VALUES($1,$2,$3,$4,$5) RETURNING id::text`, warehouseID, *visitorID(c), in.ItemID, in.EventID, desc).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -55,12 +61,32 @@ func (s *Server) createRequest(c *fiber.Ctx) error {
 	return c.Status(201).JSON(r)
 }
 
+// askTarget finds the warehouse of the item or sale a question is about, and refuses it when the owner turned questions off.
+func (s *Server) askTarget(c *fiber.Ctx, id, notFound, query string) (*string, error) {
+	var wid string
+	var open bool
+	if !isUUID(id) {
+		return nil, fiber.NewError(404, notFound)
+	}
+	err := s.db.QueryRow(c.UserContext(), query, id).Scan(&wid, &open)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fiber.NewError(404, notFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !open {
+		return nil, fiber.NewError(403, "questions are turned off here")
+	}
+	return &wid, nil
+}
+
 // notifyStaff tells owners about a new request: the item's warehouse for an item question,
 // the warehouses the main admin chose for a general request.
 func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
 	var rows pgx.Rows
 	var err error
-	if r.Item != nil {
+	if r.Item != nil || r.Sale != nil {
 		rows, err = s.db.Query(ctx, `SELECT st.id::text FROM staff_accounts st JOIN item_requests r ON r.warehouse_id=st.warehouse_id
 			WHERE r.id=$1 AND st.role='owner'`, r.ID)
 	} else {
@@ -72,8 +98,12 @@ func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
 		ids, err = pgx.CollectRows(rows, pgx.RowTo[string])
 		if err == nil {
 			title := map[string]string{"en": "Someone is looking for something", "he": "מישהו מחפש משהו"}
-			if r.Item != nil {
-				title = map[string]string{"en": "Question about " + r.Item.Name, "he": "שאלה על " + r.Item.Name}
+			about := r.Item
+			if about == nil {
+				about = r.Sale
+			}
+			if about != nil {
+				title = map[string]string{"en": "Question about " + about.Name, "he": "שאלה על " + about.Name}
 			}
 			err = s.enqueueStaff(ctx, ids, pushPayload{URL: "/#/admin/requests", Text: map[string]pushText{
 				"en": {Title: title["en"], Body: truncate(r.Description, 140)},
@@ -208,7 +238,7 @@ func (s *Server) replyRequest(c *fiber.Ctx) error {
 	return c.JSON(r)
 }
 
-// setRequestStatus: the main admin may close or reopen any request, an owner only questions about their own items.
+// setRequestStatus: the main admin may close or reopen any request, an owner only questions about their own items and sales.
 func (s *Server) setRequestStatus(c *fiber.Ctx) error {
 	var in struct {
 		Status string `json:"status"`

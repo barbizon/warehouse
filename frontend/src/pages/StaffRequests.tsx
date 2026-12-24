@@ -103,7 +103,8 @@ function List({ user }: { user: User }) {
         {shown.map(r => (
           <article key={r.id} className="card request">
             <p className="eyebrow">
-              {r.item ? rich('staffReq.aboutItem', [c => <a href={`#/item/${r.item!.id}`}><bdi>{c}</bdi></a>], { name: r.item.name }) : t('staffReq.general')} · {fmtDate(r.created_at)} · <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+              {r.item ? rich('staffReq.aboutItem', [c => <a href={`#/item/${r.item!.id}`}><bdi>{c}</bdi></a>], { name: r.item.name })
+                : r.sale ? rich('staffReq.aboutItem', [c => <a href={`#/sale/${r.sale!.id}`}><bdi>{c}</bdi></a>], { name: r.sale.name }) : t('staffReq.general')} · {fmtDate(r.created_at)} · <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
             </p>
             <p className="small">
               <strong>{r.visitor_name}</strong>
@@ -132,7 +133,7 @@ function List({ user }: { user: User }) {
                 {owner && r.status !== 'closed' && (
                   <button type="button" className="btn btn-sm" onClick={() => setReplying(r.id)}>{r.replies.length ? t('adminReq.editReply') : t('adminReq.reply')}</button>
                 )}
-                {(!owner || r.item) && (r.status === 'closed' ? (
+                {(!owner || r.item || r.sale) && (r.status === 'closed' ? (
                   <button type="button" className="btn btn-sm btn-ghost" onClick={() => setStatus(r, r.replies.length ? 'answered' : 'pending')} disabled={act.busy}>{t('adminReq.reopen')}</button>
                 ) : (
                   <button type="button" className="btn btn-sm btn-ghost" onClick={() => setStatus(r, 'closed')} disabled={act.busy}>{t('adminReq.close')}</button>

@@ -12,12 +12,15 @@ const MAX = 3000
 
 export function RequestForm({
   itemId,
+  eventId,
   title,
   placeholder,
   bare = false,
   initial = '',
 }: {
   itemId?: string
+  /** A question about a garage sale. */
+  eventId?: string
   title: string
   placeholder: string
   /** Render without the panel and heading, inside a section that has its own. */
@@ -31,7 +34,7 @@ export function RequestForm({
   const act = useAction()
   // A plain function, not a component: a component defined here would remount the textarea on every keystroke.
   const box = (children: ReactNode) =>
-    bare || !title ? <div className="ask-box">{children}</div> : <section className="panel"><h2>{title}</h2>{children}</section>
+    bare || !title ? <div className="ask-box">{children}</div> : <section className="ask-plain"><h2>{title}</h2>{children}</section>
 
   // The thin bar at the top of the home page.
   if (bare && !user) {
@@ -65,8 +68,9 @@ export function RequestForm({
     if (!description) return act.fail(t('reqForm.empty'))
     if (description.length > MAX) return act.fail(t('reqForm.tooLong', { max: MAX }))
     return act.run(async () => {
-      const body: { item_id?: string; description: string } = { description }
+      const body: { item_id?: string; event_id?: string; description: string } = { description }
       if (itemId) body.item_id = itemId
+      if (eventId) body.event_id = eventId
       await api.post<VisitorRequest>('/requests', body)
       setText('')
       return t('reqForm.sent')
@@ -90,7 +94,6 @@ export function RequestForm({
         )}
         <div className="form-actions">
           <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
-          <a href="#/requests" className="small">{t('nav.requests')}</a>
         </div>
         <Msg error={act.error} ok={act.ok} />
       </form>

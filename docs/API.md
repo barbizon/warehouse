@@ -25,16 +25,17 @@ type Event = { id: string; warehouse_id: string; warehouse_slug: string; warehou
   title: string; description: string; image_url: string; photo_urls: string[];
   address: string; lat: number|null; lng: number|null;   // sale place; lat and lng are set together or not at all
   starts_at: string; ends_at: string|null;
-  status: 'draft'|'published'|'cancelled'; coming_count: number; not_coming_count: number;
+  status: 'draft'|'published'|'cancelled'; questions_allowed: boolean; coming_count: number; not_coming_count: number;
   my_status: 'coming'|'not_coming'|null }   // my_status only filled for a signed-in visitor
 type Item = { id: string; warehouse_id: string; warehouse_slug: string; warehouse_name: string;
   name: string; description: string; category: string; price: number|null; currency: string;
-  status: 'available'|'sold'; photo_urls: string[]; created_at: string; sold_at: string|null }
+  status: 'available'|'sold'; photo_urls: string[]; created_at: string; sold_at: string|null;
+  questions_allowed: boolean }   // false: visitors cannot ask about it
 type Announcement = { id: string; warehouse_id: string; title: string; body: string; image_url: string;
   published_at: string }
 type Reply = { message: string; price: number|null; currency: string; photo_url: string; updated_at: string }
 type VisitorRequest = { id: string; warehouse_slug: string; warehouse_name: string;
-  item: { id: string; name: string } | null; description: string;
+  item: { id: string; name: string } | null; sale: { id: string; name: string } | null; description: string;
   status: 'pending'|'answered'|'closed'; created_at: string; reply: Reply|null }
 type AdminRequest = VisitorRequest & { visitor_name: string; visitor_email: string }
 type Attendee = { visitor_name: string; visitor_email: string; status: 'coming'|'not_coming'; updated_at: string }
@@ -81,7 +82,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 |---|---|---|---|
 | PUT | `/events/:id/rsvp` | `{status: 'coming'\|'not_coming'}` | `Event` (updated counts + `my_status`) |
 | DELETE | `/events/:id/rsvp` | — | Withdraws the visitor's answer. |
-| POST | `/requests` | `{item_id?: string, description}` (≤ 3000 chars). Without `item_id` the request is general (no warehouse); with it, it belongs to the item's warehouse | 201 `VisitorRequest`; queues a push to the owners concerned |
+| POST | `/requests` | `{item_id?: string, event_id?: string, description}` (≤ 3000 chars). Without either the request is general (no warehouse); with one, it belongs to that item's or sale's warehouse; 403 when the owner turned questions off there | 201 `VisitorRequest`; queues a push to the owners concerned |
 | GET | `/me/requests` | — | `VisitorRequest[]` newest first, with every warehouse's reply in `replies` |
 | POST | `/push/subscriptions` (visitors and staff) | `{endpoint, keys: {p256dh, auth}, lang: 'en'\|'he'}` (`PushSubscription.toJSON()` plus the site language; re-post to change the language) | 204 |
 | DELETE | `/push/subscriptions` | `{endpoint}` | 204 |

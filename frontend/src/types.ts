@@ -49,6 +49,7 @@ export type WarehouseEvent = {
   coming_count: number
   not_coming_count: number
   my_status: RsvpStatus | null
+  questions_allowed: boolean
 }
 
 export type ItemStatus = 'available' | 'sold'
@@ -67,6 +68,7 @@ export type Item = {
   photo_urls: string[]
   created_at: string
   sold_at: string | null
+  questions_allowed: boolean
 }
 
 export type Announcement = {
@@ -95,6 +97,7 @@ export type VisitorRequest = {
   warehouse_slug: string
   warehouse_name: string
   item: { id: string; name: string } | null
+  sale: { id: string; name: string } | null
   description: string
   status: RequestStatus
   created_at: string

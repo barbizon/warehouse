@@ -18,6 +18,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
   const [price, setPrice] = useState(item?.price != null ? String(item.price) : '')
   const [currency, setCurrency] = useState(item?.currency ?? '')
   const [photos, setPhotos] = useState<string[]>(item?.photo_urls ?? [])
+  const [questions, setQuestions] = useState(item?.questions_allowed ?? true)
   const act = useAction()
 
   const submit = (e: FormEvent) => {
@@ -26,7 +27,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
     const p = parsePrice(price)
     if (p.error) return act.fail(p.error)
     return act.run(async () => {
-      const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), category, price: p.value, photo_urls: photos }
+      const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), category, price: p.value, photo_urls: photos, questions_allowed: questions }
       if (currency.trim()) body.currency = currency.trim().toUpperCase()
       if (item) await api.put<Item>(`/admin/warehouses/${wid}/items/${item.id}`, body)
       else await api.post<Item>(`/admin/warehouses/${wid}/items`, body)
@@ -49,6 +50,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
       </div>
       <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
       <PhotoListField label={t('photos.label')} value={photos} onChange={setPhotos} />
+      <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
       <div className="form-actions">
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('inventory.save')}</button>
         <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={act.busy}>{t('common.cancel')}</button>

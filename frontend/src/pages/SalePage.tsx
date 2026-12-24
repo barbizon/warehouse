@@ -3,6 +3,7 @@ import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { Gallery } from '../components/Gallery'
 import { SaleMap } from '../components/MapPicker'
+import { RequestForm } from '../components/RequestForm'
 import { useI18n } from '../i18n'
 import type { WarehouseEvent } from '../types'
 import { useAsync } from '../util'
@@ -25,6 +26,7 @@ export default function SalePage({ id }: { id: string }) {
           {ev.lat != null && ev.lng != null ? <SaleMap lat={ev.lat} lng={ev.lng} address={ev.address} /> : ev.address && <p className="sale-address">{ev.address}</p>}
         </div>
       </div>
+      {ev.questions_allowed && ev.status !== 'cancelled' && <RequestForm eventId={ev.id} title={t('sale.askTitle')} placeholder={t('sale.askPlaceholder')} />}
     </>
   )
 }
