@@ -92,6 +92,8 @@ export const he: Dict = {
   'limits.trustedNote': "המוכר מאומת, ולכן המגבלות לא חלות עליו.",
   'admin.disabled': "המחסן שלכם הושבת על ידי צוות האתר. הפריטים והמכירות שלו מוסתרים מהמבקרים, ואי אפשר להוסיף או לשנות דבר. לפרטים פנו לצוות האתר.",
   'limits.photos_per_post': "תמונות לפריט או מכירה",
+  'requests.toMe': "אליי",
+  'adminReq.email': "מייל",
   'item.sold': 'נמכר',
   'item.soldSr': 'נמכר.',
   'item.noPhoto': 'אין תמונה',
@@ -245,7 +247,7 @@ export const he: Dict = {
   'reqForm.sent': 'נשלח! התשובה תגיע ל"מה אני מחפש/ת".',
 
   // My requests
-  'requests.mine': 'השאלות שלי',
+  'requests.mine': 'ששלחתי',
   'requests.toAnswer': 'לענות',
   'requests.title': 'מה אני מחפש/ת',
   'requests.signInPrompt': '<0>היכנסו</0> כדי לראות מה ביקשתם ואת התשובות מהמחסנים.',

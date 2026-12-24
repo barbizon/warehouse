@@ -53,7 +53,7 @@ function MyList({ list }: { list: VisitorRequest[] }) {
               </span>
               <Badge tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
             </div>
-            <p className="req-text prewrap" dir="auto">{r.description}</p>
+            <p className="req-text req-bubble prewrap" dir="auto">{r.description}</p>
             {r.replies.map(rp => (
               <div key={rp.warehouse_slug} className="req-reply">
                 <p className="req-meta muted small">

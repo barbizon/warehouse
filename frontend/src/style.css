@@ -889,3 +889,27 @@ span.inv-status { cursor: default; }
 .gallery-thumbs { gap: 6px; margin-top: 8px; padding: 0; scrollbar-width: none; }
 .gallery-thumbs::-webkit-scrollbar { display: none; }
 .thumb { flex-basis: 56px; height: 56px; border-radius: 10px; }
+
+/* Requests: two tabs, quiet filter chips, cards with avatar + bubble + icon actions. */
+.req-view { margin: 0 0 12px; }
+.req-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; margin: 0 0 6px; }
+.req-filter::-webkit-scrollbar { display: none; }
+.req-filter .chip { padding: 5px 12px; font-size: .8rem; white-space: nowrap; }
+.chip.is-active { background: var(--dark); border-color: var(--dark); color: #fff; }
+.req { padding: 14px 0; }
+.req-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.req-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft, #fdeee6); color: var(--accent); font-weight: 700; font-size: .9rem; }
+.req-who { display: grid; gap: 1px; min-width: 0; }
+.req-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-who .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-bubble { margin-top: 8px; background: var(--bg-soft); padding: 9px 13px; border-radius: 14px; border-start-start-radius: 4px; }
+.req-reply { margin-top: 6px; margin-inline-start: 22px; border: 0; background: #fff4ec; border-radius: 14px; border-start-end-radius: 4px; padding: 9px 13px; }
+.req-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.act-btn { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; text-decoration: none; }
+.act-btn:hover { color: var(--ink); border-color: var(--ink-soft); }
+.act-btn.is-main { background: var(--accent); border-color: var(--accent); color: #fff; }
+.act-btn:disabled { opacity: .5; }
+
+/* Badges never wrap inside, and a row of them stays on one line. */
+.badge { white-space: nowrap; }
+.photo-badges { flex-wrap: nowrap; max-width: calc(100% - 90px); overflow: hidden; }

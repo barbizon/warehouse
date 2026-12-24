@@ -73,6 +73,7 @@ function List({ user, embedded, mine }: { user: User; embedded: boolean; mine: R
     api.post('/admin/requests/seen').then(() => window.dispatchEvent(new Event(REQUESTS_SEEN)), () => {})
   }, [])
   const [filter, setFilter] = useState<'all' | RequestStatus>('all')
+  const [view, setView] = useState<'in' | 'mine'>('in')
   const [replying, setReplying] = useState('')
   const act = useAction()
 
@@ -83,21 +84,31 @@ function List({ user, embedded, mine }: { user: User; embedded: boolean; mine: R
     })
 
   const shown = (data ?? []).filter(r => filter === 'all' || r.status === filter)
+  const pendingCount = (data ?? []).filter(r => r.status === 'pending').length
 
   return (
     <>
       <header className="page-head req-head">
         <h1>{t(embedded ? 'requests.title' : 'staffReq.title')}</h1>
-        <div className="seg" role="group" aria-label={t('adminReq.filter')}>
+      </header>
+      {mine && (
+        <div className="seg req-view" role="tablist">
+          <button type="button" role="tab" className={view === 'in' ? 'is-active' : ''} aria-selected={view === 'in'} onClick={() => setView('in')}>
+            {t('requests.toMe')}{pendingCount > 0 && <span className="seg-count">{pendingCount}</span>}
+          </button>
+          <button type="button" role="tab" className={view === 'mine' ? 'is-active' : ''} aria-selected={view === 'mine'} onClick={() => setView('mine')}>{t('requests.mine')}</button>
+        </div>
+      )}
+      {view === 'mine' && mine}
+      {view === 'in' && <>
+      <div className="chips req-filter" role="group" aria-label={t('adminReq.filter')}>
         {(['all', 'pending', 'answered', 'closed'] as const).map(f => (
-          <button key={f} type="button" className={filter === f ? 'is-active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+          <button key={f} type="button" className={filter === f ? 'chip is-active' : 'chip'} aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {t(STATUS_LABEL[f])}
           </button>
         ))}
-        </div>
-      </header>
+      </div>
       {owner && <PushPanel hint={t('staffReq.pushHint')} />}
-      {mine && <><h2 className="req-sub">{t('requests.mine')}</h2>{mine}<h2 className="req-sub">{t('requests.toAnswer')}</h2></>}
       <Msg error={act.error} />
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
@@ -106,21 +117,17 @@ function List({ user, embedded, mine }: { user: User; embedded: boolean; mine: R
         {shown.map(r => (
           <article key={r.id} className="req">
             <div className="req-top">
-              <span className="req-who"><strong>{r.visitor_name}</strong>{r.visitor_email && <a className="muted" href={`mailto:${r.visitor_email}`}><bdi dir="ltr">{r.visitor_email}</bdi></a>}</span>
-              <span className="req-end">
-                  {(!owner || r.item || r.sale) && (r.status === 'closed' ? (
-                  <button type="button" className="link-btn" onClick={() => setStatus(r, r.replies.length ? 'answered' : 'pending')} disabled={act.busy}>{t('adminReq.reopen')}</button>
-                ) : (
-                  <button type="button" className="link-btn" onClick={() => setStatus(r, 'closed')} disabled={act.busy}>{t('adminReq.close')}</button>
-                ))}
-                <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+              <span className="req-avatar" aria-hidden="true">{r.visitor_name.trim().charAt(0).toUpperCase()}</span>
+              <span className="req-who">
+                <strong><bdi>{r.visitor_name}</bdi></strong>
+                <span className="muted small">
+                  {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
+                    : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a> : t('staffReq.general')} · {fmtDate(r.created_at)}
+                </span>
               </span>
+              <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
             </div>
-            <p className="req-meta muted small">
-              {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
-                : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a> : t('staffReq.general')} · {fmtDate(r.created_at)}
-            </p>
-            <p className="req-text prewrap" dir="auto">{r.description}</p>
+            <p className="req-text req-bubble prewrap" dir="auto">{r.description}</p>
             {r.replies.map(rp => (
               <div key={rp.warehouse_slug} className="req-reply">
                 <p className="req-meta muted small">
@@ -141,15 +148,33 @@ function List({ user, embedded, mine }: { user: User; embedded: boolean; mine: R
                 }}
               />
             ) : (
-              owner && r.status !== 'closed' && (
-                <div className="req-actions">
-                  <button type="button" className="btn btn-sm" onClick={() => setReplying(r.id)}>{r.replies.length ? t('adminReq.editReply') : t('adminReq.reply')}</button>
-                </div>
-              )
+              <div className="req-actions">
+                {owner && r.status !== 'closed' && (
+                  <button type="button" className="act-btn is-main" onClick={() => setReplying(r.id)}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 5 5v6" /></svg>
+                    {r.replies.length ? t('adminReq.editReply') : t('adminReq.reply')}
+                  </button>
+                )}
+                {r.visitor_email && (
+                  <a className="act-btn" href={`mailto:${r.visitor_email}`} title={r.visitor_email}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+                    {t('adminReq.email')}
+                  </a>
+                )}
+                {(!owner || r.item || r.sale) && (
+                  <button type="button" className="act-btn" disabled={act.busy} onClick={() => setStatus(r, r.status === 'closed' ? (r.replies.length ? 'answered' : 'pending') : 'closed')}>
+                    {r.status === 'closed'
+                      ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+                      : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>}
+                    {t(r.status === 'closed' ? 'adminReq.reopen' : 'adminReq.close')}
+                  </button>
+                )}
+              </div>
             )}
           </article>
         ))}
       </div>
+      </>}
     </>
   )
 }

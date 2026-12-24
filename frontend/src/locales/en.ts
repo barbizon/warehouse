@@ -95,6 +95,8 @@ export const en = {
   'limits.trustedNote': "This seller is trusted, so limits do not apply.",
   'admin.disabled': "Your warehouse is disabled by the site team. Its items and sales are hidden from visitors and you cannot add or change anything. Contact the site team for details.",
   'limits.photos_per_post': "Photos per item or sale",
+  'requests.toMe': "Sent to me",
+  'adminReq.email': "Email",
   'item.sold': 'Sold',
   'item.soldSr': 'Sold.',
   'item.noPhoto': 'No photo',
@@ -248,7 +250,7 @@ export const en = {
   'reqForm.sent': 'Sent! The answer will come to “Looking for”.',
 
   // My requests
-  'requests.mine': 'My questions',
+  'requests.mine': 'Sent by me',
   'requests.toAnswer': 'To answer',
   'requests.title': "What I'm looking for",
   'requests.signInPrompt': "<0>Sign in</0> to see what you asked for and the warehouses' answers.",
