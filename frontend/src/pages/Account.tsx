@@ -3,12 +3,11 @@ import type { FormEvent } from 'react'
 import { api } from '../api'
 import { Field, Msg } from '../components/Feedback'
 import { useI18n } from '../i18n'
-import { navigate } from '../router'
 import { useSession } from '../session'
 import { useAction } from '../util'
 
 export default function Account() {
-  const { user, signOut } = useSession()
+  const { user } = useSession()
   const { t, rich } = useI18n()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -39,27 +38,28 @@ export default function Account() {
     })
   }
 
+  const initials = user.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+
+  // One screen, no frames: who you are, then the password form.
   return (
-    <div className="auth">
+    <div className="auth account">
       <h1>{t('account.title')}</h1>
-      <p>
-        <strong>{user.name}</strong>
-        <br />
-        <span className="muted"><bdi dir="ltr">{user.email}</bdi> · {t(`role.${user.role}`)}</span>
-      </p>
+      <div className="account-who">
+        <span className="me-avatar" aria-hidden="true">{initials}</span>
+        <div>
+          <strong>{user.name}</strong>
+          <div className="muted small"><bdi dir="ltr">{user.email}</bdi> · {t(`role.${user.role}`)}</div>
+        </div>
+      </div>
 
-      <section className="panel">
-        <h2>{t('account.changePassword')}</h2>
-        <form className="form" onSubmit={submit} noValidate>
-          <Field label={t('account.current')}><input type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></Field>
-          <Field label={t('account.new')} hint={t('account.atLeast', { min: user.role === 'visitor' ? 8 : 10 })}><input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
-          <Field label={t('account.repeat')}><input type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></Field>
-          <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('account.changePassword')}</button>
-          <Msg error={act.error} ok={act.ok} />
-        </form>
-      </section>
-
-      <button type="button" className="btn btn-ghost" onClick={() => { signOut(); navigate('/') }}>{t('account.signOut')}</button>
+      <h2>{t('account.changePassword')}</h2>
+      <form className="form" onSubmit={submit} noValidate>
+        <Field label={t('account.current')}><input type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></Field>
+        <Field label={t('account.new')} hint={t('account.atLeast', { min: user.role === 'visitor' ? 8 : 10 })}><input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
+        <Field label={t('account.repeat')}><input type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></Field>
+        <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('account.changePassword')}</button>
+        <Msg error={act.error} ok={act.ok} />
+      </form>
     </div>
   )
 }

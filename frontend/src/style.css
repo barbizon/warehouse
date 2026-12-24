@@ -441,3 +441,10 @@ html { scroll-behavior: auto; }
 .me-menu .me-out { margin-top: auto; border-top: 1px solid var(--line); border-radius: 0; padding-top: 16px; color: var(--accent) !important; }
 .me-out .me-ic { background: var(--accent-soft, #fdece3); color: var(--accent); }
 [dir="rtl"] .me-out .me-ic svg { transform: scaleX(-1); }
+/* Account: compact, no frames, fits one screen. */
+.account h1 { margin-bottom: 14px; }
+.account-who { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.account-who .me-avatar { width: 48px; height: 48px; margin: 0; font-size: 1rem; }
+.account h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.account .form { gap: 10px; }
+.account .form .btn { margin-top: 4px; }
