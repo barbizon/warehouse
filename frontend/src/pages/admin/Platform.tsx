@@ -83,7 +83,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
                 title={w.active ? t('platform.deactivate') : t('platform.activate')}>
                 {w.active ? t('platform.active') : t('platform.inactive')}
               </button>
-              <button type="button" className={w.notify_requests ? 'icon-btn is-on' : 'icon-btn'} aria-pressed={w.notify_requests} onClick={() => setNotify(w)} disabled={toggle.busy}
+              <button type="button" className={w.notify_requests ? 'icon-btn is-on is-bell' : 'icon-btn'} aria-pressed={w.notify_requests} onClick={() => setNotify(w)} disabled={toggle.busy}
                 aria-label={`${t('platform.notify')}: ${w.name}`} title={t('platform.notify')}><BellIcon /></button>
               <button type="button" className={w.trusted ? 'icon-btn is-on is-trust' : 'icon-btn'} aria-pressed={w.trusted} onClick={() => setTrusted(w)} disabled={toggle.busy}
                 aria-label={`${t('trust.label')}: ${w.name}`} title={t('trust.label')}><ShieldIcon /></button>

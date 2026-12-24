@@ -1009,3 +1009,4 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .me-close:hover { background: #fdeee6 !important; color: var(--accent) !important; }
 .me-close svg { display: block; }
 .home-label.is-news { background: #e8eefc; color: #2b4ea2; } .home-label.is-news::before { background: #2b4ea2; } .page-head + .home-sec { margin-top: 8px; }
+.icon-btn.is-bell { color: #2f8a57; background: #e8f5ed; border-color: #bfe0cc; }
