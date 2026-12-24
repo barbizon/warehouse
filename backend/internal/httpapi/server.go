@@ -81,6 +81,8 @@ func (s *Server) App() *fiber.App {
 	api.Get("/auth/me", s.requireAny, s.me)
 	api.Put("/auth/password", authLimit, s.requireAny, s.changePassword)
 	api.Delete("/me", authLimit, s.requireAny, s.deleteAccount)
+	api.Post("/me/store-application", s.requireAny, s.applyForStore)
+	api.Get("/me/store-application", s.requireAny, s.myStoreApplication)
 	api.Put("/me/avatar", s.requireAny, s.setAvatar)
 	api.Delete("/me/avatar", s.requireAny, s.removeAvatar)
 
@@ -127,6 +129,9 @@ func (s *Server) App() *fiber.App {
 	platform.Post("/staff", s.createStaff)
 	platform.Put("/staff/:id/password", s.resetStaffPassword)
 	platform.Delete("/staff/:id", s.deleteStaff)
+	platform.Get("/store-applications", s.storeApplications)
+	platform.Post("/store-applications/:id/approve", s.approveStoreApplication)
+	platform.Post("/store-applications/:id/decline", s.declineStoreApplication)
 	return app
 }
 

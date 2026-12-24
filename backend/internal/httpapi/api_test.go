@@ -101,7 +101,7 @@ func (e *env) staffLogin(user, pw string) string {
 
 func (e *env) visitor(email string) string {
 	var a authResp
-	e.do("POST", "/api/v1/auth/register", "", map[string]string{"email": email, "name": "Visitor " + email, "password": "visitor-pass"}, 201, &a)
+	e.do("POST", "/api/v1/auth/register", "", map[string]any{"email": email, "name": "Visitor " + email, "password": "visitor-pass", "accept_terms": true}, 201, &a)
 	return a.Token
 }
 
@@ -125,9 +125,10 @@ func TestVisitorAuth(t *testing.T) {
 	if me.Role != roleVisitor || me.Email != "anna@example.com" {
 		t.Fatalf("me = %+v", me)
 	}
-	e.do("POST", "/api/v1/auth/register", "", map[string]string{"email": "ANNA@example.com", "name": "A", "password": "another-pass"}, 409, nil)
-	e.do("POST", "/api/v1/auth/register", "", map[string]string{"email": "bad", "name": "A", "password": "another-pass"}, 400, nil)
-	e.do("POST", "/api/v1/auth/register", "", map[string]string{"email": "b@example.com", "name": "A", "password": "short"}, 400, nil)
+	e.do("POST", "/api/v1/auth/register", "", map[string]any{"email": "ANNA@example.com", "name": "A", "password": "another-pass", "accept_terms": true}, 409, nil)
+	e.do("POST", "/api/v1/auth/register", "", map[string]any{"email": "bad", "name": "A", "password": "another-pass", "accept_terms": true}, 400, nil)
+	e.do("POST", "/api/v1/auth/register", "", map[string]any{"email": "b@example.com", "name": "A", "password": "short", "accept_terms": true}, 400, nil)
+	e.do("POST", "/api/v1/auth/register", "", map[string]any{"email": "c@example.com", "name": "A", "password": "another-pass"}, 400, nil)
 	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "anna@example.com", "password": "wrong-pass"}, 401, nil)
 	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "Anna@Example.com", "password": "visitor-pass"}, 200, nil)
 	e.do("PUT", "/api/v1/auth/password", tok, map[string]string{"current_password": "visitor-pass", "new_password": "new-visitor-pass"}, 204, nil)
@@ -813,4 +814,43 @@ func TestDeleteOwnAccount(t *testing.T) {
 
 	admin := e.staffLogin("admin", "admin-password-123")
 	e.do("DELETE", "/api/v1/me", admin, map[string]string{"password": "admin-password-123"}, 403, nil)
+}
+
+func TestStoreApplication(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	v := e.visitor("seller@example.com")
+	e.warehouse(admin, "alpha") // takes the web address "alpha"
+
+	var app OwnerApplication
+	e.do("POST", "/api/v1/me/store-application", v, map[string]string{"store_name": "Grandma's Attic", "note": "vintage dishes"}, 201, &app)
+	e.do("POST", "/api/v1/me/store-application", v, map[string]string{"store_name": "Again"}, 409, nil)
+	e.do("POST", "/api/v1/me/store-application", admin, map[string]string{"store_name": "X"}, 403, nil)
+
+	var pending []OwnerApplication
+	e.do("GET", "/api/v1/platform/store-applications", admin, nil, 200, &pending)
+	if len(pending) != 1 || pending[0].VisitorEmail != "seller@example.com" {
+		t.Fatalf("pending: %+v", pending)
+	}
+	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/approve", admin, map[string]string{"name": "Grandma's Attic", "slug": "alpha"}, 409, nil)
+	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/approve", admin, map[string]string{"name": "Grandma's Attic", "slug": "grandmas-attic"}, 201, nil)
+	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/approve", admin, map[string]string{"name": "Again", "slug": "again"}, 404, nil)
+
+	// The old visitor session ends; the same email and password now open the owner account.
+	e.do("GET", "/api/v1/auth/me", v, nil, 401, nil)
+	var login authResp
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "seller@example.com", "password": "visitor-pass"}, 200, &login)
+	if login.User.Role != "owner" || login.User.WarehouseSlug == nil || *login.User.WarehouseSlug != "grandmas-attic" {
+		t.Fatalf("after approval: %+v", login.User)
+	}
+
+	// A declined request.
+	v2 := e.visitor("maybe@example.com")
+	e.do("POST", "/api/v1/me/store-application", v2, map[string]string{"store_name": "Maybe"}, 201, &app)
+	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/decline", admin, nil, 204, nil)
+	var mine OwnerApplication
+	e.do("GET", "/api/v1/me/store-application", v2, nil, 200, &mine)
+	if mine.Status != "declined" {
+		t.Fatalf("declined request: %+v", mine)
+	}
 }

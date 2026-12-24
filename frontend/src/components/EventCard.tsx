@@ -26,16 +26,24 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
 
   const cancelled = ev.status === 'cancelled'
 
-  // Interested: a round calendar-check icon with its word underneath; filled once marked.
-  const star = <span className="int-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /><path className="int-tick" d="m9 15 2 2 4-4" /></svg></span>
-  const label = <span className="int-label">{t('event.imComing')}</span>
+  // Interested: a round calendar icon, "+" before and a tick once marked. Underneath: the word,
+  // or in its place the state of a question asked about the sale.
+  const star = (
+    <span className="int-ic" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" />
+        {interested ? <path d="m9 15 2 2 4-4" /> : <path d="M12 13v5M9.5 15.5h5" />}
+      </svg>
+    </span>
+  )
+  const askedChip = asked && <span className={`asked-chip is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>
+  const label = askedChip || <span className="int-label">{t('event.imComing')}</span>
   const rsvp = !cancelled && user ? (
-    <button type="button" className={interested ? 'int-btn is-on' : 'int-btn'} aria-pressed={interested} disabled={act.busy} onClick={toggle}>{star}{label}</button>
+    <button type="button" className={interested ? 'int-btn is-on' : 'int-btn'} aria-pressed={interested} aria-label={t('event.imComing')} disabled={act.busy} onClick={toggle}>{star}{label}</button>
   ) : !cancelled && !user ? (
     <a className="int-btn" href={loginHref(currentPath())}>{star}{label}</a>
   ) : null
-  const askedChip = asked && <span className={`asked-chip is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>
-  const end = (rsvp || askedChip) && <div className="int-end">{rsvp}{askedChip}</div>
+  const end = (rsvp || askedChip) && <div className="int-end">{rsvp ?? askedChip}</div>
 
   // Home-page row: poster, title and the button on top; date and interest on one line underneath, so the height never changes.
   if (compact) {

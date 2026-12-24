@@ -59,13 +59,15 @@ export function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [agreed, setAgreed] = useState(false)
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return act.fail(t('register.enterName'))
     if (!EMAIL_RE.test(email.trim())) return act.fail(t('login.invalidEmail'))
     if (password.length < 8) return act.fail(t('register.tooShort', { min: 8 }))
-    submit(() => api.post<AuthResult>('/auth/register', { name: name.trim(), email: email.trim(), password }))
+    if (!agreed) return act.fail(t('terms.mustAgree'))
+    submit(() => api.post<AuthResult>('/auth/register', { name: name.trim(), email: email.trim(), password, accept_terms: true }))
   }
 
   return (
@@ -76,8 +78,11 @@ export function Register() {
         <Field label={t('common.name')}><input autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></Field>
         <Field label={t('common.email')}><input type="email" dir="ltr" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
         <Field label={t('common.password')} hint={t('account.atLeast', { min: 8 })}><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+        <label className="check terms-check">
+          <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
+          <span>{rich('terms.agree', [c => <a href="#/terms" target="_blank" rel="noopener">{c}</a>])}</span>
+        </label>
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.creating') : t('register.submit')}</button>
-        <p className="muted small">{rich('terms.agree', [c => <a href="#/terms">{c}</a>])}</p>
         <Msg error={act.error} />
       </form>
       <p>{rich('register.already', [c => <a href={`#/login${nextSuffix(next)}`}>{c}</a>])}</p>

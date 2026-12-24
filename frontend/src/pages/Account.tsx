@@ -8,6 +8,7 @@ import { useI18n } from '../i18n'
 import { useSession } from '../session'
 import { useAction } from '../util'
 import { navigate } from '../router'
+import { StoreApply } from '../components/StoreApply'
 
 export default function Account() {
   const { user, updateUser, signOut } = useSession()
@@ -89,6 +90,8 @@ export default function Account() {
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('account.changePassword')}</button>
         <Msg error={act.error} ok={act.ok} />
       </form>
+
+      {user.role === 'visitor' && <StoreApply />}
 
       {user.role === 'visitor' && (deleting ? (
         <form className="form delete-account" onSubmit={removeAccount} noValidate>

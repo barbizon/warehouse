@@ -798,3 +798,17 @@ span.inv-status { cursor: default; }
 .int-ic svg { fill: none !important; }
 .int-btn.is-on .int-ic svg { animation: fav-pop .3s ease-out; }
 .int-end .asked-chip { max-width: 76px; overflow: hidden; text-overflow: ellipsis; }
+
+/* Open a store (account page) and the admin's store requests. */
+.store-apply { margin-top: 18px; }
+.store-apply-open { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; background: #fff7f2; border: 1px solid #f6dccd; border-radius: 12px; padding: 10px 12px; font: inherit; color: inherit; cursor: pointer; }
+.store-apply-open > span:last-child { display: flex; flex-direction: column; }
+.store-apply-ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; flex: none; }
+.store-apply-state { margin-top: 18px; padding: 10px 12px; border-radius: 12px; background: #fff7f2; color: var(--accent); font-weight: 600; }
+.store-req-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .store-req-fields { grid-template-columns: 1fr; } }
+.seg-count { margin-inline-start: 6px; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: .68rem; font-weight: 700; }
+.terms-check { display: flex; align-items: flex-start; gap: 8px; font-size: .85rem; }
+.terms-check input { margin-top: 3px; flex: none; }
+.int-btn.is-on .int-ic svg { fill: none !important; }
+.int-btn .asked-chip { margin: 0; }

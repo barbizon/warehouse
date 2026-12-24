@@ -126,3 +126,14 @@ export type StaffAccount = {
 }
 
 export type AuthResult = { token: string; user: User }
+
+export type StoreApplication = {
+  id: string
+  store_name: string
+  note: string
+  status: 'pending' | 'approved' | 'declined'
+  created_at: string
+  decided_at: string | null
+  visitor_name: string
+  visitor_email: string
+}

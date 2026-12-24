@@ -4,7 +4,8 @@ import { api } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { BellIcon, HomeIcon, KeyIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
-import type { StaffAccount, Warehouse } from '../../types'
+import type { StaffAccount, StoreApplication, Warehouse } from '../../types'
+import { StoreRequests } from './StoreRequests'
 import { EMAIL_RE, useAction, useAsync } from '../../util'
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -213,23 +214,26 @@ function StaffSection({ warehouses, adding, setAdding }: { warehouses: Warehouse
 
 export default function Platform({ warehouses, onChanged }: { warehouses: Warehouse[]; onChanged: () => void }) {
   const { t } = useI18n()
-  const [view, setView] = useState<'warehouses' | 'staff'>('warehouses')
+  const [view, setView] = useState<'warehouses' | 'staff' | 'requests'>('warehouses')
   const [adding, setAdding] = useState(false)
+  const pending = useAsync(() => api.get<StoreApplication[]>('/platform/store-applications'), [view])
+  const count = pending.data?.length ?? 0
   return (
     <>
       <div className="section-head tab-head tab-head-split">
         <div className="seg" role="group">
-          {(['warehouses', 'staff'] as const).map(v => (
+          {(['warehouses', 'staff', 'requests'] as const).map(v => (
             <button key={v} type="button" className={view === v ? 'is-active' : ''} aria-pressed={view === v} onClick={() => { setView(v); setAdding(false) }}>
-              {t(v === 'warehouses' ? 'platform.warehouses' : 'platform.staff')}
+              {t(v === 'warehouses' ? 'platform.warehouses' : v === 'staff' ? 'platform.staff' : 'storeReq.tab')}
+              {v === 'requests' && count > 0 && <span className="seg-count">{count}</span>}
             </button>
           ))}
         </div>
-        {!adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t(view === 'warehouses' ? 'platform.newWarehouse' : 'platform.newOwner')}</button>}
+ {view !== 'requests' && !adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t(view === 'warehouses' ? 'platform.newWarehouse' : 'platform.newOwner')}</button>}
       </div>
-      {view === 'warehouses'
-        ? <WarehousesSection warehouses={warehouses} onChanged={onChanged} adding={adding} setAdding={setAdding} />
-        : <StaffSection warehouses={warehouses} adding={adding} setAdding={setAdding} />}
+      {view === 'warehouses' && <WarehousesSection warehouses={warehouses} onChanged={onChanged} adding={adding} setAdding={setAdding} />}
+      {view === 'staff' && <StaffSection warehouses={warehouses} adding={adding} setAdding={setAdding} />}
+      {view === 'requests' && <StoreRequests onChanged={() => { onChanged(); pending.reload() }} />}
     </>
   )
 }

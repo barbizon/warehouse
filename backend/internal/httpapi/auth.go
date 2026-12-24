@@ -174,12 +174,16 @@ func hashPassword(pw string) (string, error) {
 
 func (s *Server) register(c *fiber.Ctx) error {
 	var in struct {
-		Email    string `json:"email"`
-		Name     string `json:"name"`
-		Password string `json:"password"`
+		Email       string `json:"email"`
+		Name        string `json:"name"`
+		Password    string `json:"password"`
+		AcceptTerms bool   `json:"accept_terms"`
 	}
 	if err := parseBody(c, &in); err != nil {
 		return err
+	}
+	if !in.AcceptTerms {
+		return badRequest("please accept the terms and privacy policy")
 	}
 	email, err := normalizeEmail(in.Email)
 	if err != nil {
@@ -197,7 +201,7 @@ func (s *Server) register(c *fiber.Ctx) error {
 		return err
 	}
 	var id string
-	err = s.db.QueryRow(c.UserContext(), `INSERT INTO visitors(email, display_name, password_hash) VALUES($1,$2,$3)
+	err = s.db.QueryRow(c.UserContext(), `INSERT INTO visitors(email, display_name, password_hash, terms_accepted_at) VALUES($1,$2,$3,now())
 		ON CONFLICT (email) DO NOTHING RETURNING id::text`, email, name, hash).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fiber.NewError(409, "this email is already registered, please sign in")
@@ -271,7 +275,7 @@ func (s *Server) me(c *fiber.Ctx) error {
 	cl := currentClaims(c)
 	if cl.Role == roleVisitor {
 		u := userJSON{ID: cl.Subject, Role: roleVisitor}
-		err := s.db.QueryRow(c.UserContext(), `SELECT email, display_name, avatar_url FROM visitors WHERE id=$1`, cl.Subject).Scan(&u.Email, &u.Name, &u.AvatarURL)
+		err := s.db.QueryRow(c.UserContext(), `SELECT email, display_name, avatar_url FROM visitors WHERE id=$1 AND staff_id IS NULL`, cl.Subject).Scan(&u.Email, &u.Name, &u.AvatarURL)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fiber.NewError(401, "this account no longer exists")
 		}
