@@ -17,7 +17,9 @@ const MAX_PHOTOS = 3
 export function PostWizard({ onClose }: { onClose: () => void }) {
   const { user } = useSession()
   const { t } = useI18n()
-  const [step, setStep] = useState(1)
+  const [step, setStepRaw] = useState(1)
+  const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
+  const setStep = (n: number) => { setDir(n > step ? 'fwd' : 'back'); setStepRaw(n) }
   const [kind, setKind] = useState<Kind>('item')
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [wid, setWid] = useState(user?.warehouse_id ?? '')
@@ -89,9 +91,12 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
     <div className="wizard-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="wizard" role="dialog" aria-modal="true" aria-labelledby="wz-h">
         <div className="wizard-head">
-          <span className="muted small">{t('post.step', { n: step })}</span>
+          <div className="wizard-progress" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-label={t('post.step', { n: step })}>
+            {[1, 2, 3].map(n => <span key={n} className={n <= step ? 'on' : ''} />)}
+          </div>
           <button type="button" className="wizard-x" aria-label={t('post.close')} onClick={onClose}>×</button>
         </div>
+        <div key={step} className={`wizard-step wz-${dir}`}>
 
         {step === 1 && (
           <>
@@ -104,10 +109,12 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
               </Field>
             )}
             <div className="wizard-choices">
-              <button type="button" className="wizard-choice" onClick={() => choose('item')}>
+              <button type="button" className="wizard-choice wc-item" onClick={() => choose('item')}>
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z" /><circle cx="7.5" cy="8.5" r="1.5" /></svg>
                 <strong>{t('post.item')}</strong><span className="muted small">{t('post.itemHint')}</span>
               </button>
-              <button type="button" className="wizard-choice" onClick={() => choose('sale')}>
+              <button type="button" className="wizard-choice wc-sale" onClick={() => choose('sale')}>
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M3 10 12 4l9 6" /><path d="M5 9v11h14V9" /><path d="M9 20v-5h6v5" /></svg>
                 <strong>{t('post.sale')}</strong><span className="muted small">{t('post.saleHint')}</span>
               </button>
             </div>
@@ -162,12 +169,14 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
             )}
             {photos.length < MAX_PHOTOS && (
               <div className="wizard-choices">
-                <label className="wizard-choice file-btn" aria-disabled={upload.busy}>
+                <label className="wizard-choice wc-sale file-btn" aria-disabled={upload.busy}>
                   <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={add} disabled={upload.busy} />
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></svg>
                   <strong>{t('post.camera')}</strong>
                 </label>
-                <label className="wizard-choice file-btn" aria-disabled={upload.busy}>
+                <label className="wizard-choice wc-item file-btn" aria-disabled={upload.busy}>
                   <input type="file" accept="image/*" multiple className="sr-only" onChange={add} disabled={upload.busy} />
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg>
                   <strong>{t('post.gallery')}</strong>
                 </label>
               </div>
@@ -180,6 +189,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   )
