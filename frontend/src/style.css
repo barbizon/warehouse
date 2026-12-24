@@ -1004,3 +1004,7 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .wh-box-chev svg { display: block; }
 .wh-box.is-open .wh-box-chev { transform: rotate(180deg); background: #fdeee6; color: var(--accent); }
 .wh-box-toggle:hover .wh-box-chev { background: #fdeee6; color: var(--accent); }
+/* Side menu close: same round button as the warehouse box. */
+.me-close { width: 36px !important; height: 36px !important; display: grid !important; place-items: center; background: var(--bg-soft) !important; color: var(--ink) !important; border: 0; cursor: pointer; }
+.me-close:hover { background: #fdeee6 !important; color: var(--accent) !important; }
+.me-close svg { display: block; }

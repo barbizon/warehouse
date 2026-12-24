@@ -131,7 +131,7 @@ function MeMenu({ unseen }: { unseen: number }) {
       {open && <div className="me-backdrop" onClick={() => setOpen(false)} />}
       {open && (
         <div className="me-menu" role="menu">
-          <button type="button" className="me-close" aria-label={t('post.close')} onClick={() => setOpen(false)}>×</button>
+          <button type="button" className="me-close" aria-label={t('post.close')} onClick={() => setOpen(false)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           {user ? (
             <div className="me-head">
               <span className={user.avatar_url ? 'me-avatar has-img' : 'me-avatar'}><Avatar user={user} /></span>
