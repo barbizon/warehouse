@@ -778,3 +778,17 @@ span.inv-status { cursor: default; }
 .avatar-img { aspect-ratio: 1; min-width: 0; min-height: 0; grid-area: 1 / 1; }
 .avatar-pick { overflow: visible !important; }
 .avatar-pick .avatar-img { width: 100%; height: 100%; }
+
+/* Interested: round star icon, its word underneath, the question state under that. */
+.int-end { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.int-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink-soft, #555); cursor: pointer; text-decoration: none; }
+.int-ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: #fff; color: var(--accent); }
+.int-ic svg { fill: none; stroke: currentColor; }
+.int-label { font-size: .68rem; font-weight: 600; white-space: nowrap; }
+.int-btn.is-on .int-ic { background: var(--accent); border-color: var(--accent); color: #fff; }
+.int-btn.is-on .int-ic svg { fill: currentColor; animation: fav-pop .3s ease-out; }
+.int-btn.is-on .int-label { color: var(--accent); }
+.int-btn:disabled { opacity: .6; }
+.int-end .asked-chip { margin: 0; font-size: .64rem; padding: 1px 7px; white-space: nowrap; }
+.rsvp .int-end { align-items: flex-start; }
+@media (prefers-reduced-motion: reduce) { .int-btn.is-on .int-ic svg { animation: none; } }

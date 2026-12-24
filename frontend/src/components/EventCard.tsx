@@ -26,13 +26,16 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
 
   const cancelled = ev.status === 'cancelled'
 
+  // Interested: a round star icon with its word underneath; filled once marked.
+  const star = <span className="int-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" strokeLinejoin="round"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg></span>
+  const label = <span className="int-label">{t('event.imComing')}</span>
   const rsvp = !cancelled && user ? (
-    <button type="button" className={interested ? 'btn btn-sm is-selected' : 'btn btn-sm btn-ghost'} aria-pressed={interested} disabled={act.busy} onClick={toggle}>
-      {interested && <span aria-hidden="true">✓ </span>}{t('event.imComing')}
-    </button>
+    <button type="button" className={interested ? 'int-btn is-on' : 'int-btn'} aria-pressed={interested} disabled={act.busy} onClick={toggle}>{star}{label}</button>
   ) : !cancelled && !user ? (
-    <a className="btn btn-sm btn-ghost" href={loginHref(currentPath())}>{t('event.imComing')}</a>
+    <a className="int-btn" href={loginHref(currentPath())}>{star}{label}</a>
   ) : null
+  const askedChip = asked && <span className={`asked-chip is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>
+  const end = (rsvp || askedChip) && <div className="int-end">{rsvp}{askedChip}</div>
 
   // Home-page row: poster, title and the button on top; date and interest on one line underneath, so the height never changes.
   if (compact) {
@@ -41,10 +44,10 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
         <div className="sale-row-top">
           {ev.image_url && <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true"><img className="sale-row-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" /></a>}
           <div className="sale-row-text">
-            <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a>{asked && <span className={`asked-chip is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>}</h3>
+            <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
             {showWarehouse && <p className="muted small">{ev.warehouse_name}</p>}
           </div>
-          {rsvp}
+          {end}
         </div>
         <p className="sale-row-when">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
@@ -64,7 +67,7 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
           {fmtRange(ev.starts_at, ev.ends_at)}
           {cancelled && <> · <Badge tone="warn">{t('event.cancelled')}</Badge></>}
         </p>
-        <h3>{ev.title}{asked && <span className={`asked-chip is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>}</h3>
+        <h3>{ev.title}</h3>
         {showWarehouse && (
           <p className="muted">
             {rich('event.at', [c => <a href={`#/w/${ev.warehouse_slug}`}><bdi>{c}</bdi></a>], { warehouse: ev.warehouse_name })}
@@ -73,7 +76,7 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
         {ev.description && <p className="prewrap" dir="auto">{ev.description}</p>}
         {ev.coming_count > 0 && <p className="muted small">{t('event.coming', { count: ev.coming_count })}</p>}
 
-        {rsvp && <div className="rsvp" role="group" aria-label={t('event.rsvpAria', { title: ev.title })}>{rsvp}</div>}
+        {end && <div className="rsvp" role="group" aria-label={t('event.rsvpAria', { title: ev.title })}>{end}</div>}
         <Msg error={act.error} />
       </div>
     </article>
