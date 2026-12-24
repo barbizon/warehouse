@@ -33,7 +33,6 @@ export const he: Dict = {
   'common.address': 'כתובת',
   'common.email': 'אימייל',
   'common.password': 'סיסמה',
-  'common.username': 'שם משתמש',
   'common.status': 'סטטוס',
   'common.price': 'מחיר',
   'common.currency': 'מטבע',
@@ -68,7 +67,6 @@ export const he: Dict = {
   'nav.main': 'ראשי',
   'nav.skip': 'דלגו לתוכן',
   'footer.tagline': 'המחסן — חפצים עם עבר.',
-  'footer.staff': 'כניסת צוות המחסן',
   'notFound.title': 'הדף לא נמצא',
   'notFound.back': 'חזרה למחסנים',
 
@@ -230,9 +228,6 @@ export const he: Dict = {
   'register.tooShort': 'הסיסמה חייבת להכיל לפחות {min} תווים.',
   'register.submit': 'יצירת חשבון',
   'register.already': 'כבר רשומים? <0>היכנסו</0>',
-  'staff.title': 'צוות המחסן',
-  'staff.enterUsername': 'הזינו שם משתמש.',
-  'staff.visitor': 'מבקרים? <0>היכנסו כאן</0>.',
 
   // Admin shell
   'admin.staffRequired': 'נדרשת <0>כניסת צוות</0>.',
@@ -365,7 +360,6 @@ export const he: Dict = {
   'platform.confirmDelete': 'למחוק את <0>{username}</0>?',
   'platform.newOwner': 'חשבון בעלים חדש',
   'platform.createOwner': 'יצירת בעלים',
-  'platform.usernameRequired': 'יש להזין שם משתמש.',
   'platform.createWarehouseFirst': 'יש ליצור מחסן קודם.',
   'platform.ownerCreated': 'חשבון הבעלים נוצר.',
 

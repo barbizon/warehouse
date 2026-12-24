@@ -65,8 +65,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | Method | Path | Body | Result |
 |---|---|---|---|
 | POST | `/auth/register` | `{email, name, password}` (password ≥ 8) | 201 `{token, user}` |
-| POST | `/auth/login` | `{email, password}` | `{token, user}` (visitors) |
-| POST | `/auth/staff-login` | `{username, password}` | `{token, user}` (owner / superadmin) |
+| POST | `/auth/login` | `{email, password}` (visitors, owners and the main admin alike) | `{token, user}` (visitors) |
 | GET | `/auth/me` | — | `User` |
 | PUT | `/auth/password` | `{current_password, new_password}` | 204 (any role) |
 
@@ -117,7 +116,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | POST | `/platform/warehouses` | `{slug, name, tagline, description, address}` | 201 `Warehouse` |
 | PATCH | `/platform/warehouses/:id/active` | `{active: boolean}` | `Warehouse` |
 | GET | `/platform/staff` | — | `StaffAccount[]` |
-| POST | `/platform/staff` | `{username, name, password, warehouse_id}` (creates an owner) | 201 `StaffAccount` |
+| POST | `/platform/staff` | `{email, name, password, warehouse_id}` (creates an owner) | 201 `StaffAccount` |
 | PUT | `/platform/staff/:id/password` | `{password}` | 204 |
 | DELETE | `/platform/staff/:id` | — | 204 (owners only) |
 

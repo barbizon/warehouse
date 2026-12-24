@@ -5,7 +5,6 @@ export type User = {
   name: string
   role: Role
   email?: string
-  username?: string
   warehouse_id?: string | null
   warehouse_slug?: string | null
 }
@@ -106,7 +105,7 @@ export type Attendee = {
 
 export type StaffAccount = {
   id: string
-  username: string
+  email: string
   name: string
   role: 'owner' | 'superadmin'
   warehouse_id: string | null

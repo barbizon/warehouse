@@ -28,8 +28,8 @@ export function safeNext(next: string | null, fallback = '/') {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : fallback
 }
 
-export function loginHref(next: string, staff = false) {
-  return `#/${staff ? 'staff' : 'login'}?next=${encodeURIComponent(next)}`
+export function loginHref(next: string) {
+  return `#/login?next=${encodeURIComponent(next)}`
 }
 
 export function useScrollTop(key: string) {

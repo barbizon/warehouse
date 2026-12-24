@@ -192,6 +192,7 @@ func (s *Server) register(c *fiber.Ctx) error {
 	return c.Status(201).JSON(fiber.Map{"token": tok, "user": userJSON{ID: id, Name: name, Role: roleVisitor, Email: email}})
 }
 
+// login is the one sign-in for everybody: the email decides whether a visitor or a staff account opens.
 func (s *Server) login(c *fiber.Ctx) error {
 	var in struct {
 		Email    string `json:"email"`
@@ -200,36 +201,25 @@ func (s *Server) login(c *fiber.Ctx) error {
 	if err := parseBody(c, &in); err != nil {
 		return err
 	}
-	var id, name, hash string
 	email := strings.ToLower(strings.TrimSpace(in.Email))
+	var id, name, hash string
 	err := s.db.QueryRow(c.UserContext(), `SELECT id::text, display_name, password_hash FROM visitors WHERE email=$1`, email).Scan(&id, &name, &hash)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	if err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil {
-		return fiber.NewError(401, "wrong email or password")
+	if err == nil && bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) == nil {
+		tok, err := s.issueToken(roleVisitor, id)
+		if err != nil {
+			return err
+		}
+		return c.JSON(fiber.Map{"token": tok, "user": userJSON{ID: id, Name: name, Role: roleVisitor, Email: email}})
 	}
-	tok, err := s.issueToken(roleVisitor, id)
-	if err != nil {
-		return err
-	}
-	return c.JSON(fiber.Map{"token": tok, "user": userJSON{ID: id, Name: name, Role: roleVisitor, Email: email}})
-}
-
-func (s *Server) staffLogin(c *fiber.Ctx) error {
-	var in struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-	}
-	if err := parseBody(c, &in); err != nil {
-		return err
-	}
-	u, hash, err := s.staffUser(c.UserContext(), `lower(s.username)=lower($1)`, strings.TrimSpace(in.Username))
+	u, staffHash, err := s.staffUser(c.UserContext(), `lower(s.username)=$1`, email)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	if err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil {
-		return fiber.NewError(401, "wrong username or password")
+	if err != nil || bcrypt.CompareHashAndPassword([]byte(staffHash), []byte(in.Password)) != nil {
+		return fiber.NewError(401, "wrong email or password")
 	}
 	tok, err := s.issueToken(u.Role, u.ID)
 	if err != nil {
@@ -243,7 +233,6 @@ type userJSON struct {
 	Name          string  `json:"name"`
 	Role          string  `json:"role"`
 	Email         string  `json:"email,omitempty"`
-	Username      string  `json:"username,omitempty"`
 	WarehouseID   *string `json:"warehouse_id"`
 	WarehouseSlug *string `json:"warehouse_slug"`
 }
@@ -253,7 +242,7 @@ func (s *Server) staffUser(ctx context.Context, where string, arg any) (userJSON
 	var hash string
 	err := s.db.QueryRow(ctx, `SELECT s.id::text, s.display_name, s.role, s.username, s.warehouse_id::text, w.slug, s.password_hash
 		FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id WHERE `+where, arg).
-		Scan(&u.ID, &u.Name, &u.Role, &u.Username, &u.WarehouseID, &u.WarehouseSlug, &hash)
+		Scan(&u.ID, &u.Name, &u.Role, &u.Email, &u.WarehouseID, &u.WarehouseSlug, &hash)
 	return u, hash, err
 }
 

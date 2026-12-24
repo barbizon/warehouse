@@ -75,7 +75,6 @@ func (s *Server) App() *fiber.App {
 
 	api.Post("/auth/register", authLimit, s.register)
 	api.Post("/auth/login", authLimit, s.login)
-	api.Post("/auth/staff-login", authLimit, s.staffLogin)
 	api.Get("/auth/me", s.requireAny, s.me)
 	api.Put("/auth/password", authLimit, s.requireAny, s.changePassword)
 

@@ -71,7 +71,7 @@ func (s *Server) setWarehouseActive(c *fiber.Ctx) error {
 
 type staffAccount struct {
 	ID            string    `json:"id"`
-	Username      string    `json:"username"`
+	Email         string    `json:"email"`
 	Name          string    `json:"name"`
 	Role          string    `json:"role"`
 	WarehouseID   *string   `json:"warehouse_id"`
@@ -92,7 +92,7 @@ func (s *Server) listStaff(c *fiber.Ctx) error {
 
 func (s *Server) createStaff(c *fiber.Ctx) error {
 	var in struct {
-		Username    string `json:"username"`
+		Email       string `json:"email"`
 		Name        string `json:"name"`
 		Password    string `json:"password"`
 		WarehouseID string `json:"warehouse_id"`
@@ -100,9 +100,9 @@ func (s *Server) createStaff(c *fiber.Ctx) error {
 	if err := parseBody(c, &in); err != nil {
 		return err
 	}
-	in.Username = strings.TrimSpace(in.Username)
-	if !usernamePattern.MatchString(in.Username) {
-		return badRequest("username must be 3-40 letters, digits, dots, dashes or underscores")
+	email, err := normalizeEmail(in.Email)
+	if err != nil {
+		return err
 	}
 	name, err := requiredText("name", in.Name, 80)
 	if err != nil {
@@ -128,9 +128,9 @@ func (s *Server) createStaff(c *fiber.Ctx) error {
 	var id string
 	err = s.db.QueryRow(c.UserContext(), `INSERT INTO staff_accounts(username, display_name, password_hash, role, warehouse_id)
 		SELECT $1,$2,$3,'owner',$4 WHERE NOT EXISTS (SELECT 1 FROM staff_accounts WHERE lower(username)=lower($1)) RETURNING id::text`,
-		in.Username, name, hash, in.WarehouseID).Scan(&id)
+		email, name, hash, in.WarehouseID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) || isUniqueViolation(err) {
-		return fiber.NewError(409, "this username is already taken")
+		return fiber.NewError(409, "this email is already used by a staff account")
 	}
 	if err != nil {
 		return err

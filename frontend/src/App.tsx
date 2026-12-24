@@ -3,7 +3,7 @@ import { Layout } from './components/Layout'
 import { Loading } from './components/Feedback'
 import Account from './pages/Account'
 import Admin from './pages/Admin'
-import { Login, Register, StaffLogin } from './pages/Auth'
+import { Login, Register } from './pages/Auth'
 import Collection from './pages/Collection'
 import Home from './pages/Home'
 import ItemPage from './pages/ItemPage'
@@ -36,7 +36,7 @@ function Routes() {
   if (a === 'requests' && p.length === 1) return <Requests />
   if (a === 'login' && p.length === 1) return <Login />
   if (a === 'register' && p.length === 1) return <Register />
-  if (a === 'staff' && p.length === 1) return <StaffLogin />
+  if (a === 'staff' && p.length === 1) return <Login />
   if (a === 'account' && p.length === 1) return <Account />
   if (a === 'admin' && p.length === 1) return <Admin />
 

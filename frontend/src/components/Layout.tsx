@@ -1,6 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
-import { useRoute } from '../router'
+import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
 import { HomeIcon, InboxIcon, UserIcon } from './Icons'
 
@@ -17,10 +18,6 @@ export function Layout({ children }: { children: ReactNode }) {
   if (!isStaff(user)) {
     tabs.push({ href: '#/requests', label: t('nav.requests'), icon: <InboxIcon />, active: path === '/requests' })
   }
-  // The round account button: sign in, the visitor's account, or the staff admin pages.
-  const me = !user
-    ? { href: '#/login', label: t('nav.signIn') }
-    : { href: isStaff(user) ? '#/admin' : '#/account', label: isStaff(user) ? t('nav.admin') : t('nav.account') }
   const initials = user ? user.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() : ''
 
   const skip = () => document.getElementById('main')?.focus()
@@ -30,9 +27,9 @@ export function Layout({ children }: { children: ReactNode }) {
       <button type="button" className="skip" onClick={skip}>{t('nav.skip')}</button>
       <header className="wrap top">
         <a className="brand" href="#/">{t('brand.name')}</a>
-        <a className={user ? 'me is-in' : 'me'} href={me.href} aria-label={me.label} title={me.label}>
-          {user ? <span aria-hidden="true">{initials}</span> : <UserIcon />}
-        </a>
+        {user ? <MeMenu initials={initials} /> : (
+          <a className="me" href="#/login" aria-label={t('nav.signIn')} title={t('nav.signIn')}><UserIcon /></a>
+        )}
       </header>
       <nav className="nav" aria-label={t('nav.main')}>
         <div className="nav-in">
@@ -51,6 +48,42 @@ export function Layout({ children }: { children: ReactNode }) {
       <main id="main" tabIndex={-1} className="wrap main">
         {children}
       </main>
+    </div>
+  )
+}
+
+// The round account button of a signed-in user: name, account, admin pages for staff, sign out.
+function MeMenu({ initials }: { initials: string }) {
+  const { user, signOut } = useSession()
+  const { t } = useI18n()
+  const { path } = useRoute()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => setOpen(false), [path])
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
+  }, [open])
+  if (!user) return null
+
+  return (
+    <div className="me-box" ref={box}>
+      <button type="button" className="me is-in" aria-haspopup="menu" aria-expanded={open} aria-label={user.name} onClick={() => setOpen(!open)}>
+        <span aria-hidden="true">{initials}</span>
+      </button>
+      {open && (
+        <div className="me-menu" role="menu">
+          <p className="me-name">{user.name}<br /><bdi dir="ltr" className="muted small">{user.email}</bdi></p>
+          {isStaff(user) && <a role="menuitem" href="#/admin">{t('nav.admin')}</a>}
+          <a role="menuitem" href="#/account">{t('nav.account')}</a>
+          <button type="button" role="menuitem" onClick={() => { signOut(); navigate('/') }}>{t('account.signOut')}</button>
+        </div>
+      )}
     </div>
   )
 }

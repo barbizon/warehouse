@@ -94,7 +94,7 @@ type authResp struct {
 
 func (e *env) staffLogin(user, pw string) string {
 	var a authResp
-	e.do("POST", "/api/v1/auth/staff-login", "", map[string]string{"username": user, "password": pw}, 200, &a)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": user, "password": pw}, 200, &a)
 	return a.Token
 }
 
@@ -108,8 +108,8 @@ func (e *env) visitor(email string) string {
 func (e *env) warehouse(admin, slug string) (Warehouse, string) {
 	var w Warehouse
 	e.do("POST", "/api/v1/platform/warehouses", admin, map[string]string{"slug": slug, "name": "WH " + slug}, 201, &w)
-	e.do("POST", "/api/v1/platform/staff", admin, map[string]string{"username": slug + "-owner", "name": "Owner", "password": "owner-password", "warehouse_id": w.ID}, 201, nil)
-	return w, e.staffLogin(slug+"-owner", "owner-password")
+	e.do("POST", "/api/v1/platform/staff", admin, map[string]string{"email": slug + "-owner@example.com", "name": "Owner", "password": "owner-password", "warehouse_id": w.ID}, 201, nil)
+	return w, e.staffLogin(slug+"-owner@example.com", "owner-password")
 }
 
 func future(h int) string {
@@ -176,7 +176,7 @@ func TestAccessControl(t *testing.T) {
 	var staff []staffAccount
 	e.do("GET", "/api/v1/platform/staff", admin, nil, 200, &staff)
 	for i := range staff {
-		if staff[i].Username == "alpha-owner" {
+		if staff[i].Email == "alpha-owner@example.com" {
 			e.do("DELETE", "/api/v1/platform/staff/"+staff[i].ID, admin, nil, 204, nil)
 		}
 		if staff[i].Role == roleSuperadmin {
@@ -494,4 +494,22 @@ func TestCORS(t *testing.T) {
 		t.Fatalf("health: %v", health)
 	}
 	e.do("GET", "/api/v1/nope", "", nil, 404, nil)
+}
+
+func TestOneLoginForEveryone(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	var w Warehouse
+	e.do("POST", "/api/v1/platform/warehouses", admin, map[string]string{"slug": "beta", "name": "WH beta"}, 201, &w)
+	e.do("POST", "/api/v1/platform/staff", admin, map[string]string{"email": "not-an-email", "name": "Owner", "password": "owner-password", "warehouse_id": w.ID}, 400, nil)
+	e.do("POST", "/api/v1/platform/staff", admin, map[string]string{"email": "Owner@Example.com", "name": "Owner", "password": "owner-password", "warehouse_id": w.ID}, 201, nil)
+	e.visitor("guest@example.com")
+
+	var owner, guest authResp
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": " owner@example.com ", "password": "owner-password"}, 200, &owner)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "guest@example.com", "password": "visitor-pass"}, 200, &guest)
+	if owner.User.Role != "owner" || owner.User.Email != "owner@example.com" || guest.User.Role != "visitor" {
+		t.Fatalf("roles: owner=%+v guest=%+v", owner.User, guest.User)
+	}
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "owner@example.com", "password": "wrong-password"}, 401, nil)
 }

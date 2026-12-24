@@ -45,7 +45,7 @@ export default function Account() {
       <p>
         <strong>{user.name}</strong>
         <br />
-        <span className="muted"><bdi dir="ltr">{user.email ?? user.username}</bdi> · {t(`role.${user.role}`)}</span>
+        <span className="muted"><bdi dir="ltr">{user.email}</bdi> · {t(`role.${user.role}`)}</span>
       </p>
 
       <section className="panel">

@@ -4,7 +4,7 @@ import { api } from '../../api'
 import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
 import type { StaffAccount, Warehouse } from '../../types'
-import { fmtDate, useAction, useAsync } from '../../util'
+import { EMAIL_RE, fmtDate, useAction, useAsync } from '../../util'
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
@@ -100,7 +100,7 @@ function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) 
     <article className="card row-card">
       <div className="grow">
         <h3>{s.name} <Badge tone={owner ? 'info' : 'muted'}>{t(`role.${s.role}`)}</Badge></h3>
-        <p className="muted small"><bdi dir="ltr">{s.username}</bdi>{s.warehouse_name ? ` · ${s.warehouse_name}` : ''} · {t('platform.since', { date: fmtDate(s.created_at) })}</p>
+        <p className="muted small"><bdi dir="ltr">{s.email}</bdi>{s.warehouse_name ? ` · ${s.warehouse_name}` : ''} · {t('platform.since', { date: fmtDate(s.created_at) })}</p>
         {owner && mode === '' && (
           <div className="row">
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => { act.reset(); setMode('password') }}>{t('platform.resetPassword')}</button>
@@ -118,7 +118,7 @@ function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) 
         )}
         {mode === 'delete' && (
           <div className="row">
-            <span className="small">{rich('platform.confirmDelete', [c => <bdi dir="ltr">{c}</bdi>], { username: s.username })}</span>
+            <span className="small">{rich('platform.confirmDelete', [c => <bdi dir="ltr">{c}</bdi>], { username: s.email })}</span>
             <button type="button" className="btn btn-sm btn-danger" onClick={remove} disabled={act.busy}>{act.busy ? t('common.deleting') : t('common.yesDelete')}</button>
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMode('')} disabled={act.busy}>{t('common.keep')}</button>
           </div>
@@ -132,7 +132,7 @@ function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) 
 function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
   const { t } = useI18n()
   const { data, error, loading, reload } = useAsync(() => api.get<StaffAccount[]>('/platform/staff'), [])
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [wid, setWid] = useState('')
@@ -141,13 +141,13 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const wh = wid || warehouses[0]?.id
-    if (!username.trim()) return create.fail(t('platform.usernameRequired'))
+    if (!EMAIL_RE.test(email.trim())) return create.fail(t('login.invalidEmail'))
     if (!name.trim()) return create.fail(t('platform.nameRequired'))
     if (password.length < 10) return create.fail(t('platform.passwordShort', { min: 10 }))
     if (!wh) return create.fail(t('platform.createWarehouseFirst'))
     return create.run(async () => {
-      await api.post<StaffAccount>('/platform/staff', { username: username.trim(), name: name.trim(), password, warehouse_id: wh })
-      setUsername('')
+      await api.post<StaffAccount>('/platform/staff', { email: email.trim(), name: name.trim(), password, warehouse_id: wh })
+      setEmail('')
       setName('')
       setPassword('')
       reload()
@@ -166,7 +166,7 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
       </div>
       <form className="form panel" onSubmit={submit} noValidate>
         <h3>{t('platform.newOwner')}</h3>
-        <Field label={t('common.username')}><input dir="ltr" autoCapitalize="none" autoComplete="off" value={username} onChange={e => setUsername(e.target.value)} /></Field>
+        <Field label={t('common.email')}><input type="email" dir="ltr" autoCapitalize="none" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></Field>
         <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
         <Field label={t('common.password')} hint={t('account.atLeast', { min: 10 })}><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
         <Field label={t('common.warehouse')}>

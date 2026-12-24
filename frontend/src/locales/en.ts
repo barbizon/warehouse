@@ -36,7 +36,6 @@ export const en = {
   'common.address': 'Address',
   'common.email': 'Email',
   'common.password': 'Password',
-  'common.username': 'Username',
   'common.status': 'Status',
   'common.price': 'Price',
   'common.currency': 'Currency',
@@ -71,7 +70,6 @@ export const en = {
   'nav.main': 'Main',
   'nav.skip': 'Skip to content',
   'footer.tagline': 'The Warehouse — objects with a past.',
-  'footer.staff': 'Warehouse staff sign in',
   'notFound.title': 'Page not found',
   'notFound.back': 'Back to the warehouses',
 
@@ -233,9 +231,6 @@ export const en = {
   'register.tooShort': 'Password must be at least {min} characters.',
   'register.submit': 'Create account',
   'register.already': 'Already registered? <0>Sign in</0>',
-  'staff.title': 'Warehouse staff',
-  'staff.enterUsername': 'Enter your username.',
-  'staff.visitor': 'Visitor? <0>Sign in here</0>.',
 
   // Admin shell
   'admin.staffRequired': '<0>Staff sign in</0> required.',
@@ -368,7 +363,6 @@ export const en = {
   'platform.confirmDelete': 'Delete <0>{username}</0>?',
   'platform.newOwner': 'New owner account',
   'platform.createOwner': 'Create owner',
-  'platform.usernameRequired': 'Username is required.',
   'platform.createWarehouseFirst': 'Create a warehouse first.',
   'platform.ownerCreated': 'Owner account created.',
 

@@ -16,7 +16,6 @@ import (
 
 var (
 	slugPattern     = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
-	usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9._-]{3,40}$`)
 	currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 )
 

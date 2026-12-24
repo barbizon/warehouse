@@ -33,7 +33,7 @@ export default function Admin() {
     return (
       <>
         <h1>{t('nav.admin')}</h1>
-        <p>{rich('admin.staffRequired', [c => <a href={loginHref('/admin', true)}>{c}</a>])}</p>
+        <p>{rich('admin.staffRequired', [c => <a href={loginHref('/admin')}>{c}</a>])}</p>
       </>
     )
   }
@@ -66,7 +66,7 @@ function Shell({ user }: { user: User }) {
   return (
     <>
       <header className="page-head">
-        <p className="eyebrow">{t(superadmin ? 'role.superadmin' : 'role.owner')} · {user.name} · <a href="#/account">{t('nav.account')}</a></p>
+        <p className="eyebrow">{t(superadmin ? 'role.superadmin' : 'role.owner')} · {user.name}</p>
         <h1>{t('nav.admin')}</h1>
         {superadmin && warehouses.length > 0 && (
           <label className="field wh-select">
