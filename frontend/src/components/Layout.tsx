@@ -4,6 +4,7 @@ import { useI18n } from '../i18n'
 import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
 import { HomeIcon, InboxIcon, UserIcon } from './Icons'
+import { PostWizard } from './PostWizard'
 
 type Tab = { href: string; label: string; icon: ReactNode; active: boolean }
 
@@ -11,6 +12,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { user } = useSession()
   const { t, lang, setLang } = useI18n()
   const { path } = useRoute()
+  const [posting, setPosting] = useState(false)
 
   const tabs: Tab[] = [
     { href: '#/', label: t('nav.warehouses'), icon: <HomeIcon />, active: path === '/' || path.startsWith('/w/') || path.startsWith('/item/') },
@@ -27,9 +29,17 @@ export function Layout({ children }: { children: ReactNode }) {
       <button type="button" className="skip" onClick={skip}>{t('nav.skip')}</button>
       <header className="wrap top">
         <a className="brand" href="#/">{t('brand.name')}</a>
-        {user ? <MeMenu initials={initials} /> : (
-          <a className="me" href="#/login" aria-label={t('nav.signIn')} title={t('nav.signIn')}><UserIcon /></a>
-        )}
+        <div className="top-actions">
+          {isStaff(user) && (
+            <button type="button" className="me add" aria-label={t('post.add')} title={t('post.add')} onClick={() => setPosting(true)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+          )}
+          {user ? <MeMenu initials={initials} /> : (
+            <a className="me" href="#/login" aria-label={t('nav.signIn')} title={t('nav.signIn')}><UserIcon /></a>
+          )}
+        </div>
+        {posting && <PostWizard onClose={() => setPosting(false)} />}
       </header>
       <nav className="nav" aria-label={t('nav.main')}>
         <div className="nav-in">
@@ -76,8 +86,10 @@ function MeMenu({ initials }: { initials: string }) {
       <button type="button" className="me is-in" aria-haspopup="menu" aria-expanded={open} aria-label={user.name} onClick={() => setOpen(!open)}>
         <span aria-hidden="true">{initials}</span>
       </button>
+      {open && <div className="me-backdrop" onClick={() => setOpen(false)} />}
       {open && (
         <div className="me-menu" role="menu">
+          <button type="button" className="me-close" aria-label={t('post.close')} onClick={() => setOpen(false)}>×</button>
           <p className="me-name">{user.name}<br /><bdi dir="ltr" className="muted small">{user.email}</bdi></p>
           {isStaff(user) && <a role="menuitem" href="#/admin">{t('nav.admin')}</a>}
           <a role="menuitem" href="#/account">{t('nav.account')}</a>

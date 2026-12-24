@@ -328,7 +328,28 @@ html { scroll-behavior: auto; }
 .sale-note { font-weight: 600; color: var(--accent); margin: 12px 0; }
 
 .me-box { position: relative; }
-.me-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 60; min-width: 200px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08); padding: 6px; display: grid; }
+.me-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(20,20,20,.25); }
+.me-menu { position: fixed; top: calc(12px + env(safe-area-inset-top)); bottom: 12px; inset-inline-end: 12px; z-index: 81; width: min(300px, calc(100vw - 48px)); background: #fff; border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.18); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+.me-close { align-self: flex-end; width: 36px; height: 36px; font-size: 1.5rem; line-height: 1; color: var(--ink-soft) !important; padding: 0 !important; text-align: center !important; }
+.me-menu > button:last-child { margin-top: auto; color: var(--accent); }
 .me-menu a, .me-menu button { display: block; text-align: start; padding: 10px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
 .me-menu a:hover, .me-menu button:hover { background: var(--bg-soft); color: var(--ink); }
-.me-name { margin: 0 0 4px; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.me-name { margin: 0 0 8px; padding: 4px 12px 14px; font-size: 1.05rem; border-bottom: 1px solid var(--line); font-weight: 600; }
+
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.me.add { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
+.me.add:hover { color: #fff; filter: brightness(.95); }
+.wizard-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(20,20,20,.35); display: grid; place-items: end center; }
+.wizard { background: #fff; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); }
+@media (min-width: 640px) { .wizard-backdrop { place-items: center; } .wizard { border-radius: 18px; } }
+.wizard h2 { margin: 4px 0 16px; }
+.wizard-head { display: flex; align-items: center; justify-content: space-between; }
+.wizard-x { background: none; border: 0; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--ink-soft); padding: 4px 8px; }
+.wizard-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wizard-choice { display: grid; gap: 4px; place-content: center; text-align: center; min-height: 110px; padding: 16px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer; font: inherit; color: var(--ink); }
+.wizard-choice:hover { border-color: var(--accent); }
+.wizard-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.wizard-photos { list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.wizard-photos li { position: relative; }
+.wizard-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+.wizard-photos button { position: absolute; top: 4px; inset-inline-end: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }

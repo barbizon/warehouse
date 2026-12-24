@@ -95,6 +95,7 @@ func (s *Server) createStaff(c *fiber.Ctx) error {
 		Email       string `json:"email"`
 		Name        string `json:"name"`
 		Password    string `json:"password"`
+		Role        string `json:"role"`
 		WarehouseID string `json:"warehouse_id"`
 	}
 	if err := parseBody(c, &in); err != nil {
@@ -111,15 +112,26 @@ func (s *Server) createStaff(c *fiber.Ctx) error {
 	if err = checkPassword(in.Password, 10); err != nil {
 		return err
 	}
-	if !isUUID(in.WarehouseID) {
-		return badRequest("choose the warehouse this owner manages")
+	if in.Role == "" {
+		in.Role = "owner"
 	}
-	var exists bool
-	if err = s.db.QueryRow(c.UserContext(), `SELECT EXISTS(SELECT 1 FROM warehouses WHERE id=$1)`, in.WarehouseID).Scan(&exists); err != nil {
+	if err = oneOf("role", in.Role, "owner", "superadmin"); err != nil {
 		return err
 	}
-	if !exists {
-		return badRequest("choose the warehouse this owner manages")
+	// A main admin manages every warehouse; an owner manages exactly one.
+	var warehouse *string
+	if in.Role == "owner" {
+		if !isUUID(in.WarehouseID) {
+			return badRequest("choose the warehouse this owner manages")
+		}
+		var exists bool
+		if err = s.db.QueryRow(c.UserContext(), `SELECT EXISTS(SELECT 1 FROM warehouses WHERE id=$1)`, in.WarehouseID).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			return badRequest("choose the warehouse this owner manages")
+		}
+		warehouse = &in.WarehouseID
 	}
 	hash, err := hashPassword(in.Password)
 	if err != nil {
@@ -127,8 +139,8 @@ func (s *Server) createStaff(c *fiber.Ctx) error {
 	}
 	var id string
 	err = s.db.QueryRow(c.UserContext(), `INSERT INTO staff_accounts(username, display_name, password_hash, role, warehouse_id)
-		SELECT $1,$2,$3,'owner',$4 WHERE NOT EXISTS (SELECT 1 FROM staff_accounts WHERE lower(username)=lower($1)) RETURNING id::text`,
-		email, name, hash, in.WarehouseID).Scan(&id)
+		SELECT $1,$2,$3,$5,$4 WHERE NOT EXISTS (SELECT 1 FROM staff_accounts WHERE lower(username)=lower($1)) RETURNING id::text`,
+		email, name, hash, warehouse, in.Role).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) || isUniqueViolation(err) {
 		return fiber.NewError(409, "this email is already used by a staff account")
 	}

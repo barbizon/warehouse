@@ -136,6 +136,7 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [wid, setWid] = useState('')
+  const [role, setRole] = useState<'owner' | 'superadmin'>('owner')
   const create = useAction()
 
   const submit = (e: FormEvent) => {
@@ -144,9 +145,9 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
     if (!EMAIL_RE.test(email.trim())) return create.fail(t('login.invalidEmail'))
     if (!name.trim()) return create.fail(t('platform.nameRequired'))
     if (password.length < 10) return create.fail(t('platform.passwordShort', { min: 10 }))
-    if (!wh) return create.fail(t('platform.createWarehouseFirst'))
+    if (role === 'owner' && !wh) return create.fail(t('platform.createWarehouseFirst'))
     return create.run(async () => {
-      await api.post<StaffAccount>('/platform/staff', { email: email.trim(), name: name.trim(), password, warehouse_id: wh })
+      await api.post<StaffAccount>('/platform/staff', { email: email.trim(), name: name.trim(), password, role, warehouse_id: role === 'owner' ? wh : undefined })
       setEmail('')
       setName('')
       setPassword('')
@@ -169,11 +170,19 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
         <Field label={t('common.email')}><input type="email" dir="ltr" autoCapitalize="none" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></Field>
         <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
         <Field label={t('common.password')} hint={t('account.atLeast', { min: 10 })}><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
-        <Field label={t('common.warehouse')}>
-          <select value={wid || warehouses[0]?.id || ''} onChange={e => setWid(e.target.value)}>
-            {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+        <Field label={t('common.role')}>
+          <select value={role} onChange={e => setRole(e.target.value as 'owner' | 'superadmin')}>
+            <option value="owner">{t('role.owner')}</option>
+            <option value="superadmin">{t('role.superadmin')}</option>
           </select>
         </Field>
+        {role === 'owner' && (
+          <Field label={t('common.warehouse')}>
+            <select value={wid || warehouses[0]?.id || ''} onChange={e => setWid(e.target.value)}>
+              {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </select>
+          </Field>
+        )}
         <button className="btn" type="submit" disabled={create.busy}>{create.busy ? t('common.creating') : t('platform.createOwner')}</button>
         <Msg error={create.error} ok={create.ok} />
       </form>

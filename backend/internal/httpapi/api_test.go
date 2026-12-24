@@ -512,4 +512,13 @@ func TestOneLoginForEveryone(t *testing.T) {
 		t.Fatalf("roles: owner=%+v guest=%+v", owner.User, guest.User)
 	}
 	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "owner@example.com", "password": "wrong-password"}, 401, nil)
+
+	var boss authResp
+	e.do("POST", "/api/v1/platform/staff", admin, map[string]string{"email": "boss@example.com", "name": "Boss", "password": "boss-password", "role": "superadmin"}, 201, nil)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "boss@example.com", "password": "boss-password"}, 200, &boss)
+	if boss.User.Role != "superadmin" || boss.User.WarehouseID != nil {
+		t.Fatalf("second main admin: %+v", boss.User)
+	}
+	owner2 := e.staffLogin("owner@example.com", "owner-password")
+	e.do("POST", "/api/v1/platform/staff", owner2, map[string]string{"email": "x@example.com", "name": "X", "password": "owner-password", "role": "superadmin"}, 403, nil)
 }
