@@ -539,3 +539,12 @@ html { scroll-behavior: auto; }
 .item-detail h1 { margin-bottom: 8px; }
 .ask-plain { margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
 .ask-plain h2 { font-size: 1.1rem; margin: 0 0 8px; }
+/* Tab pages: the tab names the section, so only the add button stays, at the end of the line. */
+.tab-head { justify-content: flex-end; margin-bottom: .75rem; }
+.ask-plain .form { gap: 10px; }
+.price-chip { display: inline-block; margin-inline-start: 8px; padding: 1px 10px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.tab-head-split { justify-content: space-between; align-items: center; } .tab-head-split .seg { margin: 0; }
+/* Sale page: details sit on the page, no card frame. */
+.sale-info .card { border: 0; box-shadow: none; padding: 0; background: none; }
+.sale-info .event-body { padding: 0; }
+.sale-note { margin: 6px 0 12px; }

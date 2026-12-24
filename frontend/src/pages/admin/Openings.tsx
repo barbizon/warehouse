@@ -138,8 +138,7 @@ export default function Openings({ wid }: { wid: string }) {
 
   return (
     <>
-      <div className="section-head">
-        <h2>{t('tab.openings')}</h2>
+      <div className="section-head tab-head">
         <button type="button" className="btn btn-sm" onClick={() => setEditing('new')}>{t('openings.add')}</button>
       </div>
       <Msg error={del.error} />

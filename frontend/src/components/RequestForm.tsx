@@ -6,7 +6,7 @@ import { currentPath, loginHref } from '../router'
 import { useSession } from '../session'
 import type { VisitorRequest } from '../types'
 import { useAction } from '../util'
-import { Field, Msg } from './Feedback'
+import { Msg } from './Feedback'
 
 const MAX = 3000
 
@@ -54,13 +54,8 @@ export function RequestForm({
       </>)
     )
   }
-  if (user.role !== 'visitor') {
-    return (
-      box(<>
-        <p className="muted">{t('reqForm.visitorsOnly')}</p>
-      </>)
-    )
-  }
+  // Staff answer questions; they do not ask them.
+  if (user.role !== 'visitor') return null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -86,14 +81,10 @@ export function RequestForm({
         </form>
       ) : (
       <form className="form" onSubmit={submit} noValidate>
-        {(
-
-          <Field label={t('reqForm.message')} hint={<bdi dir="ltr">{`${text.length} / ${MAX}`}</bdi>}>
-            <textarea rows={4} value={text} maxLength={MAX} placeholder={placeholder} onChange={e => setText(e.target.value)} />
-          </Field>
-        )}
+        <textarea rows={3} value={text} maxLength={MAX} placeholder={placeholder} aria-label={title || t('reqForm.message')} onChange={e => setText(e.target.value)} />
         <div className="form-actions">
           <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
+          {text.length > MAX * 0.8 && <span className="muted small"><bdi dir="ltr">{`${text.length} / ${MAX}`}</bdi></span>}
         </div>
         <Msg error={act.error} ok={act.ok} />
       </form>

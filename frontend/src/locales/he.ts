@@ -255,7 +255,6 @@ export const he: Dict = {
   // Admin shell
   'admin.staffRequired': 'נדרשת <0>כניסת צוות</0>.',
   'admin.staffOnly': 'האזור הזה מיועד לצוות המחסן.',
-  'admin.warehouseLine': 'מחסן: <0>{slug}</0>',
   'admin.sections': 'אזורי ניהול',
   'admin.notLinked': 'החשבון שלכם לא מקושר למחסן. פנו למנהל הראשי.',
   'tab.overview': 'סקירה',

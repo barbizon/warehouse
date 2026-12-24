@@ -13,7 +13,7 @@ import { useAsync } from '../util'
 
 type Result = { items: Item[]; events: WarehouseEvent[] }
 
-/** The search bar: at the top of the home page, and floating above the bottom menu. */
+/** The search bar that floats above the bottom menu. */
 export function SearchBar({ initial = '', autoFocus = false, onDone }: { initial?: string; autoFocus?: boolean; onDone?: () => void }) {
   const { t } = useI18n()
   const [q, setQ] = useState(initial)

@@ -149,7 +149,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
         {step === 4 && (
           <>
             <h2 id="wz-h">{t('place.title')}</h2>
-            <div className="wizard-scroll"><MapPicker value={place} onChange={setPlace} /></div>
+            <div className="wizard-scroll"><MapPicker value={place} onChange={setPlace} label={false} /></div>
             <div className="wizard-foot">
               <button type="button" className="btn btn-ghost" onClick={() => setStep(2)}>{t('post.back')}</button>
               <button type="button" className="btn" onClick={() => setStep(3)}>{t('post.next')}</button>

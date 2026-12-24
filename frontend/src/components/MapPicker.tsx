@@ -30,7 +30,7 @@ async function placeOf(address: string, lang: string): Promise<[number, number] 
 }
 
 /** Address field plus a map: detect the owner's location, tap or drag to move the pin, or find a typed address. */
-export function MapPicker({ value, onChange }: { value: Place; onChange: (p: Place) => void }) {
+export function MapPicker({ value, onChange, label = true }: { value: Place; onChange: (p: Place) => void; label?: boolean }) {
   const { t, lang } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -118,12 +118,15 @@ export function MapPicker({ value, onChange }: { value: Place; onChange: (p: Pla
 
   return (
     <div className="place">
-      <Field label={t('place.address')}>
-        <div className="place-row">
-          <input value={value.address} placeholder={t('place.addressHint')} onChange={e => onChange({ ...value, address: e.target.value })} />
-          <button type="button" className="btn btn-sm btn-ghost" onClick={find} disabled={!!busy || !value.address.trim()}>{t('place.find')}</button>
-        </div>
-      </Field>
+      {(() => {
+        const row = (
+          <div className="place-row">
+            <input value={value.address} placeholder={t('place.addressHint')} aria-label={t('place.address')} onChange={e => onChange({ ...value, address: e.target.value })} />
+            <button type="button" className="btn btn-sm btn-ghost" onClick={find} disabled={!!busy || !value.address.trim()}>{t('place.find')}</button>
+          </div>
+        )
+        return label ? <Field label={t('place.address')}>{row}</Field> : row
+      })()}
       <div className="place-map" ref={box} />
       <div className="place-row">
         <button type="button" className="btn btn-sm btn-ghost place-locate" onClick={detect} disabled={!!busy}>

@@ -103,8 +103,8 @@ function List({ user }: { user: User }) {
         {shown.map(r => (
           <article key={r.id} className="card request">
             <p className="eyebrow">
-              {r.item ? rich('staffReq.aboutItem', [c => <a href={`#/item/${r.item!.id}`}><bdi>{c}</bdi></a>], { name: r.item.name })
-                : r.sale ? rich('staffReq.aboutItem', [c => <a href={`#/sale/${r.sale!.id}`}><bdi>{c}</bdi></a>], { name: r.sale.name }) : t('staffReq.general')} · {fmtDate(r.created_at)} · <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+              {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
+                : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a> : t('staffReq.general')} · {fmtDate(r.created_at)} · <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
             </p>
             <p className="small">
               <strong>{r.visitor_name}</strong>
@@ -113,9 +113,11 @@ function List({ user }: { user: User }) {
             <p className="prewrap" dir="auto">{r.description}</p>
             {r.replies.map(rp => (
               <div key={rp.warehouse_slug} className="reply">
-                <p className="eyebrow">{owner ? t('adminReq.yourReply', { date: fmtDate(rp.updated_at) }) : t('requests.replyFrom', { name: rp.warehouse_name, date: fmtDate(rp.updated_at) })}</p>
+                <p className="eyebrow">
+                  {owner ? t('adminReq.yourReply', { date: fmtDate(rp.updated_at) }) : t('requests.replyFrom', { name: rp.warehouse_name, date: fmtDate(rp.updated_at) })}
+                  {rp.price !== null && <span className="price-chip"><bdi>{fmtPrice(rp.price, rp.currency)}</bdi></span>}
+                </p>
                 <p className="prewrap" dir="auto">{rp.message}</p>
-                {rp.price !== null && <p className="price"><bdi>{fmtPrice(rp.price, rp.currency)}</bdi></p>}
                 {rp.photo_url && <img className="reply-img" src={imageSrc(rp.photo_url)} alt={t('adminReq.replyPhotoAlt')} loading="lazy" />}
               </div>
             ))}

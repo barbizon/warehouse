@@ -98,16 +98,15 @@ export default function Inventory({ wid }: { wid: string }) {
 
   return (
     <>
-      <div className="section-head">
-        <h2>{t('inventory.title')}</h2>
+      <div className="section-head tab-head tab-head-split">
+        <div className="seg" role="group" aria-label={t('inventory.filter')}>
+          {(['all', 'available', 'sold'] as const).map(f => (
+            <button key={f} type="button" className={filter === f ? 'is-active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {t(FILTER_LABEL[f])}
+            </button>
+          ))}
+        </div>
         <button type="button" className="btn btn-sm" onClick={() => setEditing('new')}>{t('inventory.add')}</button>
-      </div>
-      <div className="seg" role="group" aria-label={t('inventory.filter')}>
-        {(['all', 'available', 'sold'] as const).map(f => (
-          <button key={f} type="button" className={filter === f ? 'is-active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {t(FILTER_LABEL[f])}
-          </button>
-        ))}
       </div>
       <Msg error={act.error} />
       {loading && !data && <Loading />}

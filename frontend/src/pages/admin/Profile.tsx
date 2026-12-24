@@ -43,7 +43,6 @@ export default function Profile({ wid, onSaved }: { wid: string; onSaved?: () =>
   if (error || !data) return <ErrorBox message={error || t('common.notFound')} onRetry={reload} />
   return (
     <>
-      <h2>{t('profile.title')}</h2>
       <ProfileForm w={data} wid={wid} onSaved={onSaved} />
     </>
   )

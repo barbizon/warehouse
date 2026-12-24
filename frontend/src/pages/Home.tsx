@@ -3,7 +3,6 @@ import { api } from '../api'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { ItemCard } from '../components/ItemCard'
-import { SearchBar } from './Search'
 import { useI18n } from '../i18n'
 import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { useAsync } from '../util'
@@ -30,10 +29,6 @@ export default function Home() {
 
   return (
     <>
-      <section aria-label={t('search.label')} className="ask-top">
-        <SearchBar />
-      </section>
-
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })}>
           <div className="stack">

@@ -64,7 +64,6 @@ function Shell({ user }: { user: User }) {
   return (
     <>
       <header className="page-head">
-        <p className="eyebrow">{t(superadmin ? 'role.superadmin' : 'role.owner')} · {user.name}</p>
         <h1>{t('nav.admin')}</h1>
         {superadmin && warehouses.length > 0 && (
           <label className="field wh-select">
@@ -76,7 +75,6 @@ function Shell({ user }: { user: User }) {
             </select>
           </label>
         )}
-        {!superadmin && user.warehouse_slug && <p className="muted">{rich('admin.warehouseLine', [c => <a href={`#/w/${user.warehouse_slug}`}><bdi dir="ltr">{c}</bdi></a>], { slug: user.warehouse_slug })}</p>}
       </header>
 
       <div className="tabs" role="tablist" aria-label={t('admin.sections')}>

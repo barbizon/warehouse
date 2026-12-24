@@ -71,8 +71,7 @@ export default function NewsTab({ wid }: { wid: string }) {
 
   return (
     <>
-      <div className="section-head">
-        <h2>{t('adminNews.title')}</h2>
+      <div className="section-head tab-head">
         <button type="button" className="btn btn-sm" onClick={() => setEditing('new')}>{t('adminNews.add')}</button>
       </div>
       <Msg error={del.error} />

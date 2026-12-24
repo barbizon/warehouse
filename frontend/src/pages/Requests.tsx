@@ -43,17 +43,19 @@ export default function Requests() {
         {data?.map(r => (
           <article key={r.id} className="card request">
             <p className="eyebrow">
-              {r.warehouse_slug ? <a href={`#/w/${r.warehouse_slug}`}>{r.warehouse_name}</a> : t('requests.general')} · {fmtDate(r.created_at)} · <Badge tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+              {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
+                : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a>
+                : t('requests.general')} · {fmtDate(r.created_at)} · <Badge tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
             </p>
-            {r.item && <p className="small">{rich('requests.about', [c => <a href={`#/item/${r.item!.id}`}><bdi>{c}</bdi></a>], { name: r.item.name })}</p>}
-            {r.sale && <p className="small">{rich('requests.about', [c => <a href={`#/sale/${r.sale!.id}`}><bdi>{c}</bdi></a>], { name: r.sale.name })}</p>}
             <p className="prewrap" dir="auto">{r.description}</p>
             {r.replies.length === 0 && r.status !== 'closed' && <p className="muted small">{t('requests.waiting')}</p>}
             {r.replies.map(rp => (
               <div key={rp.warehouse_slug} className="reply">
-                <p className="eyebrow">{t('requests.replyFrom', { name: rp.warehouse_name, date: fmtDate(rp.updated_at) })}</p>
+                <p className="eyebrow">
+                  {t('requests.replyFrom', { name: rp.warehouse_name, date: fmtDate(rp.updated_at) })}
+                  {rp.price !== null && <span className="price-chip"><bdi>{fmtPrice(rp.price, rp.currency)}</bdi></span>}
+                </p>
                 <p className="prewrap" dir="auto">{rp.message}</p>
-                {rp.price !== null && <p className="price"><bdi>{fmtPrice(rp.price, rp.currency)}</bdi></p>}
                 {rp.photo_url && <img className="reply-img" src={imageSrc(rp.photo_url)} alt={t('requests.replyPhotoAlt')} loading="lazy" />}
               </div>
             ))}

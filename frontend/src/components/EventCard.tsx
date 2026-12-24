@@ -71,9 +71,7 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
           </p>
         )}
         {ev.description && <p className="prewrap" dir="auto">{ev.description}</p>}
-        <p className="muted small">
-          {t('event.coming', { count: ev.coming_count })}{ev.not_coming_count > 0 ? ` · ${t('event.notComing', { count: ev.not_coming_count })}` : ''}
-        </p>
+        {ev.coming_count > 0 && <p className="muted small">{t('event.coming', { count: ev.coming_count })}</p>}
 
         {rsvp && <div className="rsvp" role="group" aria-label={t('event.rsvpAria', { title: ev.title })}>{rsvp}</div>}
         <Msg error={act.error} />

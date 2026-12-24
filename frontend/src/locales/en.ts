@@ -258,7 +258,6 @@ export const en = {
   // Admin shell
   'admin.staffRequired': '<0>Staff sign in</0> required.',
   'admin.staffOnly': 'This area is for warehouse staff.',
-  'admin.warehouseLine': 'Warehouse: <0>{slug}</0>',
   'admin.sections': 'Admin sections',
   'admin.notLinked': 'Your account is not linked to a warehouse. Ask the main admin.',
   'tab.overview': 'Overview',
