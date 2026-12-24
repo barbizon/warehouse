@@ -883,3 +883,9 @@ span.inv-status { cursor: default; }
 [role="tabpanel"] > .msg { margin: 0 0 18px; }
 [role="tabpanel"] > h2 { margin: 0 0 12px; }
 [role="tabpanel"] .stats { margin-bottom: 20px; }
+/* Overlays sit on the big photo; the thumbnail strip is below it. */
+.gallery-frame { position: relative; }
+.gallery-count { top: auto; bottom: 12px; inset-inline-end: 12px; z-index: 1; }
+.gallery-thumbs { gap: 6px; margin-top: 8px; padding: 0; scrollbar-width: none; }
+.gallery-thumbs::-webkit-scrollbar { display: none; }
+.thumb { flex-basis: 56px; height: 56px; border-radius: 10px; }
