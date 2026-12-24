@@ -42,9 +42,7 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
           {ev.image_url && <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true"><img className="sale-row-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" /></a>}
           <div className="sale-row-text">
             <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a>{asked && <span className={`asked-chip is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>}</h3>
-            <p className="muted small">
-              {showWarehouse ? ev.warehouse_name : t('sale.pricesOnSite')}{ev.photo_urls.length > 1 ? ` · ${t('sale.photoCount', { count: ev.photo_urls.length })}` : ''}
-            </p>
+            {showWarehouse && <p className="muted small">{ev.warehouse_name}</p>}
           </div>
           {rsvp}
         </div>

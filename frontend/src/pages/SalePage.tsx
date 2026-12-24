@@ -22,7 +22,6 @@ export default function SalePage({ id }: { id: string }) {
         <Gallery urls={ev.photo_urls} alt={ev.title} />
         <div>
           <div className="sale-info"><EventCard event={{ ...ev, image_url: '' }} /></div>
-          <p className="sale-note">{t('sale.pricesOnSite')}</p>
           {ev.lat != null && ev.lng != null ? <SaleMap lat={ev.lat} lng={ev.lng} address={ev.address} /> : ev.address && <p className="sale-address">{ev.address}</p>}
         </div>
       </div>
