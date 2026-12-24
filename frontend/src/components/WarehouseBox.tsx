@@ -5,6 +5,8 @@ import type { Warehouse } from '../types'
 import { useAsync } from '../util'
 import { RateSeller, TrustedBadge } from './Trust'
 import { useSession } from '../session'
+import { OpenStatus } from './OpenStatus'
+import type { OpenRange } from '../hours'
 
 /** The item's warehouse: name and a link to its page always shown; details open on tap. */
 export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
@@ -12,6 +14,7 @@ export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
   const { user } = useSession()
   const [open, setOpen] = useState(false)
   const { data: w } = useAsync(() => api.get<Warehouse>(`/warehouses/${slug}`), [slug])
+  const { data: hours } = useAsync(() => api.get<OpenRange[]>(`/warehouses/${slug}/hours`), [slug])
   const hasDetails = !!w && !!(w.tagline || w.address || w.description)
 
   return (
@@ -23,6 +26,7 @@ export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
           </span>
           <span className="wh-box-name"><bdi>{name}</bdi></span>
           {w?.trusted && <TrustedBadge />}
+          {hours && <OpenStatus hours={hours} />}
           {hasDetails && <svg className="wh-box-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>}
         </button>
       </div>

@@ -6,29 +6,51 @@ import { ItemCard } from '../components/ItemCard'
 import { useI18n } from '../i18n'
 import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { useAsync } from '../util'
+import { hoursStatus } from '../hours'
+import type { OpenRange } from '../hours'
+import { OpenStatus } from '../components/OpenStatus'
+import { RatingSummary, TrustedBadge } from '../components/Trust'
 
 const PAGE = 12
+
+type OpenWarehouse = { id: string; slug: string; name: string; address: string; trusted: boolean; rating_avg: number; rating_count: number; hours: OpenRange[] }
 
 // One page with what a visitor comes for: a way to ask, the next sale, and what is for sale.
 export default function Home() {
   const { t } = useI18n()
   const data = useAsync(async () => {
-    const [warehouses, events, items] = await Promise.all([
+    const [warehouses, events, items, hours] = await Promise.all([
       api.get<Warehouse[]>('/warehouses'),
       api.get<WarehouseEvent[]>('/events/upcoming'),
       api.get<Item[]>(`/items?limit=${PAGE}&offset=0`),
+      api.get<OpenWarehouse[]>('/hours'),
     ])
-    return { warehouses, events, items }
+    return { warehouses, events, items, hours }
   }, [])
 
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />
-  const { warehouses, events, items } = data.data
+  const { warehouses, events, items, hours } = data.data
+  const openNow = hours.filter(w => hoursStatus(w.hours).open)
 
   const single = warehouses.length === 1 ? warehouses[0] : null
 
   return (
     <>
+      {openNow.length > 0 && (
+        <section aria-label={t('hours.openNow')} className="stack open-list">
+          {openNow.map(w => (
+            <a key={w.id} className="card open-row" href={`#/w/${w.slug}`}>
+              <span className="open-row-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg></span>
+              <span className="open-row-text">
+                <strong><bdi>{w.name}</bdi>{w.trusted && <> <TrustedBadge /></>}</strong>
+                {w.address && <span className="muted small"><bdi>{w.address}</bdi></span>}
+              </span>
+              <span className="open-row-end"><OpenStatus hours={w.hours} /><RatingSummary avg={w.rating_avg} count={w.rating_count} /></span>
+            </a>
+          ))}
+        </section>
+      )}
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })}>
           <div className="stack">

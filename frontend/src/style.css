@@ -924,3 +924,31 @@ span.inv-status { cursor: default; }
 .sale-row-pic { display: grid; justify-items: center; gap: 3px; flex-shrink: 0; }
 .sale-row-pic .rating-sum { font-size: .68rem; }
 .sale-row-pic .rating-sum .muted { display: none; }
+
+/* Opening hours. */
+.open-st { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.open-st i { width: 8px; height: 8px; border-radius: 50%; background: #b9b2ab; flex: none; }
+.open-st.is-open { color: #2f8a57; }
+.open-st.is-open i { background: #2f8a57; box-shadow: 0 0 0 3px #dff1e6; }
+.page-head .open-st { margin-top: 8px; }
+.hours-table { margin: 8px 0 0; display: grid; gap: 2px; font-size: .85rem; max-width: 320px; }
+.hours-table > div { display: flex; justify-content: space-between; gap: 12px; }
+.hours-table dt { font-weight: 600; }
+.hours-table dd { margin: 0; display: flex; gap: 8px; }
+.hours-table .is-closed { color: var(--ink-soft); }
+.open-list { margin-bottom: 12px; }
+.open-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; text-decoration: none; color: inherit; }
+.open-row-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: #e8f5ed; color: #2f8a57; }
+.open-row-text { display: grid; min-width: 0; }
+.open-row-text strong, .open-row-text .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.open-row-end { display: grid; justify-items: end; gap: 3px; }
+.open-row-end .open-st { font-size: .74rem; }
+.wh-box-toggle .open-st { margin-inline-start: 6px; font-size: .72rem; }
+.hours-days { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; }
+.hours-day { display: grid; grid-template-columns: 64px 1fr; gap: 6px 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.hours-day-name { font-weight: 600; font-size: .9rem; }
+.hours-day-ranges { display: grid; gap: 6px; }
+.hours-range { display: flex; align-items: center; gap: 6px; }
+.hours-range input { width: 96px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: .9rem; background: var(--card); }
+.hours-day-acts { grid-column: 2; display: flex; align-items: center; gap: 12px; }
+.hours-day-acts .act-btn { height: 28px; min-width: 34px; justify-content: center; font-size: 1rem; }

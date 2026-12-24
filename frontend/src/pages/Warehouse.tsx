@@ -6,27 +6,30 @@ import { ItemCard } from '../components/ItemCard'
 import { RequestForm } from '../components/RequestForm'
 import { RateSeller, TrustedBadge } from '../components/Trust'
 import { useSession } from '../session'
+import { HoursTable, OpenStatus } from '../components/OpenStatus'
+import type { OpenRange } from '../hours'
 import type { Announcement, Item, Warehouse, WarehouseEvent } from '../types'
 import { fmtDate, useAsync } from '../util'
 
-type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; news: Announcement[] }
+type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; news: Announcement[]; hours: OpenRange[] }
 
 export default function WarehousePage({ slug }: { slug: string }) {
   const { t } = useI18n()
   const { user } = useSession()
   const { data, error, loading, reload } = useAsync<Data>(async () => {
-    const [w, events, items, news] = await Promise.all([
+    const [w, events, items, news, hours] = await Promise.all([
       api.get<Warehouse>(`/warehouses/${slug}`),
       api.get<WarehouseEvent[]>(`/warehouses/${slug}/events`),
       api.get<Item[]>(`/warehouses/${slug}/items?status=available`),
       api.get<Announcement[]>(`/warehouses/${slug}/announcements`),
+      api.get<OpenRange[]>(`/warehouses/${slug}/hours`),
     ])
-    return { w, events, items, news }
+    return { w, events, items, news, hours }
   }, [slug])
 
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error || t('wh.notFound')} onRetry={reload} />
-  const { w, events, items, news } = data
+  const { w, events, items, news, hours } = data
 
   return (
     <>
@@ -36,6 +39,8 @@ export default function WarehousePage({ slug }: { slug: string }) {
         {w.trusted && <TrustedBadge />}
         {w.tagline && <p className="tagline"><bdi>{w.tagline}</bdi></p>}
         {w.address && <p className="muted"><bdi>{w.address}</bdi></p>}
+        <OpenStatus hours={hours} />
+        <HoursTable hours={hours} />
         {w.description && <p className="prewrap lede" dir="auto">{w.description}</p>}
         <RateSeller slug={w.slug} own={user?.warehouse_id === w.id} />
       </header>
