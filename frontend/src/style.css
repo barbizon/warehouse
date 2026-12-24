@@ -621,3 +621,15 @@ html { scroll-behavior: auto; }
 @keyframes sent-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sent-pop, .sent-check { animation: none; } }
 .asked-tag.is-replied, .asked-chip.is-replied { background: #e6f4ec; color: #2f7d4f; border-color: #bfe0cc; }
+
+/* Sent: centered green check that draws itself, then the whole thing fades. */
+.sent-overlay { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none; animation: sent-out 2.2s ease forwards; }
+.sent-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 30px 20px; background: rgba(255,255,255,.96); border-radius: 22px; box-shadow: 0 14px 44px rgba(0,0,0,.16); max-width: min(320px, 80vw); text-align: center; animation: sent-in .3s cubic-bezier(.3,1.4,.6,1); }
+.sent-card p { margin: 0; font-weight: 600; color: #2f7d4f; font-size: .95rem; line-height: 1.4; }
+.sent-svg { width: 78px; height: 78px; }
+.sent-circle { fill: #e6f4ec; stroke: #2f9e5f; stroke-width: 2.5; stroke-dasharray: 151; stroke-dashoffset: 151; animation: sent-draw .5s ease-out forwards; }
+.sent-tick { fill: none; stroke: #2f9e5f; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 36; stroke-dashoffset: 36; animation: sent-draw .35s .45s ease-out forwards; }
+@keyframes sent-draw { to { stroke-dashoffset: 0; } }
+@keyframes sent-in { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sent-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sent-overlay, .sent-card, .sent-circle, .sent-tick { animation: none; stroke-dashoffset: 0; } }

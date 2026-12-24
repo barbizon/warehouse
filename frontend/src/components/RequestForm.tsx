@@ -11,6 +11,21 @@ import { Msg } from './Feedback'
 
 const MAX = 3000
 
+/** Sent: a green check draws itself in the middle of the screen, then fades. */
+function SentCheck({ text }: { text: string }) {
+  return (
+    <div className="sent-overlay" role="status">
+      <div className="sent-card">
+        <svg className="sent-svg" viewBox="0 0 52 52" aria-hidden="true">
+          <circle className="sent-circle" cx="26" cy="26" r="24" />
+          <path className="sent-tick" d="M15 27l7 7 15-16" />
+        </svg>
+        <p>{text}</p>
+      </div>
+    </div>
+  )
+}
+
 export function RequestForm({
   itemId,
   eventId,
@@ -36,7 +51,7 @@ export function RequestForm({
   // The "sent" note shows briefly, then the box is ready for the next question.
   useEffect(() => {
     if (!act.ok) return
-    const id = setTimeout(act.reset, 3200)
+    const id = setTimeout(act.reset, 2200)
     return () => clearTimeout(id)
   }, [act.ok, act.reset])
   // A plain function, not a component: a component defined here would remount the textarea on every keystroke.
@@ -98,10 +113,11 @@ export function RequestForm({
         </div>
       </form>
       <Msg error={act.error} />
-      {act.ok && <p className="sent-pop" role="status"><span className="sent-check" aria-hidden="true">✓</span>{act.ok}</p>}
+      {act.ok && <SentCheck text={act.ok} />}
       </>
       )}
-      {bare && (act.ok ? <p className="sent-pop" role="status"><span className="sent-check" aria-hidden="true">✓</span>{act.ok}</p>
+      {act.ok && bare && <SentCheck text={act.ok} />}
+      {bare && (act.ok ? null
         : act.error ? <Msg error={act.error} /> : <p className="ask-hint">{t('home.askHint')}</p>)}
     </>)
   )
