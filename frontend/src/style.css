@@ -792,3 +792,9 @@ span.inv-status { cursor: default; }
 .int-end .asked-chip { margin: 0; font-size: .64rem; padding: 1px 7px; white-space: nowrap; }
 .rsvp .int-end { align-items: flex-start; }
 @media (prefers-reduced-motion: reduce) { .int-btn.is-on .int-ic svg { animation: none; } }
+/* Same spot on every sale: a fixed-width column, icon centred in it. */
+.int-end { width: 76px; }
+.sale-row-top .int-end { margin-inline-start: auto; }
+.int-ic svg { fill: none !important; }
+.int-btn.is-on .int-ic svg { animation: fav-pop .3s ease-out; }
+.int-end .asked-chip { max-width: 76px; overflow: hidden; text-overflow: ellipsis; }

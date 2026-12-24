@@ -26,8 +26,8 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
 
   const cancelled = ev.status === 'cancelled'
 
-  // Interested: a round star icon with its word underneath; filled once marked.
-  const star = <span className="int-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" strokeLinejoin="round"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg></span>
+  // Interested: a round calendar-check icon with its word underneath; filled once marked.
+  const star = <span className="int-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /><path className="int-tick" d="m9 15 2 2 4-4" /></svg></span>
   const label = <span className="int-label">{t('event.imComing')}</span>
   const rsvp = !cancelled && user ? (
     <button type="button" className={interested ? 'int-btn is-on' : 'int-btn'} aria-pressed={interested} disabled={act.busy} onClick={toggle}>{star}{label}</button>
