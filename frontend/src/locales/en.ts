@@ -80,6 +80,7 @@ export const en = {
   'trust.label': "Trusted seller",
   'trust.hint': "Checked by the site team",
   'rate.summary': "Rated {avg} out of 5 by {count}",
+  'rate.own': "Buyers rate your warehouse here",
   'rate.yours': "Your rating",
   'rate.ask': "Rate this seller",
   'rate.stars': "{n} stars",

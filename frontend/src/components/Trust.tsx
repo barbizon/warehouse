@@ -60,6 +60,7 @@ export function RateSeller({ slug, own }: { slug: string; own: boolean }) {
           ))}
         </div>
       )}
+      {user && own && <span className="muted small">{t('rate.own')}</span>}
       {!user && <a className="muted small" href={`#/login?next=${encodeURIComponent('/w/' + slug)}`}>{t('rate.signIn')}</a>}
       <Msg error={err} />
     </div>

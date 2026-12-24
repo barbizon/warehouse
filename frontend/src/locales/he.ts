@@ -77,6 +77,7 @@ export const he: Dict = {
   'trust.label': "מוכר מאומת",
   'trust.hint': "נבדק על ידי צוות האתר",
   'rate.summary': "דירוג {avg} מתוך 5, {count} מדרגים",
+  'rate.own': "כאן הקונים מדרגים את המחסן שלכם",
   'rate.yours': "הדירוג שלך",
   'rate.ask': "דרגו את המוכר",
   'rate.stars': "{n} כוכבים",
