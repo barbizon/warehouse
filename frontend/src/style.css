@@ -401,3 +401,18 @@ html { scroll-behavior: auto; }
 .main { padding-bottom: 20px; }
 .main > :last-child { margin-bottom: 0 !important; }
 .main > :last-child > :last-child { margin-bottom: 0; }
+
+/* Ask bar: the send button keeps clear of the rounded edge. */
+.ask-bar { padding: 6px !important; padding-inline-start: 16px !important; }
+.ask-bar .btn { padding-inline: 18px; margin-inline-end: 2px; }
+/* Endless item grid. */
+.more-loader { min-height: 56px; display: grid; place-items: center; margin-top: 12px; }
+/* Notifications banner, only while they are off. */
+.push-banner { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; margin-bottom: 1.5rem !important; border-radius: 16px; background: var(--accent-soft, #fdece3); border: 1px solid #f6d3c1; }
+.push-bell { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--accent); }
+.push-text { flex: 1; min-width: 0; }
+.push-text h2 { font-size: 1rem; margin: 0 0 2px; }
+.push-text p { margin: 0; font-size: .88rem; }
+.push-text .push-ios { margin-top: 4px; font-size: .75rem; color: var(--ink-soft); }
+.push-go { flex: none; align-self: center; border-radius: 999px; background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 520px) { .push-banner { flex-wrap: wrap; } .push-go { width: 100%; } }

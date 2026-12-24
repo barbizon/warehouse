@@ -79,7 +79,7 @@ export const he: Dict = {
 
   // Home
   'home.nextSale': { one: 'המכירה הבאה', other: 'מכירות קרובות' },
-  'home.fresh': 'מה יש עכשיו במחסן',
+  'home.fresh': 'פריטים למכירה',
   'home.allItems': 'לכל הפריטים',
   'home.noItems': 'עוד אין פריטים. בדקו שוב בקרוב.',
   'home.snapped': 'נחטף לאחרונה',
@@ -198,7 +198,7 @@ export const he: Dict = {
   'requests.title': 'הבקשות שלי',
   'requests.signInPrompt': '<0>היכנסו</0> כדי לראות את הבקשות שלכם ואת התשובות מהמחסנים.',
   'requests.staff': 'חשבונות צוות מנהלים בקשות מתוך <0>אזור הניהול</0>.',
-  'requests.empty': 'עדיין לא שלחתם בקשות. היכנסו למחסן והשתמשו ב״מחפשים משהו?״.',
+  'requests.empty': 'עדיין אין בקשות. כתבו מה אתם מחפשים בשורה שבעמוד הבית.',
   'requests.about': 'לגבי: <0>{name}</0>',
   'requests.reply': 'תשובה · {date}',
   'requests.replyPhotoAlt': 'תמונה מהמחסן',

@@ -106,9 +106,14 @@ func (s *Server) allItems(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	// Pages for endless scrolling: ?limit=&offset=; without them the first 200.
+	limit, offset := c.QueryInt("limit", 200), c.QueryInt("offset", 0)
+	if limit < 1 || limit > 200 || offset < 0 {
+		return badRequest("limit must be 1-200 and offset 0 or more")
+	}
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE w.active
 		AND ($1='all' OR i.status=$1) AND ($2='' OR i.category=$2)
-		ORDER BY (i.status='sold'), COALESCE(i.sold_at, i.created_at) DESC LIMIT 200`, status, c.Query("category"))
+		ORDER BY (i.status='sold'), COALESCE(i.sold_at, i.created_at) DESC, i.id LIMIT $3 OFFSET $4`, status, c.Query("category"), limit, offset)
 	if err != nil {
 		return err
 	}

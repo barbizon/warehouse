@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
@@ -8,7 +9,7 @@ import { isStaff, useSession } from '../session'
 import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { useAsync } from '../util'
 
-const HOME_ITEMS = 12
+const PAGE = 12
 
 // One page with what a visitor comes for: a way to ask, the next sale, and what is for sale.
 export default function Home() {
@@ -18,7 +19,7 @@ export default function Home() {
     const [warehouses, events, items] = await Promise.all([
       api.get<Warehouse[]>('/warehouses'),
       api.get<WarehouseEvent[]>('/events/upcoming'),
-      api.get<Item[]>('/items'),
+      api.get<Item[]>(`/items?limit=${PAGE}&offset=0`),
     ])
     return { warehouses, events, items }
   }, [])
@@ -48,12 +49,9 @@ export default function Home() {
       <section aria-labelledby="items-h">
         <div className="section-head">
           <h2 id="items-h">{t('home.fresh')}</h2>
-          {single && items.length > 0 && <a className="more" href={`#/w/${single.slug}/collection`}>{t('home.allItems')}</a>}
         </div>
-        <div className="grid grid-items">
-          {items.length === 0 && <p className="empty">{t('home.noItems')}</p>}
-          {items.slice(0, HOME_ITEMS).map(i => <ItemCard key={i.id} item={i} />)}
-        </div>
+        {items.length === 0 && <p className="empty">{t('home.noItems')}</p>}
+        <MoreItems first={items} />
       </section>
 
       {warehouses.length > 1 && (
@@ -64,6 +62,42 @@ export default function Home() {
           </div>
         </section>
       )}
+    </>
+  )
+}
+
+// The item grid, loading the next page as the visitor scrolls near its end.
+function MoreItems({ first }: { first: Item[] }) {
+  const [items, setItems] = useState(first)
+  const [done, setDone] = useState(first.length < PAGE)
+  const [busy, setBusy] = useState(false)
+  const end = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (done || !end.current) return
+    const watch = new IntersectionObserver(entries => {
+      if (!entries[0].isIntersecting || busy) return
+      setBusy(true)
+      api.get<Item[]>(`/items?limit=${PAGE}&offset=${items.length}`).then(
+        next => {
+          setItems(list => [...list, ...next.filter(n => !list.some(i => i.id === n.id))])
+          if (next.length < PAGE) setDone(true)
+          setBusy(false)
+        },
+        () => setBusy(false),
+      )
+    }, { rootMargin: '400px' })
+    watch.observe(end.current)
+    return () => watch.disconnect()
+  }, [items.length, done, busy])
+
+  if (items.length === 0) return null
+  return (
+    <>
+      <div className="grid grid-items">
+        {items.map(i => <ItemCard key={i.id} item={i} />)}
+      </div>
+      {!done && <div ref={end} className="more-loader">{busy && <Loading inline />}</div>}
     </>
   )
 }

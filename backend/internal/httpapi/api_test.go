@@ -294,6 +294,15 @@ func TestInventory(t *testing.T) {
 	if len(list) != 0 {
 		t.Fatalf("all available items = %d", len(list))
 	}
+	e.do("GET", "/api/v1/items?status=all&limit=1&offset=0", "", nil, 200, &list)
+	if len(list) != 1 {
+		t.Fatalf("first page = %d items, want 1", len(list))
+	}
+	e.do("GET", "/api/v1/items?status=all&limit=1&offset=5", "", nil, 200, &list)
+	if len(list) != 0 {
+		t.Fatalf("page past the end = %d items", len(list))
+	}
+	e.do("GET", "/api/v1/items?limit=0", "", nil, 400, nil)
 	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/announcements", owner, map[string]any{"title": "Garage sale", "body": "Friday"}, 201, nil)
 	var posts []Announcement
 	e.do("GET", "/api/v1/announcements", "", nil, 200, &posts)

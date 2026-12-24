@@ -82,7 +82,7 @@ export const en = {
 
   // Home
   'home.nextSale': { one: 'Next sale', other: 'Upcoming sales' } as Plural,
-  'home.fresh': 'In the warehouse now',
+  'home.fresh': 'Items for sale',
   'home.allItems': 'See everything',
   'home.noItems': 'Nothing listed yet. Check back soon.',
   'home.snapped': 'Recently sold',
@@ -201,7 +201,7 @@ export const en = {
   'requests.title': 'My requests',
   'requests.signInPrompt': '<0>Sign in</0> to see your requests and the warehouses\' replies.',
   'requests.staff': 'Staff accounts manage requests from the <0>admin area</0>.',
-  'requests.empty': 'You haven\'t sent any requests yet. Open a warehouse and use “Looking for something?”.',
+  'requests.empty': 'No requests yet. Write what you are looking for in the bar on the home page.',
   'requests.about': 'About: <0>{name}</0>',
   'requests.reply': 'Reply · {date}',
   'requests.replyPhotoAlt': 'Photo from the warehouse',
