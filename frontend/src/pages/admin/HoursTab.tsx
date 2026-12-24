@@ -15,6 +15,7 @@ export default function HoursTab({ wid }: { wid: string }) {
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />
   const list = rows ?? data
+  const firstDay = Math.min(...list.map(r => r.weekday))
 
   const set = (next: OpenRange[]) => setRows(next)
   const add = (d: number) => {
@@ -57,7 +58,7 @@ export default function HoursTab({ wid }: { wid: string }) {
               </div>
               <span className="hours-day-acts">
                 {day.length < 3 && <button type="button" className="act-btn" onClick={() => add(d)}>+</button>}
-                {day.length > 0 && <button type="button" className="link-btn small" onClick={() => copyToAll(d)}>{t('hours.copy')}</button>}
+                {day.length > 0 && d === firstDay && <button type="button" className="link-btn small" onClick={() => copyToAll(d)}>{t('hours.copy')}</button>}
               </span>
             </li>
           )

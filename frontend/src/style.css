@@ -959,3 +959,6 @@ span.inv-status { cursor: default; }
 .time-sel { appearance: none; -webkit-appearance: none; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: .9rem; font-variant-numeric: tabular-nums; background: var(--card); color: var(--ink); text-align: center; }
 .hours-range .icon-btn { width: 28px; height: 28px; }
 .hours-day-acts .link-btn { font-size: .72rem; }
+.hours-edit .time-sel { width: 76px; min-width: 76px; padding: 6px 4px; }
+.hours-day { grid-template-columns: 50px auto 1fr; }
+.hours-day-acts { justify-content: flex-end; flex-wrap: wrap; }
