@@ -879,3 +879,7 @@ span.inv-status { cursor: default; }
   .tile { grid-auto-flow: row; justify-items: center; gap: 4px; padding: 9px 1px 7px; font-size: .66rem; }
   .tile span { text-overflow: clip; }
 }
+/* Admin panel spacing: notices and headings get room; overview blocks evenly spaced. */
+[role="tabpanel"] > .msg { margin: 0 0 18px; }
+[role="tabpanel"] > h2 { margin: 0 0 12px; }
+[role="tabpanel"] .stats { margin-bottom: 20px; }

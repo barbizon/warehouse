@@ -97,7 +97,7 @@ export function UsageLines({ wid }: { wid: string }) {
         return (
           <li key={k} className={used >= max ? 'is-full' : ''}>
             <span className="usage-l">{t(`limits.${k}`)}</span>
-            <span className="usage-n">{used} / {max}</span>
+            <span className="usage-n"><bdi dir="ltr">{used} / {max}</bdi></span>
             <span className="usage-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
           </li>
         )
