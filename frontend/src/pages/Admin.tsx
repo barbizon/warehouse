@@ -16,6 +16,16 @@ import Profile from './admin/Profile'
 
 type TabKey = 'overview' | 'openings' | 'inventory' | 'news' | 'profile' | 'platform'
 
+const sv = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
+const TAB_ICON: Record<TabKey, JSX.Element> = {
+  overview: <svg {...sv}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>,
+  openings: <svg {...sv}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>,
+  inventory: <svg {...sv}><path d="M20 12 12 20 4 12V4h8z" /><circle cx="8.5" cy="8.5" r="1.5" /></svg>,
+  news: <svg {...sv}><path d="M3 11v2a2 2 0 0 0 2 2h2l6 4V5L7 9H5a2 2 0 0 0-2 2z" /><path d="M17 9a4 4 0 0 1 0 6" /></svg>,
+  profile: <svg {...sv}><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg>,
+  platform: <svg {...sv}><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17.5" cy="9" r="2.5" /><path d="M16 14.3A5 5 0 0 1 21 19" /></svg>,
+}
+
 const TABS: { key: TabKey; label: Key }[] = [
   { key: 'overview', label: 'tab.overview' },
   { key: 'openings', label: 'tab.openings' },
@@ -77,10 +87,11 @@ function Shell({ user }: { user: User }) {
         )}
       </header>
 
-      <div className="tabs" role="tablist" aria-label={t('admin.sections')}>
+      <div className="tiles" role="tablist" aria-label={t('admin.sections')}>
         {tabs.filter(x => wid || x.key === 'platform').map(x => (
-          <button key={x.key} type="button" role="tab" aria-selected={active === x.key} className={active === x.key ? 'tab is-active' : 'tab'} onClick={() => setTab(x.key)}>
-            {t(x.label)}
+          <button key={x.key} type="button" role="tab" aria-selected={active === x.key} className={active === x.key ? 'tile is-active' : 'tile'} onClick={() => setTab(x.key)}>
+            {TAB_ICON[x.key]}
+            <span>{t(x.label)}</span>
           </button>
         ))}
       </div>

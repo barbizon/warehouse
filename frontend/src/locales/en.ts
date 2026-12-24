@@ -266,11 +266,11 @@ export const en = {
   'admin.sections': 'Admin sections',
   'admin.notLinked': 'Your account is not linked to a warehouse. Ask the main admin.',
   'tab.overview': 'Overview',
-  'tab.openings': 'Openings',
-  'tab.inventory': 'Inventory',
+  'tab.openings': 'Sales',
+  'tab.inventory': 'Items',
   'tab.news': 'News',
   'tab.requests': 'Wanted',
-  'tab.profile': 'Warehouse profile',
+  'tab.profile': 'Profile',
   'tab.platform': 'Platform',
 
   // Admin: overview

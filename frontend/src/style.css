@@ -709,3 +709,11 @@ html { scroll-behavior: auto; }
 .wh-box::after { display: none; }
 .wh-box-more { padding-bottom: 4px; }
 .req-sub { font-size: 1rem; margin: 18px 0 4px; color: var(--ink-soft); }
+
+/* Admin sections: one row of icon tiles that always fits, no sideways scrolling. */
+.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-bottom: 1.25rem; }
+.tile { display: grid; justify-items: center; gap: 5px; padding: 10px 2px 8px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink-soft); font: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; min-width: 0; }
+.tile span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tile:hover { color: var(--ink); border-color: #e3d3c9; }
+.tile.is-active { color: var(--accent); background: #fff4ee; border-color: #f3c9b4; }
+@media (min-width: 640px) { .tile { grid-auto-flow: column; gap: 8px; justify-content: center; align-items: center; font-size: .85rem; padding: 10px 8px; } }

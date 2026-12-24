@@ -263,12 +263,12 @@ export const he: Dict = {
   'admin.sections': 'אזורי ניהול',
   'admin.notLinked': 'החשבון שלכם לא מקושר למחסן. פנו למנהל הראשי.',
   'tab.overview': 'סקירה',
-  'tab.openings': 'ימי פתיחה',
-  'tab.inventory': 'מלאי',
+  'tab.openings': 'מכירות',
+  'tab.inventory': 'פריטים',
   'tab.news': 'עדכונים',
   'tab.requests': 'מבוקשים',
-  'tab.profile': 'פרופיל המחסן',
-  'tab.platform': 'פלטפורמה',
+  'tab.profile': 'פרופיל',
+  'tab.platform': 'מערכת',
 
   // Admin: overview
   'overview.openings': 'ימי פתיחה קרובים',
