@@ -548,3 +548,9 @@ html { scroll-behavior: auto; }
 .sale-info .card { border: 0; box-shadow: none; padding: 0; background: none; }
 .sale-info .event-body { padding: 0; }
 .sale-note { margin: 6px 0 12px; }
+
+/* Floating search: no strip of its own, the bar floats over the page. */
+.float-search { background: none; border: 0; box-shadow: none; padding: 0 14px 10px; pointer-events: none; }
+.float-search .search-bar { pointer-events: auto; border-radius: 14px; padding: 6px !important; padding-inline-start: 14px !important; background: #fff6f1; border: 1px solid #f3c9b4; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+.float-search .search-bar input { padding: 8px 0; font-size: .95rem; }
+.float-search .search-bar .btn { border-radius: 10px; min-height: 36px; padding: 4px 18px; margin: 0; }
