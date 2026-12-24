@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { api } from '../api'
+import { markAsked } from '../asked'
 import { useI18n } from '../i18n'
 import { currentPath, loginHref } from '../router'
 import { useSession } from '../session'
@@ -32,6 +33,12 @@ export function RequestForm({
   const { t, rich } = useI18n()
   const [text, setText] = useState(initial)
   const act = useAction()
+  // The "sent" note shows briefly, then the box is ready for the next question.
+  useEffect(() => {
+    if (!act.ok) return
+    const id = setTimeout(act.reset, 3200)
+    return () => clearTimeout(id)
+  }, [act.ok, act.reset])
   // A plain function, not a component: a component defined here would remount the textarea on every keystroke.
   const box = (children: ReactNode) =>
     bare || !title ? <div className="ask-box">{children}</div> : <section className="ask-plain"><h2>{title}</h2>{children}</section>
@@ -67,6 +74,8 @@ export function RequestForm({
       if (itemId) body.item_id = itemId
       if (eventId) body.event_id = eventId
       await api.post<VisitorRequest>('/requests', body)
+      if (itemId) markAsked(itemId)
+      if (eventId) markAsked(eventId)
       setText('')
       return t('reqForm.sent')
     })
@@ -88,10 +97,12 @@ export function RequestForm({
           <button className="compose-send" type="submit" disabled={act.busy || !text.trim()}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
         </div>
       </form>
-      <Msg error={act.error} ok={act.ok} />
+      <Msg error={act.error} />
+      {act.ok && <p className="sent-pop" role="status"><span className="sent-check" aria-hidden="true">✓</span>{act.ok}</p>}
       </>
       )}
-      {bare && (act.error || act.ok ? <Msg error={act.error} ok={act.ok} /> : <p className="ask-hint">{t('home.askHint')}</p>)}
+      {bare && (act.ok ? <p className="sent-pop" role="status"><span className="sent-check" aria-hidden="true">✓</span>{act.ok}</p>
+        : act.error ? <Msg error={act.error} /> : <p className="ask-hint">{t('home.askHint')}</p>)}
     </>)
   )
 }

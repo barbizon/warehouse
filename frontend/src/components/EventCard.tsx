@@ -3,6 +3,7 @@ import { api, imageSrc } from '../api'
 import { loginHref, currentPath } from '../router'
 import { useI18n } from '../i18n'
 import { useSession } from '../session'
+import { useAsked } from '../asked'
 import type { WarehouseEvent } from '../types'
 import { fmtRange, useAction } from '../util'
 import { Badge, Msg } from './Feedback'
@@ -12,6 +13,7 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
   const { t, rich } = useI18n()
   const [ev, setEv] = useState(event)
   const act = useAction()
+  const asked = useAsked().has(event.id)
 
   // One toggle: interested, or no answer at all.
   const interested = ev.my_status === 'coming'
@@ -39,7 +41,7 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
         <div className="sale-row-top">
           {ev.image_url && <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true"><img className="sale-row-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" /></a>}
           <div className="sale-row-text">
-            <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
+            <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a>{asked && <span className="asked-chip">{t('item.asked')}</span>}</h3>
             <p className="muted small">
               {showWarehouse ? ev.warehouse_name : t('sale.pricesOnSite')}{ev.photo_urls.length > 1 ? ` · ${t('sale.photoCount', { count: ev.photo_urls.length })}` : ''}
             </p>
@@ -64,7 +66,7 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
           {fmtRange(ev.starts_at, ev.ends_at)}
           {cancelled && <> · <Badge tone="warn">{t('event.cancelled')}</Badge></>}
         </p>
-        <h3>{ev.title}</h3>
+        <h3>{ev.title}{asked && <span className="asked-chip">{t('item.asked')}</span>}</h3>
         {showWarehouse && (
           <p className="muted">
             {rich('event.at', [c => <a href={`#/w/${ev.warehouse_slug}`}><bdi>{c}</bdi></a>], { warehouse: ev.warehouse_name })}

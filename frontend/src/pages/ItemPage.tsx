@@ -5,11 +5,13 @@ import { categoryKey } from '../categories'
 import { useI18n } from '../i18n'
 import { RequestForm } from '../components/RequestForm'
 import { WarehouseBox } from '../components/WarehouseBox'
+import { useAsked } from '../asked'
 import type { Item } from '../types'
 import { fmtDate, fmtPrice, useAsync } from '../util'
 
 export default function ItemPage({ id }: { id: string }) {
   const { t } = useI18n()
+  const asked = useAsked()
   const { data: item, error, loading, reload } = useAsync(() => api.get<Item>(`/items/${id}`), [id])
 
   if (loading && !item) return <Loading />
@@ -22,13 +24,14 @@ export default function ItemPage({ id }: { id: string }) {
         <div className="detail-photo">
           <Gallery urls={item.photo_urls} alt={item.name} />
           {item.price != null && <span className="price-badge"><bdi>{fmtPrice(item.price, item.currency)}</bdi></span>}
+          <span className="photo-badges">
+            {sold ? <Badge tone="sold">{item.sold_at ? t('item.soldOn', { date: fmtDate(item.sold_at) }) : t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}
+            {item.category && <Badge tone="muted">{t(categoryKey(item.category))}</Badge>}
+            {asked.has(item.id) && <Badge tone="info">{t('item.asked')}</Badge>}
+          </span>
         </div>
         <div>
           <h1>{item.name}</h1>
-          <p>
-            {sold ? <Badge tone="sold">{item.sold_at ? t('item.soldOn', { date: fmtDate(item.sold_at) }) : t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}
-            {item.category && <> <Badge tone="muted">{t(categoryKey(item.category))}</Badge></>}
-          </p>
           {item.description && <p className="prewrap" dir="auto">{item.description}</p>}
           <WarehouseBox slug={item.warehouse_slug} name={item.warehouse_name} />
         </div>

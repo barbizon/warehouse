@@ -1,4 +1,5 @@
 import { imageSrc } from '../api'
+import { useAsked } from '../asked'
 import { useI18n } from '../i18n'
 import type { Item } from '../types'
 import { fmtPrice } from '../util'
@@ -6,11 +7,13 @@ import { fmtPrice } from '../util'
 export function ItemCard({ item }: { item: Item }) {
   const { t } = useI18n()
   const sold = item.status === 'sold'
+  const asked = useAsked().has(item.id)
   return (
     <a className={sold ? 'item is-sold' : 'item'} href={`#/item/${item.id}`}>
       <div className="item-photo">
         {item.photo_urls[0] ? <img src={imageSrc(item.photo_urls[0])} alt="" loading="lazy" /> : <span className="item-noimg">{t('item.noPhoto')}</span>}
         {sold && <span className="sold-tag">{t('item.sold')}</span>}
+        {asked && <span className="asked-tag">{t('item.asked')}</span>}
       </div>
       <div className="item-info">
         <h3>{item.name}</h3>

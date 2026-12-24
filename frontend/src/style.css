@@ -594,3 +594,29 @@ html { scroll-behavior: auto; }
 @keyframes drawer-from-start { from { transform: translateX(-100%); } to { transform: none; } }
 [dir="rtl"] .me-menu { animation-name: drawer-from-start-rtl !important; }
 @keyframes drawer-from-start-rtl { from { transform: translateX(100%); } to { transform: none; } }
+
+/* Card titles: a bit smaller so most fit one line; longer ones wrap, never cut. */
+.item-info h3 { font-size: .88rem; line-height: 1.3; }
+.sale-row-text h3, .sale-row-text p { white-space: normal; overflow: visible; text-overflow: clip; }
+.sale-row-text h3 { font-size: .93rem; line-height: 1.3; }
+
+/* "You asked" marks. */
+.asked-tag { position: absolute; bottom: 8px; inset-inline-start: 8px; background: #fff; color: var(--accent); border: 1px solid #f3c9b4; font-size: .7rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+.asked-chip { display: inline-block; margin-inline-start: 8px; vertical-align: middle; background: var(--accent-soft, #fdece3); color: var(--accent); font-size: .68rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+
+/* Item page: status and category sit on the photo's corner. */
+.photo-badges { position: absolute; bottom: 12px; inset-inline-start: 12px; z-index: 1; display: flex; gap: 6px; flex-wrap: wrap; }
+.photo-badges .badge { box-shadow: 0 1px 4px rgba(0,0,0,.15); background-color: #fff; }
+
+/* Item page separators: small soft dots, a quieter cousin of the header's line. */
+.wh-box { border: 0; position: relative; }
+.wh-box::before, .wh-box::after { content: ''; position: absolute; inset-inline: 0; height: 3px; background: radial-gradient(circle, #e7b9a1 1px, transparent 1.3px) center / 7px 3px repeat-x; }
+.wh-box::before { top: 0; }
+.wh-box::after { bottom: 0; }
+
+/* Sent: a small check that pops, then the note fades away. */
+.sent-pop { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: #2f7d4f; font-weight: 600; font-size: .9rem; animation: sent-fade 3.2s ease forwards; }
+.sent-check { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #2f7d4f; color: #fff; font-size: .8rem; animation: sent-pop .35s cubic-bezier(.3,1.6,.6,1); }
+@keyframes sent-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes sent-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sent-pop, .sent-check { animation: none; } }
