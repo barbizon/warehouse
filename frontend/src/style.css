@@ -706,3 +706,5 @@ html { scroll-behavior: auto; }
 [dir="rtl"] .wh-more-arrow { transform: scaleX(-1); }
 .wh-box-more:hover .wh-more-arrow { color: var(--accent); }
 .req-end { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.wh-box::after { display: none; }
+.wh-box-more { padding-bottom: 4px; }
