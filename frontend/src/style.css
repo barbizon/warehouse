@@ -812,3 +812,12 @@ span.inv-status { cursor: default; }
 .terms-check input { margin-top: 3px; flex: none; }
 .int-btn.is-on .int-ic svg { fill: none !important; }
 .int-btn .asked-chip { margin: 0; }
+
+/* Full sale card: the Interested icon sits on the photo's bottom edge. */
+.event-photo { position: relative; }
+.event-photo .int-solo { position: absolute; bottom: -20px; inset-inline-end: 14px; z-index: 1; }
+.event-photo .int-ic { width: 42px; height: 42px; box-shadow: 0 2px 8px rgba(0,0,0,.16); }
+.event-photo + .event-body { padding-top: 18px; }
+.rsvp:has(.int-solo) { display: flex; align-items: center; gap: 10px; }
+.event-photo .event-img { display: block; width: 100%; }
+@media (min-width: 720px) { .event-photo + .event-body { padding-top: 0; } }

@@ -44,6 +44,13 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
     <a className="int-btn" href={loginHref(currentPath())}>{star}{label}</a>
   ) : null
   const end = (rsvp || askedChip) && <div className="int-end">{rsvp ?? askedChip}</div>
+  // Full card: the icon alone, without its word, sitting on the photo's bottom edge.
+  const iconOnly = !cancelled && (user ? (
+    <button type="button" className={interested ? 'int-btn int-solo is-on' : 'int-btn int-solo'} aria-pressed={interested} aria-label={t('event.imComing')} title={t('event.imComing')} disabled={act.busy} onClick={toggle}>{star}</button>
+  ) : (
+    <a className="int-btn int-solo" href={loginHref(currentPath())} aria-label={t('event.imComing')} title={t('event.imComing')}>{star}</a>
+  ))
+  const photo = !noImage && ev.image_url
 
   // Home-page row: poster, title and the button on top; date and interest on one line underneath, so the height never changes.
   if (compact) {
@@ -69,7 +76,12 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
 
   return (
     <article className="card event">
-      {!noImage && ev.image_url && <img className="event-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />}
+      {photo && (
+        <div className="event-photo">
+          <img className="event-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />
+          {iconOnly}
+        </div>
+      )}
       <div className="event-body">
         <p className="eyebrow">
           {fmtRange(ev.starts_at, ev.ends_at)}
@@ -84,7 +96,11 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
         {ev.description && <p className="prewrap" dir="auto">{ev.description}</p>}
         {ev.coming_count > 0 && <p className="muted small">{t('event.coming', { count: ev.coming_count })}</p>}
 
-        {end && <div className="rsvp" role="group" aria-label={t('event.rsvpAria', { title: ev.title })}>{end}</div>}
+        {(askedChip || (!photo && iconOnly)) && (
+          <div className="rsvp" role="group" aria-label={t('event.rsvpAria', { title: ev.title })}>
+            {!photo && iconOnly}{askedChip}
+          </div>
+        )}
         <Msg error={act.error} />
       </div>
     </article>
