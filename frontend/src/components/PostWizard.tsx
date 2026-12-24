@@ -6,14 +6,14 @@ import { useI18n } from '../i18n'
 import { uploadImage } from '../image'
 import { navigate } from '../router'
 import { useSession } from '../session'
-import type { Item, Warehouse, WarehouseEvent } from '../types'
+import type { Item, WarehouseEvent } from '../types'
 import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
 
 type Kind = 'sale' | 'item'
 const MAX_PHOTOS = 3
 
-// Three short steps for an owner: what it is, the details, up to three photos.
+// Three short steps for a warehouse owner: what it is, the details, up to three photos.
 export function PostWizard({ onClose }: { onClose: () => void }) {
   const { user } = useSession()
   const { t } = useI18n()
@@ -21,8 +21,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
   const setStep = (n: number) => { setDir(n > step ? 'fwd' : 'back'); setStepRaw(n) }
   const [kind, setKind] = useState<Kind>('item')
-  const [warehouses, setWarehouses] = useState<Warehouse[]>([])
-  const [wid, setWid] = useState(user?.warehouse_id ?? '')
+  const wid = user?.warehouse_id ?? ''
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('unspecified')
@@ -34,14 +33,6 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const upload = useAction()
   const act = useAction()
 
-  // The main admin has no warehouse of their own: let them pick one.
-  useEffect(() => {
-    if (user?.role !== 'superadmin') return
-    void api.get<Warehouse[]>('/platform/warehouses').then(list => {
-      setWarehouses(list)
-      setWid(w => w || list[0]?.id || '')
-    })
-  }, [user?.role])
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', esc)
@@ -101,13 +92,6 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
         {step === 1 && (
           <>
             <h2 id="wz-h">{t('post.title')}</h2>
-            {warehouses.length > 1 && (
-              <Field label={t('common.warehouse')}>
-                <select value={wid} onChange={e => setWid(e.target.value)}>
-                  {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
-                </select>
-              </Field>
-            )}
             <div className="wizard-choices">
               <button type="button" className="wizard-choice wc-item" onClick={() => choose('item')}>
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z" /><circle cx="7.5" cy="8.5" r="1.5" /></svg>
