@@ -664,3 +664,44 @@ html { scroll-behavior: auto; }
 .gallery-track img { object-fit: cover; display: block; }
 .wizard .msg { margin: 8px 0 0; padding: 7px 12px; font-size: .85rem; }
 .wizard .form .check { margin-top: 2px; }
+
+/* Admin items: one slim row each. */
+.inv-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.inv-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.inv-row:first-child { border-top: 1px solid var(--line); }
+.inv-thumb { flex: 0 0 56px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--bg-soft); display: block; }
+.inv-thumb img, .inv-thumb .thumb-empty { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inv-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.inv-main strong { font-weight: 600; font-size: .95rem; line-height: 1.3; }
+.inv-actions, .inv-confirm { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.inv-status { border: 0; cursor: pointer; font: inherit; font-size: .75rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-inline-end: 4px; }
+.inv-status.is-ok { background: #e6f4ec; color: #2f7d4f; }
+.inv-status.is-sold { background: #f1f1f1; color: #6b6b6b; }
+.icon-btn { width: 34px; height: 34px; display: grid; place-items: center; border: 0; background: none; border-radius: 10px; color: var(--ink-soft); cursor: pointer; }
+.icon-btn:hover { background: var(--bg-soft); color: var(--ink); }
+.icon-btn svg { width: 19px; height: 19px; }
+
+/* Requests: compact entries separated by lines, no boxes. */
+.req-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.req-head h1 { margin: 0; }
+.req-list { display: grid; }
+.req { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
+.req:first-child { border-top: 1px solid var(--line); }
+.req-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.req-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.req-who a { font-size: .82rem; }
+.req-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.req-text { margin: 2px 0 0; font-size: 1rem; }
+.req-reply { margin-top: 8px; padding: 8px 12px; border-inline-start: 3px solid var(--accent); background: #fff7f2; border-radius: 0 10px 10px 0; }
+.req-reply p { margin: 0; }
+.req-reply .req-meta { margin-bottom: 2px; }
+.req-actions { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.req-actions:empty { display: none; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-size: .85rem; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
+
+/* "More items" sits under the shop line: its own row, grid icon, arrow at the end. */
+.wh-box-more { display: flex; align-items: center; gap: 10px; padding: 2px 0 12px; font-size: .9rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.wh-more-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; border: 1.5px dashed #e7b9a1; color: var(--accent); }
+.wh-more-arrow { margin-inline-start: auto; color: var(--ink-soft); }
+[dir="rtl"] .wh-more-arrow { transform: scaleX(-1); }
+.wh-box-more:hover .wh-more-arrow { color: var(--accent); }

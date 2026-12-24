@@ -50,7 +50,7 @@ function ReplyForm({ req, onSaved, onCancel }: { req: AdminRequest; onSaved: (r:
   )
 }
 
-export default function StaffRequests() {
+export default function StaffRequests({ embedded = false }: { embedded?: boolean }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
   if (!user || !isStaff(user)) {
@@ -61,11 +61,11 @@ export default function StaffRequests() {
       </>
     )
   }
-  return <List user={user} />
+  return <List user={user} embedded={embedded} />
 }
 
 // General requests and questions about this owner's items. Owners answer; the main admin sees every answer and closes requests.
-function List({ user }: { user: User }) {
+function List({ user, embedded }: { user: User; embedded: boolean }) {
   const { t, rich } = useI18n()
   const owner = user.role === 'owner'
   const { data, error, loading, reload, mutate } = useAsync(() => api.get<AdminRequest[]>('/admin/requests'), [])
@@ -86,34 +86,36 @@ function List({ user }: { user: User }) {
 
   return (
     <>
-      <header className="page-head"><h1>{t('staffReq.title')}</h1></header>
-      {owner && <PushPanel hint={t('staffReq.pushHint')} />}
-      <div className="seg" role="group" aria-label={t('adminReq.filter')}>
+      <header className="page-head req-head">
+        <h1>{t(embedded ? 'requests.title' : 'staffReq.title')}</h1>
+        <div className="seg" role="group" aria-label={t('adminReq.filter')}>
         {(['all', 'pending', 'answered', 'closed'] as const).map(f => (
           <button key={f} type="button" className={filter === f ? 'is-active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {t(STATUS_LABEL[f])}
           </button>
         ))}
-      </div>
+        </div>
+      </header>
+      {owner && <PushPanel hint={t('staffReq.pushHint')} />}
       <Msg error={act.error} />
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && shown.length === 0 && <Empty>{t('adminReq.none')}</Empty>}
-      <div className="stack">
+      <div className="req-list">
         {shown.map(r => (
-          <article key={r.id} className="card request">
-            <p className="eyebrow">
+          <article key={r.id} className="req">
+            <div className="req-top">
+              <span className="req-who"><strong>{r.visitor_name}</strong>{r.visitor_email && <a className="muted" href={`mailto:${r.visitor_email}`}><bdi dir="ltr">{r.visitor_email}</bdi></a>}</span>
+              <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+            </div>
+            <p className="req-meta muted small">
               {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
-                : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a> : t('staffReq.general')} · {fmtDate(r.created_at)} · <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+                : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a> : t('staffReq.general')} · {fmtDate(r.created_at)}
             </p>
-            <p className="small">
-              <strong>{r.visitor_name}</strong>
-              {r.visitor_email && <> · <a href={`mailto:${r.visitor_email}`}><bdi dir="ltr">{r.visitor_email}</bdi></a></>}
-            </p>
-            <p className="prewrap" dir="auto">{r.description}</p>
+            <p className="req-text prewrap" dir="auto">{r.description}</p>
             {r.replies.map(rp => (
-              <div key={rp.warehouse_slug} className="reply">
-                <p className="eyebrow">
+              <div key={rp.warehouse_slug} className="req-reply">
+                <p className="req-meta muted small">
                   {owner ? t('adminReq.yourReply', { date: fmtDate(rp.updated_at) }) : t('requests.replyFrom', { name: rp.warehouse_name, date: fmtDate(rp.updated_at) })}
                   {rp.price !== null && <span className="price-chip"><bdi>{fmtPrice(rp.price, rp.currency)}</bdi></span>}
                 </p>
@@ -131,14 +133,14 @@ function List({ user }: { user: User }) {
                 }}
               />
             ) : (
-              <div className="row">
+              <div className="req-actions">
                 {owner && r.status !== 'closed' && (
                   <button type="button" className="btn btn-sm" onClick={() => setReplying(r.id)}>{r.replies.length ? t('adminReq.editReply') : t('adminReq.reply')}</button>
                 )}
                 {(!owner || r.item || r.sale) && (r.status === 'closed' ? (
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setStatus(r, r.replies.length ? 'answered' : 'pending')} disabled={act.busy}>{t('adminReq.reopen')}</button>
+                  <button type="button" className="link-btn" onClick={() => setStatus(r, r.replies.length ? 'answered' : 'pending')} disabled={act.busy}>{t('adminReq.reopen')}</button>
                 ) : (
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setStatus(r, 'closed')} disabled={act.busy}>{t('adminReq.close')}</button>
+                  <button type="button" className="link-btn" onClick={() => setStatus(r, 'closed')} disabled={act.busy}>{t('adminReq.close')}</button>
                 ))}
               </div>
             )}

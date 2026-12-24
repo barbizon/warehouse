@@ -1,6 +1,7 @@
 import { api, imageSrc } from '../api'
 import { Badge, Empty, ErrorBox, Loading } from '../components/Feedback'
 import { PushPanel } from '../components/PushPanel'
+import StaffRequests from './StaffRequests'
 import { useI18n } from '../i18n'
 import { loginHref } from '../router'
 import { useSession } from '../session'
@@ -23,14 +24,8 @@ export default function Requests() {
       </>
     )
   }
-  if (user.role !== 'visitor') {
-    return (
-      <>
-        <h1>{t('requests.title')}</h1>
-        <p className="muted">{rich('requests.staff', [c => <a href="#/admin/requests">{c}</a>])}</p>
-      </>
-    )
-  }
+  // Staff see the requests they answer, right here.
+  if (user.role !== 'visitor') return <StaffRequests embedded />
 
   return (
     <>
@@ -39,19 +34,21 @@ export default function Requests() {
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && <Empty>{t('requests.empty')}</Empty>}
-      <div className="stack">
+      <div className="req-list">
         {data?.map(r => (
-          <article key={r.id} className="card request">
-            <p className="eyebrow">
-              {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
-                : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a>
-                : t('requests.general')} · {fmtDate(r.created_at)} · <Badge tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
-            </p>
-            <p className="prewrap" dir="auto">{r.description}</p>
-            {r.replies.length === 0 && r.status !== 'closed' && <p className="muted small">{t('requests.waiting')}</p>}
+          <article key={r.id} className="req">
+            <div className="req-top">
+              <span className="req-meta muted small">
+                {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
+                  : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a>
+                  : t('requests.general')} · {fmtDate(r.created_at)}
+              </span>
+              <Badge tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+            </div>
+            <p className="req-text prewrap" dir="auto">{r.description}</p>
             {r.replies.map(rp => (
-              <div key={rp.warehouse_slug} className="reply">
-                <p className="eyebrow">
+              <div key={rp.warehouse_slug} className="req-reply">
+                <p className="req-meta muted small">
                   {t('requests.replyFrom', { name: rp.warehouse_name, date: fmtDate(rp.updated_at) })}
                   {rp.price !== null && <span className="price-chip"><bdi>{fmtPrice(rp.price, rp.currency)}</bdi></span>}
                 </p>

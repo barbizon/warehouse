@@ -21,7 +21,6 @@ export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
           <span className="wh-box-name"><bdi>{name}</bdi></span>
           {hasDetails && <svg className="wh-box-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>}
         </button>
-        <a className="wh-box-more" href={`#/w/${slug}/collection`}>{t('itemPage.moreItems')}</a>
       </div>
       {open && w && (
         <div className="wh-box-body">
@@ -30,6 +29,13 @@ export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
           {w.description && <p className="prewrap small" dir="auto">{w.description}</p>}
         </div>
       )}
+      <a className="wh-box-more" href={`#/w/${slug}/collection`}>
+        <span className="wh-more-ic" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
+        </span>
+        <span>{t('itemPage.moreItems')}</span>
+        <svg className="wh-more-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+      </a>
     </section>
   )
 }

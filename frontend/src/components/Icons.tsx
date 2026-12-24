@@ -30,3 +30,9 @@ export const HeartIcon = () => (
 export const PlusIcon = () => (
   <svg {...p}><path d="M12 5v14M5 12h14" /></svg>
 )
+export const PencilIcon = () => (
+  <svg {...p}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
+)
+export const TrashIcon = () => (
+  <svg {...p}><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg>
+)

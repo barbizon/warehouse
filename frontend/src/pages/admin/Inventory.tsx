@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
-import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
+import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
+import { PencilIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import { CATEGORIES, categoryKey } from '../../categories'
 import type { Item } from '../../types'
@@ -112,32 +113,34 @@ export default function Inventory({ wid }: { wid: string }) {
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && shown.length === 0 && <Empty>{t('inventory.none')}</Empty>}
-      <div className="stack">
+      <ul className="inv-list">
         {shown.map(it => (
-          <article key={it.id} className="card row-card">
-            {it.photo_urls[0] ? <img className="thumb-img" src={imageSrc(it.photo_urls[0])} alt="" loading="lazy" /> : <div className="thumb-img thumb-empty" aria-hidden="true" />}
-            <div className="grow">
-              <h3>{it.name} {it.status === 'sold' ? <Badge tone="sold">{t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}</h3>
-              <p className="muted small">{t(categoryKey(it.category))} · <bdi>{fmtPrice(it.price, it.currency)}</bdi> · {t('inventory.photos', { count: it.photo_urls.length })}</p>
-              <div className="row">
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(it)}>{t('common.edit')}</button>
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => toggle(it)} disabled={act.busy}>
-                  {it.status === 'sold' ? t('inventory.markAvailable') : t('inventory.markSold')}
-                </button>
-                {confirmId === it.id ? (
-                  <>
-                    <span className="small">{t('inventory.confirmDelete', { name: it.name })}</span>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(it.id)} disabled={act.busy}>{act.busy ? t('common.deleting') : t('common.yesDelete')}</button>
-                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={act.busy}>{t('common.keep')}</button>
-                  </>
-                ) : (
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId(it.id)}>{t('common.delete')}</button>
-                )}
-              </div>
+          <li key={it.id} className="inv-row">
+            <a href={`#/item/${it.id}`} className="inv-thumb" aria-label={it.name}>
+              {it.photo_urls[0] ? <img src={imageSrc(it.photo_urls[0])} alt="" loading="lazy" /> : <span className="thumb-empty" aria-hidden="true" />}
+            </a>
+            <div className="inv-main">
+              <strong>{it.name}</strong>
+              <span className="muted small">{t(categoryKey(it.category))} · <bdi>{fmtPrice(it.price, it.currency)}</bdi></span>
             </div>
-          </article>
+            {confirmId === it.id ? (
+              <div className="inv-confirm">
+                <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(it.id)} disabled={act.busy}>{act.busy ? t('common.deleting') : t('common.yesDelete')}</button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={act.busy}>{t('common.keep')}</button>
+              </div>
+            ) : (
+              <div className="inv-actions">
+                <button type="button" className={`inv-status ${it.status === 'sold' ? 'is-sold' : 'is-ok'}`} onClick={() => toggle(it)} disabled={act.busy}
+                  title={it.status === 'sold' ? t('inventory.markAvailable') : t('inventory.markSold')}>
+                  {it.status === 'sold' ? t('item.sold') : t('item.available')}
+                </button>
+                <button type="button" className="icon-btn" onClick={() => setEditing(it)} aria-label={`${t('common.edit')}: ${it.name}`} title={t('common.edit')}><PencilIcon /></button>
+                <button type="button" className="icon-btn" onClick={() => setConfirmId(it.id)} aria-label={`${t('common.delete')}: ${it.name}`} title={t('common.delete')}><TrashIcon /></button>
+              </div>
+            )}
+          </li>
         ))}
-      </div>
+      </ul>
     </>
   )
 }
