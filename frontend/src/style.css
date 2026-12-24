@@ -727,3 +727,4 @@ html { scroll-behavior: auto; }
 .req + .req::before { content: ''; position: absolute; top: 0; inset-inline: 0; height: 3px; background: radial-gradient(circle, #e7c3b0 1px, transparent 1.3px) center / 8px 3px repeat-x; }
 .req-sub { margin: 14px 0 0; }
 .req-list + .req-sub { margin-top: 22px; }
+.main > .req-head { margin-bottom: 12px; }
