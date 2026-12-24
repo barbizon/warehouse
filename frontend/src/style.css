@@ -416,3 +416,11 @@ html { scroll-behavior: auto; }
 .push-text .push-ios { margin-top: 4px; font-size: .75rem; color: var(--ink-soft); }
 .push-go { flex: none; align-self: center; border-radius: 999px; background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (max-width: 520px) { .push-banner { flex-wrap: wrap; } .push-go { width: 100%; } }
+/* Account menu: a standard side drawer, edge to edge and full height, sliding in. */
+.me-menu { top: 0 !important; bottom: 0 !important; inset-inline-end: 0 !important; width: min(300px, 82vw) !important; border-radius: 0 !important; padding: calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)) !important; box-shadow: 0 0 40px rgba(0,0,0,.18) !important; animation: drawer-in .22s ease-out; }
+.me-backdrop { animation: fade-in .22s ease-out; }
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+[dir="rtl"] .me-menu { animation-name: drawer-in-rtl; }
+@keyframes drawer-in-rtl { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .me-menu, .me-backdrop { animation: none; } }
