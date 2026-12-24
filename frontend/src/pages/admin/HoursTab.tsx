@@ -46,9 +46,9 @@ export default function HoursTab({ wid }: { wid: string }) {
                 {day.length === 0 && <span className="muted small">{t('hours.closed')}</span>}
                 {day.map(({ r, i }) => (
                   <span key={i} className="hours-range">
-                    <input type="time" step={900} value={r.opens} aria-label={t('hours.opens')} onChange={e => set(list.map((x, j) => (j === i ? { ...x, opens: e.target.value } : x)))} />
+                    <TimeSelect value={r.opens} label={t('hours.opens')} onChange={v => set(list.map((x, j) => (j === i ? { ...x, opens: v } : x)))} />
                     <span aria-hidden="true">–</span>
-                    <input type="time" step={900} value={r.closes} aria-label={t('hours.closes')} onChange={e => set(list.map((x, j) => (j === i ? { ...x, closes: e.target.value } : x)))} />
+                    <TimeSelect value={r.closes} label={t('hours.closes')} onChange={v => set(list.map((x, j) => (j === i ? { ...x, closes: v } : x)))} />
                     <button type="button" className="icon-btn" aria-label={t('common.remove')} onClick={() => set(list.filter((_, j) => j !== i))}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
                     </button>
@@ -74,4 +74,16 @@ export default function HoursTab({ wid }: { wid: string }) {
 function addHours(time: string, h: number): string {
   const [hh, mm] = time.split(':').map(Number)
   return `${String(Math.min(23, hh + h)).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+}
+
+// Half-hour steps, 24-hour clock, the same on every phone.
+const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+
+function TimeSelect({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
+  const options = TIMES.includes(value) ? TIMES : [...TIMES, value].sort()
+  return (
+    <select className="time-sel" dir="ltr" value={value} aria-label={label} onChange={e => onChange(e.target.value)}>
+      {options.map(v => <option key={v} value={v}>{v}</option>)}
+    </select>
+  )
 }
