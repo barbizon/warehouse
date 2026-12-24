@@ -152,6 +152,8 @@ export type Limits = { max_active_items: number; max_active_sales: number; items
 export type LimitOverrides = { [K in keyof Limits]: number | null }
 export type WarehouseLimits = {
   trusted: boolean
+  allow_hours: boolean
+  allow_news: boolean
   defaults: Limits
   overrides: LimitOverrides
   limits: Limits

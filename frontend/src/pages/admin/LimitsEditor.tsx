@@ -16,16 +16,18 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
   const { t } = useI18n()
   const { data } = useAsync(() => api.get<WarehouseLimits>(`/platform/warehouses/${wid}/limits`), [wid])
   const [vals, setVals] = useState<Record<string, string> | null>(null)
+  const [feat, setFeat] = useState<{ allow_hours: boolean; allow_news: boolean } | null>(null)
   const act = useAction()
   if (!data) return null
   const v = vals ?? Object.fromEntries(KEYS.map(k => [k, data.overrides[k] == null ? '' : String(data.overrides[k])]))
+  const f = feat ?? { allow_hours: data.allow_hours, allow_news: data.allow_news }
   const save = (e: FormEvent) => {
     e.preventDefault()
     const body = Object.fromEntries(KEYS.map(k => [k, v[k].trim() === '' ? null : Number(v[k])])) as LimitOverrides
     if (KEYS.some(k => body[k] != null && !(Number.isInteger(body[k]) && (body[k] as number) >= 0))) return act.fail(t('limits.invalid'))
     if (body.photos_per_post != null && (body.photos_per_post < 1 || body.photos_per_post > 12)) return act.fail(t('srv.photosRange'))
     return act.run(async () => {
-      await api.put(`/platform/warehouses/${wid}/limits`, body)
+      await api.put(`/platform/warehouses/${wid}/limits`, { ...body, ...f })
       onDone()
     })
   }
@@ -39,6 +41,8 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
           </Field>
         ))}
       </div>
+      <label className="check"><input type="checkbox" checked={f.allow_hours} onChange={e => setFeat({ ...f, allow_hours: e.target.checked })} /> {t('plans.hours')}</label>
+      <label className="check"><input type="checkbox" checked={f.allow_news} onChange={e => setFeat({ ...f, allow_news: e.target.checked })} /> {t('plans.news')}</label>
       <div className="form-actions">
         <button className="btn btn-sm" type="submit" disabled={act.busy}>{t('common.save')}</button>
         <button className="btn btn-sm btn-ghost" type="button" onClick={onDone}>{t('common.cancel')}</button>
@@ -46,6 +50,15 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
       <Msg error={act.error} />
     </form>
   )
+}
+
+/** For the owner's Hours and Updates tabs: whether the warehouse may use them. */
+export function useFeatures(wid: string): { hours: boolean; news: boolean } | null {
+  const { user } = useSession()
+  const owner = user?.role === 'owner'
+  const { data } = useAsync(() => (owner ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid, owner])
+  if (!owner) return { hours: true, news: true }
+  return data ? { hours: data.allow_hours, news: data.allow_news } : null
 }
 
 function usedOf(l: WarehouseLimits, k: keyof Limits): number {

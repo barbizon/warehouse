@@ -5,6 +5,7 @@ import { DAY_KEYS } from '../../components/OpenStatus'
 import type { OpenRange } from '../../hours'
 import { useI18n } from '../../i18n'
 import { useAction, useAsync } from '../../util'
+import { useFeatures } from './LimitsEditor'
 
 /** The warehouse's weekly opening hours: each day closed or up to three time windows. */
 export default function HoursTab({ wid }: { wid: string }) {
@@ -12,6 +13,8 @@ export default function HoursTab({ wid }: { wid: string }) {
   const { data, error, loading, reload } = useAsync(() => api.get<OpenRange[]>(`/admin/warehouses/${wid}/hours`), [wid])
   const [rows, setRows] = useState<OpenRange[] | null>(null)
   const act = useAction()
+  const features = useFeatures(wid)
+  if (features && !features.hours) return <p className="msg plans-note">{t('plans.noHours')}</p>
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />
   const list = rows ?? data

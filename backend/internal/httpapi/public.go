@@ -126,7 +126,7 @@ func (s *Server) allItems(c *fiber.Ctx) error {
 // latestAnnouncements lists the newest posts of every active warehouse.
 func (s *Server) latestAnnouncements(c *fiber.Ctx) error {
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Announcement],
-		announcementSelect+`WHERE warehouse_id IN (SELECT id FROM warehouses WHERE active) ORDER BY published_at DESC LIMIT 6`)
+		announcementSelect+`WHERE warehouse_id IN (SELECT id FROM warehouses WHERE active AND (allow_news OR trusted)) ORDER BY published_at DESC LIMIT 6`)
 	if err != nil {
 		return err
 	}
@@ -163,7 +163,7 @@ func (s *Server) warehouseAnnouncements(c *fiber.Ctx) error {
 		return err
 	}
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Announcement],
-		announcementSelect+`WHERE warehouse_id=$1 ORDER BY published_at DESC LIMIT 100`, w.ID)
+		announcementSelect+`WHERE warehouse_id=$1 AND EXISTS(SELECT 1 FROM warehouses WHERE id=$1 AND (allow_news OR trusted)) ORDER BY published_at DESC LIMIT 100`, w.ID)
 	if err != nil {
 		return err
 	}

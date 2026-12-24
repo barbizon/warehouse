@@ -31,7 +31,8 @@ const maxRangesPerDay = 3
 
 func (s *Server) hoursOf(c *fiber.Ctx, wid string) ([]OpenRange, error) {
 	return many(c.UserContext(), s, pgx.RowToStructByPos[OpenRange],
-		`SELECT weekday, to_char(opens, 'HH24:MI'), to_char(closes, 'HH24:MI') FROM warehouse_hours WHERE warehouse_id=$1 ORDER BY weekday, opens`, wid)
+		`SELECT h.weekday, to_char(h.opens, 'HH24:MI'), to_char(h.closes, 'HH24:MI') FROM warehouse_hours h JOIN warehouses w ON w.id=h.warehouse_id
+		WHERE h.warehouse_id=$1 AND (w.allow_hours OR w.trusted) ORDER BY h.weekday, h.opens`, wid)
 }
 
 // GET /warehouses/:slug/hours
@@ -60,7 +61,7 @@ func (s *Server) allHours(c *fiber.Ctx) error {
 		(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 		h.weekday, to_char(h.opens, 'HH24:MI'), to_char(h.closes, 'HH24:MI')
 		FROM warehouse_hours h JOIN warehouses w ON w.id=h.warehouse_id
-		WHERE w.active ORDER BY w.name, w.id, h.weekday, h.opens`)
+		WHERE w.active AND (w.allow_hours OR w.trusted) ORDER BY w.name, w.id, h.weekday, h.opens`)
 	if err != nil {
 		return err
 	}
@@ -95,6 +96,9 @@ func (s *Server) adminHours(c *fiber.Ctx) error {
 
 // PUT /admin/warehouses/:wid/hours replaces the whole weekly schedule.
 func (s *Server) setHours(c *fiber.Ctx) error {
+	if err := s.requireFeature(c, false); err != nil {
+		return err
+	}
 	var in []OpenRange
 	if err := c.BodyParser(&in); err != nil {
 		return badRequest("send the opening hours as a list")

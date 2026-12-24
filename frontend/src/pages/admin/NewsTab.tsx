@@ -4,6 +4,7 @@ import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { ImageField } from '../../components/ImageFields'
 import { useI18n } from '../../i18n'
+import { useFeatures } from './LimitsEditor'
 import { PencilIcon, TrashIcon } from '../../components/Icons'
 import type { Announcement } from '../../types'
 import { fmtDate, useAction, useAsync } from '../../util'
@@ -44,6 +45,7 @@ function NewsForm({ wid, news, onDone, onCancel }: { wid: string; news: Announce
 
 export default function NewsTab({ wid }: { wid: string }) {
   const { t } = useI18n()
+  const features = useFeatures(wid)
   const { data, error, loading, reload } = useAsync(() => api.get<Announcement[]>(`/admin/warehouses/${wid}/announcements`), [wid])
   const [editing, setEditing] = useState<Announcement | 'new' | null>(null)
   const [confirmId, setConfirmId] = useState('')
@@ -70,6 +72,7 @@ export default function NewsTab({ wid }: { wid: string }) {
     )
   }
 
+  if (features && !features.news) return <p className="msg plans-note">{t('plans.noNews')}</p>
   return (
     <>
       <div className="section-head tab-head">

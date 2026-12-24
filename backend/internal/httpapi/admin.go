@@ -506,6 +506,9 @@ func (s *Server) adminAnnouncements(c *fiber.Ctx) error {
 }
 
 func (s *Server) createAnnouncement(c *fiber.Ctx) error {
+	if err := s.requireFeature(c, true); err != nil {
+		return err
+	}
 	var in announcementInput
 	if err := parseBody(c, &in); err != nil {
 		return err
@@ -523,6 +526,9 @@ func (s *Server) createAnnouncement(c *fiber.Ctx) error {
 }
 
 func (s *Server) updateAnnouncement(c *fiber.Ctx) error {
+	if err := s.requireFeature(c, true); err != nil {
+		return err
+	}
 	var in announcementInput
 	if err := parseBody(c, &in); err != nil {
 		return err

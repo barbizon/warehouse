@@ -985,3 +985,36 @@ func TestWarehousePlans(t *testing.T) {
 	}
 	e.do("PATCH", url, admin, map[string]any{"plan": nil}, 200, nil)
 }
+
+func TestPlanDefsCopyOnMove(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "free"}, 200, nil)
+	var l warehouseLimits
+	e.do("GET", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, nil, 200, &l)
+	if l.Limits.ItemsPerMonth != 5 || l.Limits.PhotosPerPost != 1 || l.AllowHours || l.AllowNews {
+		t.Fatalf("free plan not copied: %+v", l)
+	}
+	// Free has no opening hours and no updates.
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 403, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/announcements", owner, map[string]any{"title": "Hi", "body": "News"}, 403, nil)
+
+	// Editing the plan later does not change the warehouse already on it.
+	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"price": 0, "max_active_items": 9, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "hours": true, "news": false}, 200, nil)
+	e.do("GET", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, nil, 200, &l)
+	if l.Limits.ItemsPerMonth != 5 || l.AllowHours {
+		t.Fatalf("plan edit leaked into the warehouse: %+v", l)
+	}
+	var defs []PlanDef
+	e.do("GET", "/api/v1/platform/plan-defs", admin, nil, 200, &defs)
+	if len(defs) != 3 || defs[0].ItemsPerMonth != 9 {
+		t.Fatalf("plan defs: %+v", defs)
+	}
+	// The admin can still change one warehouse by hand.
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"items_per_month": 7, "allow_hours": true}, 200, &l)
+	if l.Limits.ItemsPerMonth != 7 || !l.AllowHours {
+		t.Fatalf("manual change: %+v", l)
+	}
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 200, nil)
+}
