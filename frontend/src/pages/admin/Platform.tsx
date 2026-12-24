@@ -93,7 +93,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
               <button type="button" className={limitsFor === w.id ? 'icon-btn is-on' : 'icon-btn'} aria-expanded={limitsFor === w.id} onClick={() => setLimitsFor(limitsFor === w.id ? '' : w.id)}
                 aria-label={`${t('limits.title')}: ${w.name}`} title={t('limits.title')}><GaugeIcon /></button>
             </div>
-            {limitsFor === w.id && <div className="inv-more"><WarehouseLimitsEditor wid={w.id} onDone={() => setLimitsFor('')} /></div>}
+            {limitsFor === w.id && <div className="inv-more"><WarehouseLimitsEditor wid={w.id} onDone={() => { setLimitsFor(''); plans.reload() }} /></div>}
           </li>
         ))}
       </ul>
