@@ -1058,3 +1058,10 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .inv-more .limits-form .check { margin: 8px 0 0; font-size: .85rem; }
 .inv-more .limits-form > .muted { margin: 0 0 4px; font-size: .75rem; }
 .inv-more .limits-form .form-actions { margin-top: 10px; gap: 8px; }
+.inv-more .limits-form { display: block; }
+.inv-more .limits-form .check + .check { margin-top: 4px; }
+/* System warehouse rows on phones: name on its own line, controls under it. */
+@media (max-width: 480px) {
+  .inv-row.inv-wrap .inv-main { flex: 1 1 calc(100% - 60px); }
+  .inv-row.inv-wrap .inv-actions { flex: 1 1 100%; justify-content: flex-start; padding-inline-start: 52px; }
+}
