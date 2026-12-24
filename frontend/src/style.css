@@ -824,3 +824,6 @@ span.inv-status { cursor: default; }
 /* Marked as interested: green, so it reads as "done", not as an alert. */
 .int-btn.is-on .int-ic { background: #2f8a57; border-color: #2f8a57; color: #fff; }
 .int-btn.is-on .int-label { color: #2f8a57; }
+/* Thumbs-up: filled when marked; the question badge sits apart under the button. */
+.int-btn.is-on .int-ic svg { fill: currentColor !important; }
+.int-end { gap: 8px; }

@@ -26,24 +26,23 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
 
   const cancelled = ev.status === 'cancelled'
 
-  // Interested: a round calendar icon, "+" before and a tick once marked. Underneath: the word,
-  // or in its place the state of a question asked about the sale.
+  // Interested: a round thumbs-up icon, filled once marked. Underneath: the word, unless a question
+  // about the sale has a state to show; that badge sits apart, below the button.
   const star = (
     <span className="int-ic" aria-hidden="true">
       <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" />
-        {interested ? <path d="m9 15 2 2 4-4" /> : <path d="M12 13v5M9.5 15.5h5" />}
+        <path d="M7 11v9H4v-9z" /><path d="M7 11l4-7a2 2 0 0 1 2.8 2.2L13 10h5.5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.3 20H7" />
       </svg>
     </span>
   )
   const askedChip = asked && <span className={`asked-chip is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>
-  const label = askedChip || <span className="int-label">{t('event.imComing')}</span>
+  const label = !askedChip && <span className="int-label">{t('event.imComing')}</span>
   const rsvp = !cancelled && user ? (
     <button type="button" className={interested ? 'int-btn is-on' : 'int-btn'} aria-pressed={interested} aria-label={t('event.imComing')} disabled={act.busy} onClick={toggle}>{star}{label}</button>
   ) : !cancelled && !user ? (
     <a className="int-btn" href={loginHref(currentPath())}>{star}{label}</a>
   ) : null
-  const end = (rsvp || askedChip) && <div className="int-end">{rsvp ?? askedChip}</div>
+  const end = (rsvp || askedChip) && <div className="int-end">{rsvp}{askedChip}</div>
   // Full card: the icon alone, without its word, sitting on the photo's bottom edge.
   const iconOnly = !cancelled && (user ? (
     <button type="button" className={interested ? 'int-btn int-solo is-on' : 'int-btn int-solo'} aria-pressed={interested} aria-label={t('event.imComing')} title={t('event.imComing')} disabled={act.busy} onClick={toggle}>{star}</button>
