@@ -136,7 +136,6 @@ export const en = {
   'itemPage.notFound': 'Item not found.',
   'itemPage.back': '{warehouse} collection',
   'itemPage.warehousePage': 'Warehouse page',
-  'itemPage.moreItems': 'More items',
   'itemPage.at': 'At <0>{warehouse}</0>',
   'itemPage.askTitle': 'Ask about this item',
   'itemPage.askPlaceholder': 'Is it still here? Can you hold it for me? What are the measurements?',

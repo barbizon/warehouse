@@ -4,7 +4,7 @@ import { useI18n } from '../i18n'
 import type { Warehouse } from '../types'
 import { useAsync } from '../util'
 
-/** The item's warehouse: name and a link to its other items always shown; details open on tap. */
+/** The item's warehouse: name and a link to its page always shown; details open on tap. */
 export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
@@ -29,12 +29,6 @@ export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
           {w.description && <p className="prewrap small" dir="auto">{w.description}</p>}
         </div>
       )}
-      <a className="wh-box-more" href={`#/w/${slug}/collection`}>
-        <span className="wh-more-ic" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
-        </span>
-        <span>{t('itemPage.moreItems')}</span>
-      </a>
       <a className="wh-box-more" href={`#/w/${slug}`}>
         <span className="wh-more-ic" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg>
