@@ -27,7 +27,7 @@ export default function ItemPage({ id }: { id: string }) {
           <span className="photo-badges">
             {sold ? <Badge tone="sold">{item.sold_at ? t('item.soldOn', { date: fmtDate(item.sold_at) }) : t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}
             {item.category && <Badge tone="muted">{t(categoryKey(item.category))}</Badge>}
-            {asked.has(item.id) && <Badge tone="info">{t('item.asked')}</Badge>}
+            {asked.get(item.id) && <Badge tone={asked.get(item.id) === 'replied' ? 'ok' : 'warn'}>{t(asked.get(item.id) === 'replied' ? 'asked.replied' : 'asked.waiting')}</Badge>}
           </span>
         </div>
         <div>

@@ -620,3 +620,4 @@ html { scroll-behavior: auto; }
 @keyframes sent-pop { from { transform: scale(0); } to { transform: scale(1); } }
 @keyframes sent-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sent-pop, .sent-check { animation: none; } }
+.asked-tag.is-replied, .asked-chip.is-replied { background: #e6f4ec; color: #2f7d4f; border-color: #bfe0cc; }

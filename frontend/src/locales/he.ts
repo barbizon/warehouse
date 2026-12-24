@@ -43,7 +43,8 @@ export const he: Dict = {
 
   // Item status
   'item.available': 'זמין',
-  'item.asked': 'שאלת',
+  'asked.waiting': 'מחכה לתשובה',
+  'asked.replied': 'יש תשובה',
   'item.sold': 'נמכר',
   'item.soldSr': 'נמכר.',
   'item.noPhoto': 'אין תמונה',

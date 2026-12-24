@@ -46,7 +46,8 @@ export const en = {
 
   // Item status
   'item.available': 'Available',
-  'item.asked': 'You asked',
+  'asked.waiting': 'Waiting for answer',
+  'asked.replied': 'Answered',
   'item.sold': 'Sold',
   'item.soldSr': 'Sold.',
   'item.noPhoto': 'No photo',
