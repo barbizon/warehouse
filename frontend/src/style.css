@@ -821,3 +821,6 @@ span.inv-status { cursor: default; }
 .rsvp:has(.int-solo) { display: flex; align-items: center; gap: 10px; }
 .event-photo .event-img { display: block; width: 100%; }
 @media (min-width: 720px) { .event-photo + .event-body { padding-top: 0; } }
+/* Marked as interested: green, so it reads as "done", not as an alert. */
+.int-btn.is-on .int-ic { background: #2f8a57; border-color: #2f8a57; color: #fff; }
+.int-btn.is-on .int-label { color: #2f8a57; }
