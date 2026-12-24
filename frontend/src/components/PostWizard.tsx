@@ -119,7 +119,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
               <Field label={kind === 'sale' ? t('common.title') : t('common.name')}><input value={title} onChange={e => setTitle(e.target.value)} autoFocus /></Field>
               <Field label={t('common.description')}><textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} /></Field>
               {kind === 'item' ? (
-                <div className="two">
+                <div className="two wz-two">
                   <Field label={t('common.price')}><input inputMode="decimal" dir="ltr" value={price} onChange={e => setPrice(e.target.value)} /></Field>
                   <Field label={t('common.category')}>
                     <select value={category} onChange={e => setCategory(e.target.value)}>
@@ -129,8 +129,8 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
                 </div>
               ) : (
                 <>
-                  <Field label={t('post.date')}><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-                  <div className="two">
+                  <div className="wz-when">
+                    <Field label={t('post.date')}><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
                     <Field label={t('post.from')}><input type="time" value={from} onChange={e => setFrom(e.target.value)} /></Field>
                     <Field label={t('post.to')}><input type="time" value={to} onChange={e => setTo(e.target.value)} /></Field>
                   </div>
