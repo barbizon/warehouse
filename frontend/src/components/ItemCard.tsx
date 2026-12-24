@@ -19,10 +19,9 @@ export function ItemCard({ item }: { item: Item }) {
         {asked && <span className={`asked-tag is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>}
       </div>
       <div className="item-info">
+        <RatingSummary avg={item.warehouse_rating_avg} count={item.warehouse_rating_count} />
         <h3>{item.name}</h3>
-        <p className="price">{sold ? <span className="sr-only">{t('item.soldSr')} </span> : null}<bdi>{fmtPrice(item.price, item.currency)}</bdi>
-          <RatingSummary avg={item.warehouse_rating_avg} count={item.warehouse_rating_count} />
-        </p>
+        <p className="price">{sold ? <span className="sr-only">{t('item.soldSr')} </span> : null}<bdi>{fmtPrice(item.price, item.currency)}</bdi></p>
       </div>
     </a>
     <FavButton id={item.id} name={item.name} count={item.fav_count} />

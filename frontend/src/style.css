@@ -919,3 +919,8 @@ span.inv-status { cursor: default; }
 .item-info .price { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .item-info .price .rating-sum { font-size: .72rem; font-weight: 600; }
 .rating-sum .muted { font-weight: 500; }
+.item-info .price { display: block; }
+.item-info > .rating-sum { display: flex; margin: 0 0 2px; font-size: .72rem; font-weight: 600; }
+.sale-row-pic { display: grid; justify-items: center; gap: 3px; flex-shrink: 0; }
+.sale-row-pic .rating-sum { font-size: .68rem; }
+.sale-row-pic .rating-sum .muted { display: none; }

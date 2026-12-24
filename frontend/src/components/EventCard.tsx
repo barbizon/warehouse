@@ -57,16 +57,21 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
     return (
       <article className="card sale-row">
         <div className="sale-row-top">
-          {ev.image_url && <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true"><img className="sale-row-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" /></a>}
+          {ev.image_url && (
+            <span className="sale-row-pic">
+              <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true"><img className="sale-row-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" /></a>
+              <RatingSummary avg={ev.warehouse_rating_avg} count={ev.warehouse_rating_count} />
+            </span>
+          )}
           <div className="sale-row-text">
             <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
-            {(showWarehouse || ev.warehouse_rating_count > 0) && (
+            {showWarehouse && (
               <p className="muted small sale-row-wh">
-                {showWarehouse && <bdi>{ev.warehouse_name}</bdi>}
-                {showWarehouse && ev.warehouse_trusted && <TrustedBadge />}
-                <RatingSummary avg={ev.warehouse_rating_avg} count={ev.warehouse_rating_count} />
+                <bdi>{ev.warehouse_name}</bdi>
+                {ev.warehouse_trusted && <TrustedBadge />}
               </p>
             )}
+            {!ev.image_url && <RatingSummary avg={ev.warehouse_rating_avg} count={ev.warehouse_rating_count} />}
           </div>
           {end}
         </div>
