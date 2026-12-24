@@ -1000,11 +1000,11 @@ func TestPlanDefsCopyOnMove(t *testing.T) {
 	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 403, nil)
 	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/announcements", owner, map[string]any{"title": "Hi", "body": "News"}, 403, nil)
 
-	// Editing the plan later does not change the warehouse already on it.
-	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"price": 0, "max_active_items": 9, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "hours": true, "news": false}, 200, nil)
+	// Raising the plan raises the warehouse; lowering it or a new price does not touch the warehouse.
+	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"price": 9, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "hours": true, "news": false}, 200, nil)
 	e.do("GET", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, nil, 200, &l)
-	if l.Limits.ItemsPerMonth != 5 || l.AllowHours {
-		t.Fatalf("plan edit leaked into the warehouse: %+v", l)
+	if l.Limits.ItemsPerMonth != 9 || l.Limits.MaxActiveItems != 5 || l.Limits.PhotosPerPost != 2 || !l.AllowHours || l.AllowNews || l.Price == nil || *l.Price != 0 {
+		t.Fatalf("plan edit: %+v", l)
 	}
 	var defs []PlanDef
 	e.do("GET", "/api/v1/platform/plan-defs", admin, nil, 200, &defs)
@@ -1012,7 +1012,7 @@ func TestPlanDefsCopyOnMove(t *testing.T) {
 		t.Fatalf("plan defs: %+v", defs)
 	}
 	// The admin can still change one warehouse by hand: it moves to a custom plan with its own price.
-	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"max_active_items": 5, "max_active_sales": 1, "items_per_month": 7, "sales_per_month": 1, "photos_per_post": 1, "allow_hours": true, "allow_news": false, "price": 15}, 200, &l)
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"max_active_items": 5, "max_active_sales": 1, "items_per_month": 7, "sales_per_month": 1, "photos_per_post": 2, "allow_hours": true, "allow_news": false, "price": 15}, 200, &l)
 	if l.Limits.ItemsPerMonth != 7 || !l.AllowHours || l.Plan == nil || *l.Plan != "custom" || l.Price == nil || *l.Price != 15 {
 		t.Fatalf("manual change: %+v", l)
 	}

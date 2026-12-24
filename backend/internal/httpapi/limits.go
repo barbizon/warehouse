@@ -417,7 +417,7 @@ func (s *Server) planDefs(c *fiber.Ctx) error {
 	return c.JSON(out)
 }
 
-// PUT /platform/plan-defs/:key. Warehouses already on the plan keep their values.
+// PUT /platform/plan-defs/:key. Warehouses already on the plan gain what was raised and keep the rest.
 func (s *Server) setPlanDef(c *fiber.Ctx) error {
 	var in PlanDef
 	if err := parseBody(c, &in); err != nil {
@@ -437,6 +437,14 @@ func (s *Server) setPlanDef(c *fiber.Ctx) error {
 	}
 	if tag.RowsAffected() == 0 {
 		return fiber.NewError(404, "plan not found")
+	}
+	// Warehouses on the plan get any limit raised or feature added; nothing is taken away and their price stays.
+	if _, err := s.db.Exec(c.UserContext(), `UPDATE warehouses SET
+		max_active_items=GREATEST(max_active_items, $2), max_active_sales=GREATEST(max_active_sales, $3),
+		items_per_month=GREATEST(items_per_month, $4), sales_per_month=GREATEST(sales_per_month, $5),
+		photos_per_post=GREATEST(photos_per_post, $6), allow_hours=allow_hours OR $7, allow_news=allow_news OR $8
+		WHERE plan=$1`, in.Key, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.Hours, in.News); err != nil {
+		return err
 	}
 	return c.JSON(in)
 }
