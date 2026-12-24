@@ -999,3 +999,8 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .home-label.is-open { background: #e8f5ed; }
 .home-label.is-sale { background: #fdeee6; }
 .home-label.is-items { background: var(--bg-soft); }
+/* Warehouse box: a clear round expand button at the row's end. */
+.wh-box-chev { margin-inline-start: auto; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-soft); color: var(--ink); animation: none; }
+.wh-box-chev svg { display: block; }
+.wh-box.is-open .wh-box-chev { transform: rotate(180deg); background: #fdeee6; color: var(--accent); }
+.wh-box-toggle:hover .wh-box-chev { background: #fdeee6; color: var(--accent); }
