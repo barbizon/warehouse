@@ -120,6 +120,7 @@ export const he: Dict = {
   'openings.repeat': "מכירה חוזרת",
   'openings.repeatTitle': "מכירה חוזרת",
   'openings.repeatHint': "אותם פרטים כמו בפעם הקודמת. בדקו את התאריך והשעה ושמרו.",
+  'fav.signIn': "היכנסו כדי לראות את המועדפים שלכם",
   'item.sold': 'נמכר',
   'item.soldSr': 'נמכר.',
   'item.noPhoto': 'אין תמונה',

@@ -1,13 +1,15 @@
 import { useSyncExternalStore } from 'react'
 import { api } from './api'
 
-// Favourite items, kept on this device: works without signing in.
-const KEY = 'warehouse.favorites'
+// Favourite items of the signed-in user, kept on this device. Signed out: none.
+let owner: string | null = null
+const keyOf = (uid: string) => `warehouse.favorites.${uid}`
 const subs = new Set<() => void>()
 
 function read(): string[] {
+  if (!owner) return []
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || '[]')
+    const v = JSON.parse(localStorage.getItem(keyOf(owner)) || '[]')
     return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []
   } catch {
     return []
@@ -15,8 +17,17 @@ function read(): string[] {
 }
 
 let ids = read()
+
+/** Called when the signed-in user changes (null after signing out). */
+export function setFavoritesUser(uid: string | null) {
+  if (uid === owner) return
+  owner = uid
+  ids = read()
+  changed()
+}
+
 window.addEventListener('storage', e => {
-  if (e.key === KEY) {
+  if (owner && e.key === keyOf(owner)) {
     ids = read()
     changed()
   }
@@ -42,9 +53,10 @@ function changed() {
 }
 
 export async function toggleFavorite(id: string) {
+  if (!owner) return
   const on = !ids.includes(id)
   ids = on ? [id, ...ids] : ids.filter(x => x !== id)
-  try { localStorage.setItem(KEY, JSON.stringify(ids)) } catch { /* private mode: keep it for this visit */ }
+  try { localStorage.setItem(keyOf(owner), JSON.stringify(ids)) } catch { /* private mode: keep it for this visit */ }
   changed()
   try {
     const path = `/items/${id}/favorite`

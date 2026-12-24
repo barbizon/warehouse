@@ -123,6 +123,7 @@ export const en = {
   'openings.repeat': "Repeat sale",
   'openings.repeatTitle': "Repeat sale",
   'openings.repeatHint': "Same details as before. Check the date and time, then save.",
+  'fav.signIn': "Sign in to see your favourites",
   'item.sold': 'Sold',
   'item.soldSr': 'Sold.',
   'item.noPhoto': 'No photo',

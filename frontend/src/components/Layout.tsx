@@ -7,7 +7,7 @@ import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
 import { Avatar } from './Avatar'
 import { GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, InfoIcon, LogoutIcon, ShieldIcon, PlusIcon, SearchIcon, UserIcon } from './Icons'
-import { useFavorites } from '../favorites'
+import { setFavoritesUser, useFavorites } from '../favorites'
 import { PostWizard } from './PostWizard'
 import { SearchBar } from '../pages/Search'
 
@@ -104,8 +104,9 @@ function useUnseenRequests(staff: boolean, path: string) {
 }
 
 function MeMenu({ unseen }: { unseen: number }) {
-  const favCount = useFavorites().length
   const { user, signOut } = useSession()
+  useEffect(() => setFavoritesUser(user?.id ?? null), [user?.id])
+  const favCount = useFavorites().length
   const { t } = useI18n()
   const { path } = useRoute()
   const [open, setOpen] = useState(false)
@@ -160,7 +161,7 @@ function MeMenu({ unseen }: { unseen: number }) {
             )}
             {user?.role === 'visitor' && <a role="menuitem" href="#/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.requests')}</a>}
             {user && <a role="menuitem" href="#/account"><span className="me-ic"><GearIcon /></span>{t('nav.account')}</a>}
-            <a role="menuitem" href="#/favorites"><span className="me-ic"><HeartIcon /></span>{t('fav.title')}{favCount > 0 && <span className="me-count me-count-soft">{favCount}</span>}</a>
+{user &&             <a role="menuitem" href="#/favorites"><span className="me-ic"><HeartIcon /></span>{t('fav.title')}{favCount > 0 && <span className="me-count me-count-soft">{favCount}</span>}</a>}
             <a role="menuitem" href="#/about"><span className="me-ic"><InfoIcon /></span>{t('nav.about')}</a>
             <a role="menuitem" href="#/terms"><span className="me-ic"><ShieldIcon /></span>{t('terms.title')}</a>
           </nav>
