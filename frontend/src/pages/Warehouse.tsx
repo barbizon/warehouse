@@ -34,7 +34,6 @@ export default function WarehousePage({ slug }: { slug: string }) {
   return (
     <>
       <header className="page-head">
-        <p className="eyebrow"><a href="#/">{t('wh.all')}</a></p>
         <h1>{w.name}</h1>
         {w.trusted && <TrustedBadge />}
         {w.tagline && <p className="tagline"><bdi>{w.tagline}</bdi></p>}
@@ -45,44 +44,40 @@ export default function WarehousePage({ slug }: { slug: string }) {
         <RateSeller slug={w.slug} own={user?.warehouse_id === w.id} />
       </header>
 
-      <section aria-labelledby="ev-h">
-        <h2 id="ev-h">{t('home.openings')}</h2>
-        {events.length === 0 && <Empty>{t('wh.noOpenings')}</Empty>}
-        <div className="stack">
-          {events.map(e => <EventCard key={e.id} event={e} />)}
-        </div>
-      </section>
+      {events.length > 0 && (
+        <section className="home-sec" aria-labelledby="ev-h">
+          <h2 id="ev-h" className="home-label is-sale">{t('home.salesLabel')}</h2>
+          <div className="stack">
+            {events.map(e => <EventCard key={e.id} event={e} compact />)}
+          </div>
+        </section>
+      )}
 
-      <section aria-labelledby="col-h">
-        <div className="section-head">
-          <h2 id="col-h">{t('wh.fromCollection')}</h2>
-          <a href={`#/w/${slug}/collection`}>{t('wh.seeAll')} <span className="flip" aria-hidden="true">→</span></a>
-        </div>
+      <section className="home-sec" aria-labelledby="col-h">
+        <h2 id="col-h" className="home-label is-items">{t('home.fresh')}</h2>
         {items.length === 0 && <Empty>{t('wh.emptyShelves')}</Empty>}
         <div className="grid grid-items">
-          {items.slice(0, 6).map(i => <ItemCard key={i.id} item={i} />)}
+          {items.map(i => <ItemCard key={i.id} item={i} />)}
         </div>
       </section>
 
-      <section aria-labelledby="news-h">
-        <div className="section-head">
-          <h2 id="news-h">{t('wh.latestNews')}</h2>
-          <a href={`#/w/${slug}/news`}>{t('wh.allNews')} <span className="flip" aria-hidden="true">→</span></a>
-        </div>
-        {news.length === 0 && <Empty>{t('wh.noNews')}</Empty>}
-        <div className="stack">
-          {news.slice(0, 3).map(n => (
-            <article key={n.id} className="card news">
-              {n.image_url && <img className="event-img" src={imageSrc(n.image_url)} alt="" loading="lazy" />}
-              <div>
-                <p className="eyebrow">{fmtDate(n.published_at)}</p>
-                <h3>{n.title}</h3>
-                <p className="prewrap" dir="auto">{n.body}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      {news.length > 0 && (
+        <section className="home-sec" aria-labelledby="news-h">
+          <h2 id="news-h" className="home-label is-news">{t('wh.latestNews')}</h2>
+          <div className="stack">
+            {news.map(n => (
+              <article key={n.id} className="card news">
+                {n.image_url && <img className="event-img" src={imageSrc(n.image_url)} alt="" loading="lazy" />}
+                <div>
+                  <p className="eyebrow">{fmtDate(n.published_at)}</p>
+                  <h3>{n.title}</h3>
+                  <p className="prewrap" dir="auto">{n.body}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <RequestForm title={t('wh.lookingTitle')} placeholder={t('wh.lookingPlaceholder')} />
     </>

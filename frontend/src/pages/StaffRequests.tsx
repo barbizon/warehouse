@@ -57,7 +57,7 @@ export default function StaffRequests({ embedded = false, mine = null }: { embed
     return (
       <>
         <h1>{t('staffReq.title')}</h1>
-        <p>{user ? <span className="muted">{t('admin.staffOnly')}</span> : rich('admin.staffRequired', [c => <a href={loginHref('/admin/requests')}>{c}</a>])}</p>
+        <p>{user ? <span className="muted">{t('admin.staffOnly')}</span> : rich('admin.staffRequired', [c => <a href={loginHref('/requests')}>{c}</a>])}</p>
       </>
     )
   }

@@ -104,7 +104,7 @@ function Shell({ user }: { user: User }) {
       <div role="tabpanel">
         {disabled && <p className="msg msg-error">{t('admin.disabled')}</p>}
         {!wid && !superadmin && <p className="msg msg-error">{t('admin.notLinked')}</p>}
-        {wid && active === 'overview' && <Overview key={wid} wid={wid} onNavigate={t => (t === 'requests' ? navigate('/admin/requests') : setTab(t))} />}
+        {wid && active === 'overview' && <Overview key={wid} wid={wid} onNavigate={t => (t === 'requests' ? navigate('/requests') : setTab(t))} />}
         {wid && active === 'openings' && <Openings key={wid} wid={wid} />}
         {wid && active === 'inventory' && <Inventory key={wid} wid={wid} />}
         {wid && active === 'hours' && <HoursTab key={wid} wid={wid} />}
