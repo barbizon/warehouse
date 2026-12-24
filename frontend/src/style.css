@@ -1034,3 +1034,27 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .plan-form .check, .limits-form .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .9rem; }
 .plan-form h3 { margin: 0 0 10px; }
 .plans-hint { margin-top: 12px; } .inv-actions .plan-pick { min-width: 0; padding: 5px 8px; font-size: .82rem; }
+/* Plan picker: a pill like the status and icon controls next to it. */
+.inv-actions .plan-pick {
+  appearance: none; -webkit-appearance: none; min-width: 0; width: auto; height: 28px;
+  padding: 0 22px 0 10px; border: 0; border-radius: 99px; background-color: #eef1f7; color: #2b4ea2;
+  font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; margin-inline-end: 4px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%232b4ea2' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 8px center;
+}
+[dir="ltr"] .inv-actions .plan-pick { padding: 0 10px 0 22px; background-position: right 8px center; }
+/* Per-warehouse limits: compact rows, label then a small number box. */
+.inv-more .limits-form { padding: 10px 12px; background: var(--bg-soft, #f7f7f5); border-radius: 12px; margin-top: 6px; }
+.inv-more .limits-grid { grid-template-columns: 1fr; gap: 0; }
+.inv-more .limits-form .field {
+  display: grid; grid-template-columns: 1fr 76px; grid-template-areas: "l i" "h i";
+  align-items: center; column-gap: 10px; row-gap: 0; padding: 6px 0; border-bottom: 1px solid var(--line);
+}
+.inv-more .limits-form .field-label { grid-area: l; font-size: .85rem; font-weight: 600; }
+.inv-more .limits-form .field-hint { grid-area: h; font-size: .72rem; }
+.inv-more .limits-form .field input {
+  grid-area: i; height: 32px; padding: 0 8px; font-size: .9rem; text-align: center; border-radius: 8px; width: 100%;
+}
+.inv-more .limits-form .check { margin: 8px 0 0; font-size: .85rem; }
+.inv-more .limits-form > .muted { margin: 0 0 4px; font-size: .75rem; }
+.inv-more .limits-form .form-actions { margin-top: 10px; gap: 8px; }
