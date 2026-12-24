@@ -389,3 +389,11 @@ html { scroll-behavior: auto; }
 .ask-top .ask-pick { border-radius: 999px; padding: 8px 12px; }
 .ask-top .msg { width: 100%; margin-top: 6px; }
 .ask-top > .ask-bar { flex: 1; }
+
+/* Unseen requests: a dot on the round account button, a count in the menu. */
+.me.is-in { position: relative; }
+.me-dot { position: absolute; top: -1px; inset-inline-end: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
+.me-count { margin-inline-start: 8px; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: .72rem; font-weight: 700; }
+.ask-hint { margin: 6px 4px 0; font-size: .78rem; color: var(--ink-soft); }
+.check { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }

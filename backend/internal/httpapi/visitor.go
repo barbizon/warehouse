@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"errors"
 	"net/url"
 	"strings"
 
@@ -55,67 +54,6 @@ func (s *Server) clearRSVP(c *fiber.Ctx) error {
 	return c.JSON(ev)
 }
 
-func (s *Server) createRequest(c *fiber.Ctx) error {
-	var in struct {
-		WarehouseSlug string  `json:"warehouse_slug"`
-		ItemID        *string `json:"item_id"`
-		Description   string  `json:"description"`
-	}
-	if err := parseBody(c, &in); err != nil {
-		return err
-	}
-	desc, err := requiredText("description", in.Description, 3000)
-	if err != nil {
-		return err
-	}
-	var warehouseID string
-	err = s.db.QueryRow(c.UserContext(), `SELECT id::text FROM warehouses WHERE slug=$1 AND active`, in.WarehouseSlug).Scan(&warehouseID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return fiber.NewError(404, "warehouse not found")
-	}
-	if err != nil {
-		return err
-	}
-	if in.ItemID != nil && *in.ItemID == "" {
-		in.ItemID = nil
-	}
-	if in.ItemID != nil {
-		var ok bool
-		if isUUID(*in.ItemID) {
-			err = s.db.QueryRow(c.UserContext(), `SELECT EXISTS(SELECT 1 FROM inventory_items WHERE id=$1 AND warehouse_id=$2)`, *in.ItemID, warehouseID).Scan(&ok)
-			if err != nil {
-				return err
-			}
-		}
-		if !ok {
-			return fiber.NewError(400, "the item does not belong to this warehouse")
-		}
-	}
-	var id string
-	err = s.db.QueryRow(c.UserContext(), `INSERT INTO item_requests(warehouse_id, visitor_id, item_id, description)
-		VALUES($1,$2,$3,$4) RETURNING id::text`, warehouseID, *visitorID(c), in.ItemID, desc).Scan(&id)
-	if err != nil {
-		return err
-	}
-	r, err := s.requestByID(c.UserContext(), id, false)
-	if err != nil {
-		return err
-	}
-	return c.Status(201).JSON(r)
-}
-
-func (s *Server) myRequests(c *fiber.Ctx) error {
-	rows, err := s.db.Query(c.UserContext(), requestSelect+`WHERE r.visitor_id=$1 ORDER BY r.created_at DESC`, *visitorID(c))
-	if err != nil {
-		return err
-	}
-	list, err := scanRequests(rows, false)
-	if err != nil {
-		return err
-	}
-	return c.JSON(list)
-}
-
 func (s *Server) subscribePush(c *fiber.Ctx) error {
 	var in struct {
 		Endpoint string `json:"endpoint"`
@@ -139,9 +77,10 @@ func (s *Server) subscribePush(c *fiber.Ctx) error {
 	if err = oneOf("lang", in.Lang, "en", "he"); err != nil {
 		return err
 	}
-	_, err = s.db.Exec(c.UserContext(), `INSERT INTO push_subscriptions(endpoint, visitor_id, p256dh, auth, lang) VALUES($1,$2,$3,$4,$5)
-		ON CONFLICT (endpoint) DO UPDATE SET visitor_id=EXCLUDED.visitor_id, p256dh=EXCLUDED.p256dh, auth=EXCLUDED.auth, lang=EXCLUDED.lang`,
-		in.Endpoint, *visitorID(c), in.Keys.P256dh, in.Keys.Auth, in.Lang)
+	vid, sid := pushOwner(c)
+	_, err = s.db.Exec(c.UserContext(), `INSERT INTO push_subscriptions(endpoint, visitor_id, staff_id, p256dh, auth, lang) VALUES($1,$2,$3,$4,$5,$6)
+		ON CONFLICT (endpoint) DO UPDATE SET visitor_id=EXCLUDED.visitor_id, staff_id=EXCLUDED.staff_id, p256dh=EXCLUDED.p256dh, auth=EXCLUDED.auth, lang=EXCLUDED.lang`,
+		in.Endpoint, vid, sid, in.Keys.P256dh, in.Keys.Auth, in.Lang)
 	if err != nil {
 		return err
 	}
@@ -155,7 +94,8 @@ func (s *Server) unsubscribePush(c *fiber.Ctx) error {
 	if err := parseBody(c, &in); err != nil {
 		return err
 	}
-	if _, err := s.db.Exec(c.UserContext(), `DELETE FROM push_subscriptions WHERE endpoint=$1 AND visitor_id=$2`, in.Endpoint, *visitorID(c)); err != nil {
+	vid, sid := pushOwner(c)
+	if _, err := s.db.Exec(c.UserContext(), `DELETE FROM push_subscriptions WHERE endpoint=$1 AND (visitor_id=$2 OR staff_id=$3)`, in.Endpoint, vid, sid); err != nil {
 		return err
 	}
 	return c.SendStatus(204)
@@ -165,21 +105,38 @@ func (s *Server) testPush(c *fiber.Ctx) error {
 	if !s.cfg.PushEnabled() {
 		return fiber.NewError(503, "push notifications are not configured on the server")
 	}
-	vid := *visitorID(c)
+	vid, sid := pushOwner(c)
 	var n int
-	if err := s.db.QueryRow(c.UserContext(), `SELECT count(*) FROM push_subscriptions WHERE visitor_id=$1`, vid).Scan(&n); err != nil {
+	if err := s.db.QueryRow(c.UserContext(), `SELECT count(*) FROM push_subscriptions WHERE visitor_id=$1 OR staff_id=$2`, vid, sid).Scan(&n); err != nil {
 		return err
 	}
 	if n == 0 {
 		return fiber.NewError(400, "enable notifications on this device first")
 	}
-	if err := s.enqueue(c.UserContext(), []string{vid}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
+	p := pushPayload{URL: "/#/requests", Text: map[string]pushText{
 		"en": {Title: "The Warehouse", Body: "Notifications are working on this device."},
 		"he": {Title: "המחסן", Body: "ההתראות פועלות במכשיר הזה."},
-	}}); err != nil {
+	}}
+	var err error
+	if vid != nil {
+		err = s.enqueue(c.UserContext(), []string{*vid}, p)
+	} else {
+		p.URL = "/#/admin/requests"
+		err = s.enqueueStaff(c.UserContext(), []string{*sid}, p)
+	}
+	if err != nil {
 		return err
 	}
 	return c.SendStatus(202)
+}
+
+// pushOwner says whose device this is: a visitor's or a staff member's.
+func pushOwner(c *fiber.Ctx) (visitor, staff *string) {
+	cl := currentClaims(c)
+	if cl.Role == roleVisitor {
+		return &cl.Subject, nil
+	}
+	return nil, &cl.Subject
 }
 
 func truncate(s string, n int) string {

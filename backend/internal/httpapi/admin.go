@@ -26,7 +26,9 @@ func (s *Server) adminWarehouse(c *fiber.Ctx) error {
 		(SELECT count(*) FROM opening_events WHERE warehouse_id=$1 AND status='published' AND COALESCE(ends_at, starts_at) > now()),
 		(SELECT count(*) FROM inventory_items WHERE warehouse_id=$1 AND status='available'),
 		(SELECT count(*) FROM inventory_items WHERE warehouse_id=$1 AND status='sold'),
-		(SELECT count(*) FROM item_requests WHERE warehouse_id=$1 AND status='pending')`, wid).
+		-- Open requests this warehouse has not answered yet: general ones and questions about its items.
+		(SELECT count(*) FROM item_requests r WHERE (r.warehouse_id=$1 OR r.warehouse_id IS NULL) AND r.status<>'closed'
+			AND NOT EXISTS (SELECT 1 FROM request_replies rr WHERE rr.request_id=r.id AND rr.warehouse_id=$1))`, wid).
 		Scan(&stats.UpcomingEvents, &stats.AvailableItems, &stats.SoldItems, &stats.PendingRequests)
 	if err != nil {
 		return err
@@ -67,7 +69,7 @@ func (s *Server) updateWarehouse(c *fiber.Ctx) error {
 		return err
 	}
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
-		`UPDATE warehouses SET name=$2, tagline=$3, description=$4, address=$5 WHERE id=$1 RETURNING id::text, slug, name, tagline, description, address, active`,
+		`UPDATE warehouses SET name=$2, tagline=$3, description=$4, address=$5 WHERE id=$1 RETURNING id::text, slug, name, tagline, description, address, active, notify_requests`,
 		scopedWarehouse(c), in.Name, in.Tagline, in.Description, in.Address)
 	if err != nil {
 		return err
@@ -495,111 +497,6 @@ func (s *Server) deleteAnnouncement(c *fiber.Ctx) error {
 }
 
 // ---- requests ----
-
-func (s *Server) adminRequests(c *fiber.Ctx) error {
-	rows, err := s.db.Query(c.UserContext(), requestSelect+`WHERE r.warehouse_id=$1
-		ORDER BY (r.status='pending') DESC, r.created_at DESC LIMIT 500`, scopedWarehouse(c))
-	if err != nil {
-		return err
-	}
-	list, err := scanRequests(rows, true)
-	if err != nil {
-		return err
-	}
-	return c.JSON(list)
-}
-
-func (s *Server) scopedRequest(c *fiber.Ctx) (string, string, error) {
-	id := c.Params("id")
-	var visitor, warehouseName string
-	if isUUID(id) {
-		err := s.db.QueryRow(c.UserContext(), `SELECT r.visitor_id::text, w.name FROM item_requests r JOIN warehouses w ON w.id=r.warehouse_id
-			WHERE r.id=$1 AND r.warehouse_id=$2`, id, scopedWarehouse(c)).Scan(&visitor, &warehouseName)
-		if err == nil {
-			return visitor, warehouseName, nil
-		}
-		if err != pgx.ErrNoRows {
-			return "", "", err
-		}
-	}
-	return "", "", fiber.NewError(404, "request not found")
-}
-
-func (s *Server) replyRequest(c *fiber.Ctx) error {
-	var in struct {
-		Message  string   `json:"message"`
-		Price    *float64 `json:"price"`
-		Currency string   `json:"currency"`
-		PhotoURL string   `json:"photo_url"`
-	}
-	if err := parseBody(c, &in); err != nil {
-		return err
-	}
-	var err error
-	if in.Message, err = requiredText("message", in.Message, 3000); err != nil {
-		return err
-	}
-	if err = checkPrice(in.Price); err != nil {
-		return err
-	}
-	if in.Currency, err = s.currency(in.Currency); err != nil {
-		return err
-	}
-	if in.PhotoURL, err = s.imageURL("photo", in.PhotoURL); err != nil {
-		return err
-	}
-	visitor, warehouseName, err := s.scopedRequest(c)
-	if err != nil {
-		return err
-	}
-	id := c.Params("id")
-	err = pgx.BeginFunc(c.UserContext(), s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(c.UserContext(), `INSERT INTO request_replies(request_id, message, price, currency, photo_url) VALUES($1,$2,$3,$4,$5)
-			ON CONFLICT (request_id) DO UPDATE SET message=EXCLUDED.message, price=EXCLUDED.price, currency=EXCLUDED.currency,
-			photo_url=EXCLUDED.photo_url, updated_at=now()`, id, in.Message, in.Price, in.Currency, in.PhotoURL); err != nil {
-			return err
-		}
-		_, err := tx.Exec(c.UserContext(), `UPDATE item_requests SET status='answered', updated_at=now() WHERE id=$1`, id)
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	if err = s.enqueue(c.UserContext(), []string{visitor}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
-		"en": {Title: warehouseName + " replied to your request", Body: truncate(in.Message, 140)},
-		"he": {Title: "תשובה חדשה מ" + warehouseName, Body: truncate(in.Message, 140)},
-	}}); err != nil {
-		logf("push: queue reply %s: %v", id, err)
-	}
-	r, err := s.requestByID(c.UserContext(), id, true)
-	if err != nil {
-		return err
-	}
-	return c.JSON(r)
-}
-
-func (s *Server) setRequestStatus(c *fiber.Ctx) error {
-	var in struct {
-		Status string `json:"status"`
-	}
-	if err := parseBody(c, &in); err != nil {
-		return err
-	}
-	if err := oneOf("status", in.Status, "pending", "answered", "closed"); err != nil {
-		return err
-	}
-	if _, _, err := s.scopedRequest(c); err != nil {
-		return err
-	}
-	if _, err := s.db.Exec(c.UserContext(), `UPDATE item_requests SET status=$2, updated_at=now() WHERE id=$1`, c.Params("id"), in.Status); err != nil {
-		return err
-	}
-	r, err := s.requestByID(c.UserContext(), c.Params("id"), true)
-	if err != nil {
-		return err
-	}
-	return c.JSON(r)
-}
 
 // ---- images ----
 

@@ -17,6 +17,7 @@ export type Warehouse = {
   description: string
   address: string
   active: boolean
+  notify_requests: boolean
 }
 
 export type WarehouseStats = {
@@ -74,6 +75,8 @@ export type Announcement = {
 }
 
 export type Reply = {
+  warehouse_slug: string
+  warehouse_name: string
   message: string
   price: number | null
   currency: string
@@ -91,7 +94,8 @@ export type VisitorRequest = {
   description: string
   status: RequestStatus
   created_at: string
-  reply: Reply | null
+  /** Every warehouse's answer for the visitor and the main admin; only their own answer for an owner. */
+  replies: Reply[]
 }
 
 export type AdminRequest = VisitorRequest & { visitor_name: string; visitor_email: string }

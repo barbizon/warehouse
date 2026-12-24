@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { api } from '../api'
 import { useI18n } from '../i18n'
+import { REQUESTS_SEEN } from '../pages/StaffRequests'
 import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
 import { HomeIcon, InboxIcon, UserIcon } from './Icons'
@@ -21,6 +23,7 @@ export function Layout({ children }: { children: ReactNode }) {
     tabs.push({ href: '#/requests', label: t('nav.requests'), icon: <InboxIcon />, active: path === '/requests' })
   }
   const initials = user ? user.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() : ''
+  const unseen = useUnseenRequests(isStaff(user), path)
 
   const skip = () => document.getElementById('main')?.focus()
 
@@ -35,7 +38,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
           )}
-          {user ? <MeMenu initials={initials} /> : (
+          {user ? <MeMenu initials={initials} unseen={unseen} /> : (
             <a className="me" href="#/login" aria-label={t('nav.signIn')} title={t('nav.signIn')}><UserIcon /></a>
           )}
         </div>
@@ -63,7 +66,21 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 // The round account button of a signed-in user: name, account, admin pages for staff, sign out.
-function MeMenu({ initials }: { initials: string }) {
+// How many requests arrived since this staff member last opened the requests page; re-counted on every page change.
+function useUnseenRequests(staff: boolean, path: string) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!staff) return setN(0)
+    let live = true
+    const count = () => api.get<{ count: number }>('/admin/requests/unseen').then(r => live && setN(r.count), () => {})
+    count()
+    window.addEventListener(REQUESTS_SEEN, count)
+    return () => { live = false; window.removeEventListener(REQUESTS_SEEN, count) }
+  }, [staff, path])
+  return n
+}
+
+function MeMenu({ initials, unseen }: { initials: string; unseen: number }) {
   const { user, signOut } = useSession()
   const { t } = useI18n()
   const { path } = useRoute()
@@ -85,12 +102,14 @@ function MeMenu({ initials }: { initials: string }) {
     <div className="me-box" ref={box}>
       <button type="button" className="me is-in" aria-haspopup="menu" aria-expanded={open} aria-label={user.name} onClick={() => setOpen(!open)}>
         <span aria-hidden="true">{initials}</span>
+        {unseen > 0 && <span className="me-dot" aria-hidden="true" />}
       </button>
       {open && <div className="me-backdrop" onClick={() => setOpen(false)} />}
       {open && (
         <div className="me-menu" role="menu">
           <button type="button" className="me-close" aria-label={t('post.close')} onClick={() => setOpen(false)}>×</button>
           <p className="me-name">{user.name}<br /><bdi dir="ltr" className="muted small">{user.email}</bdi></p>
+          {isStaff(user) && <a role="menuitem" href="#/admin/requests">{t('nav.staffRequests')}{unseen > 0 && <span className="me-count">{unseen}</span>}</a>}
           {isStaff(user) && <a role="menuitem" href="#/admin">{t('nav.admin')}</a>}
           <a role="menuitem" href="#/account">{t('nav.account')}</a>
           <button type="button" role="menuitem" onClick={() => { signOut(); navigate('/') }}>{t('account.signOut')}</button>

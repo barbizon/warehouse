@@ -86,8 +86,9 @@ export const en = {
   'home.allItems': 'See everything',
   'home.noItems': 'Nothing listed yet. Check back soon.',
   'home.snapped': 'Recently sold',
-  'home.askBar': 'Looking for something specific?',
+  'home.askBar': 'I\'m looking for…',
   'home.askSignIn': 'Sign in to ask',
+  'home.askHint': 'Every warehouse sees it, and you get a notification when one answers.',
   'home.ask': 'Looking for something?',
   'home.askLede': 'Tell us what you are after. We keep an eye out and reply here when it turns up.',
   'home.askPlaceholder': 'e.g. a wooden dining table for six, or green glass bottles',
@@ -194,7 +195,7 @@ export const en = {
   'reqForm.send': 'Send request',
   'reqForm.empty': 'Please describe what you are looking for.',
   'reqForm.tooLong': 'Please keep it under {max} characters.',
-  'reqForm.sent': 'Sent! The warehouse will reply here — see My requests.',
+  'reqForm.sent': 'Sent! Warehouses will answer you in My requests.',
 
   // My requests
   'requests.title': 'My requests',
@@ -337,6 +338,17 @@ export const en = {
   'adminNews.confirmDelete': 'Delete this announcement?',
 
   // Admin: requests
+  'reqForm.go': "Send",
+  'requests.general': "To all warehouses",
+  'requests.replyFrom': "{name} · {date}",
+  'requests.waiting': "No answer yet. You'll get a notification when a warehouse replies.",
+  'staffReq.title': "Requests",
+  'staffReq.general': "General request",
+  'staffReq.aboutItem': "Question about <0>{name}</0>",
+  'staffReq.pushHint': "Get a notification when a new request arrives.",
+  'platform.notify': "Notify about new requests",
+  'platform.notifyOn': "Gets new requests",
+  'nav.staffRequests': "Requests",
   'adminReq.title': 'Requests',
   'adminReq.filter': 'Filter requests',
   'adminReq.pending': 'Pending',

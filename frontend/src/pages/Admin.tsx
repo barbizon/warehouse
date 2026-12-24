@@ -3,7 +3,7 @@ import { api } from '../api'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import type { Key } from '../i18n'
-import { loginHref } from '../router'
+import { loginHref, navigate } from '../router'
 import { isStaff, useSession } from '../session'
 import type { User, Warehouse } from '../types'
 import { useAsync } from '../util'
@@ -13,16 +13,14 @@ import Openings from './admin/Openings'
 import Overview from './admin/Overview'
 import Platform from './admin/Platform'
 import Profile from './admin/Profile'
-import RequestsTab from './admin/RequestsTab'
 
-type TabKey = 'overview' | 'openings' | 'inventory' | 'news' | 'requests' | 'profile' | 'platform'
+type TabKey = 'overview' | 'openings' | 'inventory' | 'news' | 'profile' | 'platform'
 
 const TABS: { key: TabKey; label: Key }[] = [
   { key: 'overview', label: 'tab.overview' },
   { key: 'openings', label: 'tab.openings' },
   { key: 'inventory', label: 'tab.inventory' },
   { key: 'news', label: 'tab.news' },
-  { key: 'requests', label: 'tab.requests' },
   { key: 'profile', label: 'tab.profile' },
 ]
 
@@ -91,11 +89,10 @@ function Shell({ user }: { user: User }) {
 
       <div role="tabpanel">
         {!wid && !superadmin && <p className="msg msg-error">{t('admin.notLinked')}</p>}
-        {wid && active === 'overview' && <Overview key={wid} wid={wid} onNavigate={t => setTab(t)} />}
+        {wid && active === 'overview' && <Overview key={wid} wid={wid} onNavigate={t => (t === 'requests' ? navigate('/admin/requests') : setTab(t))} />}
         {wid && active === 'openings' && <Openings key={wid} wid={wid} />}
         {wid && active === 'inventory' && <Inventory key={wid} wid={wid} />}
         {wid && active === 'news' && <NewsTab key={wid} wid={wid} />}
-        {wid && active === 'requests' && <RequestsTab key={wid} wid={wid} />}
         {wid && active === 'profile' && <Profile key={wid} wid={wid} onSaved={superadmin ? list.reload : undefined} />}
         {superadmin && active === 'platform' && <Platform warehouses={warehouses} onChanged={list.reload} />}
       </div>

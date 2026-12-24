@@ -83,8 +83,9 @@ export const he: Dict = {
   'home.allItems': 'לכל הפריטים',
   'home.noItems': 'עוד אין פריטים. בדקו שוב בקרוב.',
   'home.snapped': 'נחטף לאחרונה',
-  'home.askBar': 'מחפשים משהו מסוים?',
+  'home.askBar': 'אני מחפש/ת…',
   'home.askSignIn': 'היכנסו כדי לבקש',
+  'home.askHint': 'כל המחסנים יראו את הבקשה, ותקבלו התראה כשמישהו יענה.',
   'home.ask': 'מחפשים משהו מסוים?',
   'home.askLede': 'ספרו לנו מה אתם מחפשים. נשים עין ונענה לכם כאן כשזה יגיע.',
   'home.askPlaceholder': 'למשל: שולחן אוכל מעץ לשישה, או בקבוקי זכוכית ירוקים',
@@ -191,7 +192,7 @@ export const he: Dict = {
   'reqForm.send': 'שלחו בקשה',
   'reqForm.empty': 'ספרו לנו מה אתם מחפשים.',
   'reqForm.tooLong': 'אנא קצרו את ההודעה עד {max} תווים.',
-  'reqForm.sent': 'נשלח! המחסן ישיב כאן — ראו ״הבקשות שלי״.',
+  'reqForm.sent': 'נשלח! המחסנים יענו לכם ב"הבקשות שלי".',
 
   // My requests
   'requests.title': 'הבקשות שלי',
@@ -334,6 +335,17 @@ export const he: Dict = {
   'adminNews.confirmDelete': 'למחוק את העדכון?',
 
   // Admin: requests
+  'reqForm.go': "שלחו",
+  'requests.general': "לכל המחסנים",
+  'requests.replyFrom': "{name} · {date}",
+  'requests.waiting': "עוד אין תשובה. תקבלו התראה כשמחסן יענה.",
+  'staffReq.title': "בקשות",
+  'staffReq.general': "בקשה כללית",
+  'staffReq.aboutItem': "שאלה על <0>{name}</0>",
+  'staffReq.pushHint': "קבלו התראה כשמגיעה בקשה חדשה.",
+  'platform.notify': "התראה על בקשות חדשות",
+  'platform.notifyOn': "מקבל בקשות",
+  'nav.staffRequests': "בקשות",
   'adminReq.title': 'בקשות',
   'adminReq.filter': 'סינון בקשות',
   'adminReq.pending': 'ממתינות',

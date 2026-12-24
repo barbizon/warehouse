@@ -35,6 +35,11 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
       return t('platform.created')
     })
   }
+  const setNotify = (w: Warehouse) =>
+    toggle.run(async () => {
+      await api.patch<Warehouse>(`/platform/warehouses/${w.id}/notify`, { notify_requests: !w.notify_requests })
+      onChanged()
+    })
   const setActive = (w: Warehouse) =>
     toggle.run(async () => {
       await api.patch<Warehouse>(`/platform/warehouses/${w.id}/active`, { active: !w.active })
@@ -50,8 +55,11 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
         {warehouses.map(w => (
           <article key={w.id} className="card row-card">
             <div className="grow">
-              <h3>{w.name} {w.active ? <Badge tone="ok">{t('platform.active')}</Badge> : <Badge tone="muted">{t('platform.inactive')}</Badge>}</h3>
+              <h3>{w.name} {w.active ? <Badge tone="ok">{t('platform.active')}</Badge> : <Badge tone="muted">{t('platform.inactive')}</Badge>} {w.notify_requests && <Badge tone="warn">{t('platform.notifyOn')}</Badge>}</h3>
               <p className="muted small"><bdi dir="ltr">/{w.slug}</bdi>{w.address && <> · <bdi>{w.address}</bdi></>}</p>
+              <label className="check small">
+                <input type="checkbox" checked={w.notify_requests} onChange={() => setNotify(w)} disabled={toggle.busy} /> {t('platform.notify')}
+              </label>
               <div className="row">
                 <button type="button" className="btn btn-sm btn-ghost" onClick={() => setActive(w)} disabled={toggle.busy}>{w.active ? t('platform.deactivate') : t('platform.activate')}</button>
               </div>

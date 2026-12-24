@@ -10,6 +10,7 @@ import ItemPage from './pages/ItemPage'
 import SalePage from './pages/SalePage'
 import News from './pages/News'
 import Requests from './pages/Requests'
+import StaffRequests from './pages/StaffRequests'
 import WarehousePage from './pages/Warehouse'
 import { LanguageProvider, useI18n } from './i18n'
 import { syncPushLang } from './push'
@@ -39,6 +40,7 @@ function Routes() {
   if (a === 'staff' && p.length === 1) return <Login />
   if (a === 'account' && p.length === 1) return <Account />
   if (a === 'admin' && p.length === 1) return <Admin />
+  if (a === 'admin' && b === 'requests' && p.length === 2) return <StaffRequests />
 
   return (
     <>
@@ -53,7 +55,7 @@ function PushLangSync() {
   const { lang } = useI18n()
   const { user } = useSession()
   const previous = useRef(lang)
-  const visitor = user?.role === 'visitor'
+  const visitor = !!user
   useEffect(() => {
     if (previous.current === lang) return
     previous.current = lang

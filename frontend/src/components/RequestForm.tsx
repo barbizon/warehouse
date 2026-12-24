@@ -11,13 +11,11 @@ import { Field, Msg } from './Feedback'
 const MAX = 3000
 
 export function RequestForm({
-  warehouseSlug,
   itemId,
   title,
   placeholder,
   bare = false,
 }: {
-  warehouseSlug: string
   itemId?: string
   title: string
   placeholder: string
@@ -64,7 +62,7 @@ export function RequestForm({
     if (!description) return act.fail(t('reqForm.empty'))
     if (description.length > MAX) return act.fail(t('reqForm.tooLong', { max: MAX }))
     return act.run(async () => {
-      const body: { warehouse_slug: string; item_id?: string; description: string } = { warehouse_slug: warehouseSlug, description }
+      const body: { item_id?: string; description: string } = { description }
       if (itemId) body.item_id = itemId
       await api.post<VisitorRequest>('/requests', body)
       setText('')
@@ -77,7 +75,7 @@ export function RequestForm({
       {bare ? (
         <form className="ask-bar" onSubmit={submit} noValidate>
           <input value={text} maxLength={MAX} placeholder={placeholder} aria-label={t('reqForm.message')} onChange={e => setText(e.target.value)} />
-          <button className="btn btn-sm" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
+          <button className="btn btn-sm" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.go')}</button>
         </form>
       ) : (
       <form className="form" onSubmit={submit} noValidate>
@@ -94,7 +92,7 @@ export function RequestForm({
         <Msg error={act.error} ok={act.ok} />
       </form>
       )}
-      {bare && <Msg error={act.error} ok={act.ok} />}
+      {bare && (act.error || act.ok ? <Msg error={act.error} ok={act.ok} /> : <p className="ask-hint">{t('home.askHint')}</p>)}
     </>)
   )
 }

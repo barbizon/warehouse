@@ -52,14 +52,23 @@ const maxPushAttempts = 5
 
 // enqueue stores one notification job per visitor; delivery happens in the background worker.
 func (s *Server) enqueue(ctx context.Context, visitorIDs []string, p pushPayload) error {
-	if len(visitorIDs) == 0 {
+	return s.queueJobs(ctx, "visitor_id", visitorIDs, p)
+}
+
+// enqueueStaff stores one notification job per staff account.
+func (s *Server) enqueueStaff(ctx context.Context, staffIDs []string, p pushPayload) error {
+	return s.queueJobs(ctx, "staff_id", staffIDs, p)
+}
+
+func (s *Server) queueJobs(ctx context.Context, column string, ids []string, p pushPayload) error {
+	if len(ids) == 0 {
 		return nil
 	}
 	payload, err := json.Marshal(p)
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(ctx, `INSERT INTO notification_jobs(visitor_id, payload) SELECT unnest($1::uuid[]), $2::jsonb`, visitorIDs, payload)
+	_, err = s.db.Exec(ctx, `INSERT INTO notification_jobs(`+column+`, payload) SELECT unnest($1::uuid[]), $2::jsonb`, ids, payload)
 	if err != nil {
 		return err
 	}
@@ -90,16 +99,18 @@ func (s *Server) RunNotifier(ctx context.Context) {
 }
 
 type pushJob struct {
-	id, visitorID string
-	payload       pushPayload
-	attempts      int
+	id        string
+	visitorID *string
+	staffID   *string
+	payload   pushPayload
+	attempts  int
 }
 
 // ProcessNotifications sends every due job once.
 func (s *Server) ProcessNotifications(ctx context.Context) {
 	rows, err := s.db.Query(ctx, `UPDATE notification_jobs SET attempts=attempts+1, next_attempt_at=now() + interval '10 minutes'
 		WHERE id IN (SELECT id FROM notification_jobs WHERE status='pending' AND next_attempt_at<=now() ORDER BY created_at LIMIT 50 FOR UPDATE SKIP LOCKED)
-		RETURNING id::text, visitor_id::text, payload::text, attempts`)
+		RETURNING id::text, visitor_id::text, staff_id::text, payload::text, attempts`)
 	if err != nil {
 		log.Printf("push: claim jobs: %v", err)
 		return
@@ -108,7 +119,7 @@ func (s *Server) ProcessNotifications(ctx context.Context) {
 	for rows.Next() {
 		var j pushJob
 		var payload string
-		if err = rows.Scan(&j.id, &j.visitorID, &payload, &j.attempts); err != nil {
+		if err = rows.Scan(&j.id, &j.visitorID, &j.staffID, &payload, &j.attempts); err != nil {
 			break
 		}
 		if err = json.Unmarshal([]byte(payload), &j.payload); err != nil {
@@ -131,7 +142,7 @@ func (s *Server) ProcessNotifications(ctx context.Context) {
 type pushSub struct{ endpoint, p256dh, auth, lang string }
 
 func (s *Server) deliver(ctx context.Context, j pushJob) {
-	rows, err := s.db.Query(ctx, `SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE visitor_id=$1`, j.visitorID)
+	rows, err := s.db.Query(ctx, `SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE visitor_id=$1 OR staff_id=$2`, j.visitorID, j.staffID)
 	if err != nil {
 		s.finishJob(ctx, j, "pending", err.Error())
 		return

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { api } from '../api'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
@@ -23,25 +22,18 @@ export default function Home() {
     ])
     return { warehouses, events, items }
   }, [])
-  const [askSlug, setAskSlug] = useState('')
 
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />
   const { warehouses, events, items } = data.data
 
   const single = warehouses.length === 1 ? warehouses[0] : null
-  const slug = askSlug || warehouses[0]?.slug || ''
 
   return (
     <>
-      {slug && !isStaff(user) && (
+      {!isStaff(user) && (
         <section aria-label={t('home.ask')} className="ask-top">
-          {warehouses.length > 1 && (
-            <select className="ask-pick" aria-label={t('home.askWarehouse')} value={slug} onChange={e => setAskSlug(e.target.value)}>
-              {warehouses.map(w => <option key={w.slug} value={w.slug}>{w.name}</option>)}
-            </select>
-          )}
-          <RequestForm warehouseSlug={slug} title="" placeholder={t('home.askPlaceholder')} bare />
+          <RequestForm title="" placeholder={t('home.askBar')} bare />
         </section>
       )}
 

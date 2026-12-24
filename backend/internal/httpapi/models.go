@@ -17,9 +17,11 @@ type Warehouse struct {
 	Description string `json:"description"`
 	Address     string `json:"address"`
 	Active      bool   `json:"active"`
+	// NotifyRequests: the warehouse's owners get a push notification for every new general request.
+	NotifyRequests bool `json:"notify_requests"`
 }
 
-const warehouseSelect = `SELECT id::text, slug, name, tagline, description, address, active FROM warehouses `
+const warehouseSelect = `SELECT id::text, slug, name, tagline, description, address, active, notify_requests FROM warehouses `
 
 type Event struct {
 	ID             string     `json:"id"`
@@ -85,13 +87,16 @@ type RequestItem struct {
 }
 
 type Reply struct {
-	Message   string    `json:"message"`
-	Price     *float64  `json:"price"`
-	Currency  string    `json:"currency"`
-	PhotoURL  string    `json:"photo_url"`
-	UpdatedAt time.Time `json:"updated_at"`
+	WarehouseSlug string    `json:"warehouse_slug"`
+	WarehouseName string    `json:"warehouse_name"`
+	Message       string    `json:"message"`
+	Price         *float64  `json:"price"`
+	Currency      string    `json:"currency"`
+	PhotoURL      string    `json:"photo_url"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
+// ItemRequest is either a general request (no warehouse, no item) or a question about one item of one warehouse.
 type ItemRequest struct {
 	ID            string       `json:"id"`
 	WarehouseSlug string       `json:"warehouse_slug"`
@@ -100,41 +105,83 @@ type ItemRequest struct {
 	Description   string       `json:"description"`
 	Status        string       `json:"status"`
 	CreatedAt     time.Time    `json:"created_at"`
-	Reply         *Reply       `json:"reply"`
+	Replies       []Reply      `json:"replies"`
 	VisitorName   string       `json:"visitor_name,omitempty"`
 	VisitorEmail  string       `json:"visitor_email,omitempty"`
 }
 
-const requestSelect = `SELECT r.id::text, w.slug, w.name, i.id::text, i.name, r.description, r.status, r.created_at,
-	rr.message, rr.price::float8, rr.currency, rr.photo_url, rr.updated_at, v.display_name, v.email
+const requestSelect = `SELECT r.id::text, COALESCE(w.slug, ''), COALESCE(w.name, ''), i.id::text, i.name, r.description, r.status, r.created_at,
+	v.display_name, v.email
 	FROM item_requests r
-	JOIN warehouses w ON w.id=r.warehouse_id
+	LEFT JOIN warehouses w ON w.id=r.warehouse_id
 	JOIN visitors v ON v.id=r.visitor_id
-	LEFT JOIN inventory_items i ON i.id=r.item_id
-	LEFT JOIN request_replies rr ON rr.request_id=r.id `
+	LEFT JOIN inventory_items i ON i.id=r.item_id `
 
-func scanRequests(rows pgx.Rows, includeVisitor bool) ([]ItemRequest, error) {
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (ItemRequest, error) {
+// requestView says who is looking: which replies they may see and whether the visitor's name and email are shown.
+type requestView struct {
+	replyWarehouse *string // only this warehouse's replies; nil means all replies
+	visitorName    bool
+	visitorEmail   bool
+}
+
+func (s *Server) loadRequests(ctx context.Context, v requestView, where string, args ...any) ([]ItemRequest, error) {
+	rows, err := s.db.Query(ctx, requestSelect+where, args...)
+	if err != nil {
+		return nil, err
+	}
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ItemRequest, error) {
 		var r ItemRequest
-		var itemID, itemName, msg, cur, photo *string
-		var price *float64
-		var replyAt *time.Time
+		var itemID, itemName *string
 		err := row.Scan(&r.ID, &r.WarehouseSlug, &r.WarehouseName, &itemID, &itemName, &r.Description, &r.Status, &r.CreatedAt,
-			&msg, &price, &cur, &photo, &replyAt, &r.VisitorName, &r.VisitorEmail)
-		if err != nil {
-			return r, err
-		}
+			&r.VisitorName, &r.VisitorEmail)
 		if itemID != nil {
 			r.Item = &RequestItem{ID: *itemID, Name: *itemName}
 		}
-		if msg != nil {
-			r.Reply = &Reply{Message: *msg, Price: price, Currency: *cur, PhotoURL: *photo, UpdatedAt: *replyAt}
+		if !v.visitorName {
+			r.VisitorName = ""
 		}
-		if !includeVisitor {
-			r.VisitorName, r.VisitorEmail = "", ""
+		if !v.visitorEmail {
+			r.VisitorEmail = ""
 		}
-		return r, nil
+		r.Replies = []Reply{}
+		return r, err
 	})
+	if err != nil || len(list) == 0 {
+		return list, err
+	}
+	ids := make([]string, len(list))
+	at := make(map[string]int, len(list))
+	for i := range list {
+		ids[i] = list[i].ID
+		at[list[i].ID] = i
+	}
+	rrows, err := s.db.Query(ctx, `SELECT rr.request_id::text, w.slug, w.name, rr.message, rr.price::float8, rr.currency, rr.photo_url, rr.updated_at
+		FROM request_replies rr JOIN warehouses w ON w.id=rr.warehouse_id
+		WHERE rr.request_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR rr.warehouse_id=$2::uuid) ORDER BY rr.created_at`, ids, v.replyWarehouse)
+	if err != nil {
+		return nil, err
+	}
+	defer rrows.Close()
+	for rrows.Next() {
+		var id string
+		var rp Reply
+		if err = rrows.Scan(&id, &rp.WarehouseSlug, &rp.WarehouseName, &rp.Message, &rp.Price, &rp.Currency, &rp.PhotoURL, &rp.UpdatedAt); err != nil {
+			return nil, err
+		}
+		list[at[id]].Replies = append(list[at[id]].Replies, rp)
+	}
+	return list, rrows.Err()
+}
+
+func (s *Server) requestByID(ctx context.Context, v requestView, id string) (ItemRequest, error) {
+	list, err := s.loadRequests(ctx, v, `WHERE r.id=$1`, id)
+	if err != nil {
+		return ItemRequest{}, err
+	}
+	if len(list) == 0 {
+		return ItemRequest{}, fiber.NewError(404, "request not found")
+	}
+	return list[0], nil
 }
 
 // one runs a single-row query through a collector and turns "no rows" into a 404 with msg.
@@ -157,19 +204,4 @@ func many[T any](ctx context.Context, s *Server, fn pgx.RowToFunc[T], sql string
 		return nil, err
 	}
 	return pgx.CollectRows(rows, fn)
-}
-
-func (s *Server) requestByID(ctx context.Context, id string, includeVisitor bool) (ItemRequest, error) {
-	rows, err := s.db.Query(ctx, requestSelect+`WHERE r.id=$1`, id)
-	if err != nil {
-		return ItemRequest{}, err
-	}
-	list, err := scanRequests(rows, includeVisitor)
-	if err != nil {
-		return ItemRequest{}, err
-	}
-	if len(list) == 0 {
-		return ItemRequest{}, fiber.NewError(404, "request not found")
-	}
-	return list[0], nil
 }

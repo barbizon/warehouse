@@ -74,7 +74,7 @@ export default function WarehousePage({ slug }: { slug: string }) {
         </div>
       </section>
 
-      <RequestForm warehouseSlug={slug} title={t('wh.lookingTitle')} placeholder={t('wh.lookingPlaceholder')} />
+      <RequestForm title={t('wh.lookingTitle')} placeholder={t('wh.lookingPlaceholder')} />
     </>
   )
 }

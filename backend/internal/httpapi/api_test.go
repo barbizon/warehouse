@@ -157,12 +157,12 @@ func TestAccessControl(t *testing.T) {
 	b, _ := e.warehouse(admin, "beta")
 	vis := e.visitor("v@example.com")
 
-	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", "", nil, 401, nil)
-	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", vis, nil, 403, nil)
-	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", ownerA, nil, 200, nil)
-	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/requests", ownerA, nil, 403, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/items", "", nil, 401, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/items", vis, nil, 403, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/items", ownerA, nil, 200, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/items", ownerA, nil, 403, nil)
 	e.do("POST", "/api/v1/admin/warehouses/"+b.ID+"/items", ownerA, map[string]any{"name": "x", "category": "unspecified"}, 403, nil)
-	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/requests", admin, nil, 200, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/items", admin, nil, 200, nil)
 	e.do("GET", "/api/v1/platform/staff", ownerA, nil, 403, nil)
 	e.do("POST", "/api/v1/platform/warehouses", ownerA, map[string]string{"slug": "gamma", "name": "G"}, 403, nil)
 	e.do("PUT", "/api/v1/events/"+a.ID+"/rsvp", ownerA, map[string]string{"status": "coming"}, 403, nil)
@@ -183,7 +183,7 @@ func TestAccessControl(t *testing.T) {
 			e.do("DELETE", "/api/v1/platform/staff/"+staff[i].ID, admin, nil, 404, nil)
 		}
 	}
-	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/requests", ownerA, nil, 401, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+a.ID+"/items", ownerA, nil, 401, nil)
 }
 
 func TestRSVP(t *testing.T) {
@@ -311,38 +311,101 @@ func TestInventory(t *testing.T) {
 
 func TestRequestsAreVisitorPrivate(t *testing.T) {
 	e := newEnv(t)
+	ctx := context.Background()
 	admin := e.staffLogin("admin", "admin-password-123")
 	w, owner := e.warehouse(admin, "alpha")
-	_, ownerB := e.warehouse(admin, "beta")
+	wb, ownerB := e.warehouse(admin, "beta")
 	var item Item
 	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Blue cups", "category": "tableware"}, 201, &item)
+	jobs := func(where string) int {
+		var n int
+		if err := e.pool.QueryRow(ctx, `SELECT count(*) FROM notification_jobs WHERE `+where).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	// Only beta's owners get a notice for general requests.
+	var wh Warehouse
+	e.do("PATCH", "/api/v1/platform/warehouses/"+wb.ID+"/notify", owner, map[string]bool{"notify_requests": true}, 403, nil)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+wb.ID+"/notify", admin, map[string]bool{"notify_requests": true}, 200, &wh)
+	if !wh.NotifyRequests {
+		t.Fatalf("notify flag: %+v", wh)
+	}
 
 	anna, ben := e.visitor("anna@example.com"), e.visitor("ben@example.com")
-	var req ItemRequest
-	e.do("POST", "/api/v1/requests", anna, map[string]any{"warehouse_slug": "alpha", "item_id": item.ID, "description": "Do you have 6 of these?"}, 201, &req)
-	if req.Item == nil || req.Item.Name != "Blue cups" || req.Status != "pending" {
-		t.Fatalf("request: %+v", req)
+	var general, question ItemRequest
+	e.do("POST", "/api/v1/requests", anna, map[string]any{"description": "Looking for a round table"}, 201, &general)
+	if general.WarehouseSlug != "" || general.Item != nil || general.Status != "pending" {
+		t.Fatalf("general request: %+v", general)
 	}
-	e.do("POST", "/api/v1/requests", ben, map[string]any{"warehouse_slug": "beta", "item_id": item.ID, "description": "x"}, 400, nil)
-	e.do("POST", "/api/v1/requests", ben, map[string]any{"warehouse_slug": "alpha", "description": "   "}, 400, nil)
-	e.do("POST", "/api/v1/requests", "", map[string]any{"warehouse_slug": "alpha", "description": "x"}, 401, nil)
+	if n := jobs(`staff_id IN (SELECT id FROM staff_accounts WHERE username='beta-owner@example.com')`); n != 1 {
+		t.Fatalf("beta owner notices = %d, want 1", n)
+	}
+	if n := jobs(`staff_id IN (SELECT id FROM staff_accounts WHERE username='alpha-owner@example.com')`); n != 0 {
+		t.Fatalf("alpha owner notices = %d, want 0", n)
+	}
+	e.do("POST", "/api/v1/requests", anna, map[string]any{"item_id": item.ID, "description": "Do you have 6 of these?"}, 201, &question)
+	if question.WarehouseSlug != "alpha" || question.Item == nil || question.Item.Name != "Blue cups" {
+		t.Fatalf("item question: %+v", question)
+	}
+	if n := jobs(`staff_id IN (SELECT id FROM staff_accounts WHERE username='alpha-owner@example.com')`); n != 1 {
+		t.Fatalf("alpha owner notices after the item question = %d, want 1", n)
+	}
+	e.do("POST", "/api/v1/requests", ben, map[string]any{"item_id": "not-a-uuid", "description": "x"}, 404, nil)
+	e.do("POST", "/api/v1/requests", ben, map[string]any{"description": "   "}, 400, nil)
+	e.do("POST", "/api/v1/requests", "", map[string]any{"description": "x"}, 401, nil)
 
-	_, err := e.pool.Exec(context.Background(), `INSERT INTO push_subscriptions(endpoint, visitor_id, p256dh, auth) SELECT 'https://push.example/1', id, 'k', 'a' FROM visitors WHERE email='anna@example.com'`)
+	// Beta sees the general request but not alpha's item question.
+	var list []ItemRequest
+	e.do("GET", "/api/v1/admin/requests", ownerB, nil, 200, &list)
+	if len(list) != 1 || list[0].ID != general.ID || list[0].VisitorName == "" || list[0].VisitorEmail != "" {
+		t.Fatalf("beta's list: %+v", list)
+	}
+	var unseen struct{ Count int }
+	e.do("GET", "/api/v1/admin/requests/unseen", owner, nil, 200, &unseen)
+	if unseen.Count != 2 {
+		t.Fatalf("alpha unseen = %d, want 2", unseen.Count)
+	}
+	e.do("POST", "/api/v1/admin/requests/seen", owner, nil, 204, nil)
+	e.do("GET", "/api/v1/admin/requests/unseen", owner, nil, 200, &unseen)
+	if unseen.Count != 0 {
+		t.Fatalf("alpha unseen after opening = %d", unseen.Count)
+	}
+
+	_, err := e.pool.Exec(ctx, `INSERT INTO push_subscriptions(endpoint, visitor_id, p256dh, auth) SELECT 'https://push.example/1', id, 'k', 'a' FROM visitors WHERE email='anna@example.com'`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/requests/"+req.ID+"/reply", ownerB, map[string]any{"message": "hi"}, 403, nil)
-	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/requests/"+req.ID+"/reply", owner, map[string]any{"message": ""}, 400, nil)
+	e.do("PUT", "/api/v1/admin/requests/"+question.ID+"/reply", ownerB, map[string]any{"message": "hi"}, 404, nil)
+	e.do("PUT", "/api/v1/admin/requests/"+general.ID+"/reply", admin, map[string]any{"message": "hi"}, 403, nil)
+	e.do("PUT", "/api/v1/admin/requests/"+general.ID+"/reply", owner, map[string]any{"message": ""}, 400, nil)
+
+	// Both warehouses answer the general request; each owner sees only their own answer.
 	var replied ItemRequest
-	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/requests/"+req.ID+"/reply", owner,
-		map[string]any{"message": "Yes, 6 cups", "price": 60, "photo_url": "https://img.example/cups.jpg"}, 200, &replied)
-	if replied.Status != "answered" || replied.Reply == nil || replied.VisitorEmail != "anna@example.com" {
-		t.Fatalf("reply: %+v", replied)
+	e.do("PUT", "/api/v1/admin/requests/"+general.ID+"/reply", owner, map[string]any{"message": "We have one, 300", "price": 300}, 200, &replied)
+	e.do("PUT", "/api/v1/admin/requests/"+general.ID+"/reply", ownerB,
+		map[string]any{"message": "Ours is oak", "price": 450, "photo_url": "https://img.example/t.jpg"}, 200, &replied)
+	if replied.Status != "answered" || len(replied.Replies) != 1 || replied.Replies[0].WarehouseSlug != "beta" {
+		t.Fatalf("beta's view after replying: %+v", replied)
+	}
+	e.do("PUT", "/api/v1/admin/requests/"+general.ID+"/reply", ownerB, map[string]any{"message": "Ours is oak, 400", "price": 400}, 200, &replied)
+	if len(replied.Replies) != 1 || replied.Replies[0].Message != "Ours is oak, 400" {
+		t.Fatalf("beta's edited answer: %+v", replied)
+	}
+	e.do("GET", "/api/v1/admin/requests", admin, nil, 200, &list)
+	if len(list) != 2 || list[0].VisitorEmail != "anna@example.com" {
+		t.Fatalf("admin's list: %+v", list)
+	}
+	for i := range list {
+		if list[i].ID == general.ID && len(list[i].Replies) != 2 {
+			t.Fatalf("admin sees %d answers, want 2", len(list[i].Replies))
+		}
 	}
 
 	var mine []ItemRequest
 	e.do("GET", "/api/v1/me/requests", anna, nil, 200, &mine)
-	if len(mine) != 1 || mine[0].Reply == nil || mine[0].Reply.Message != "Yes, 6 cups" || *mine[0].Reply.Price != 60 || mine[0].VisitorEmail != "" {
+	if len(mine) != 2 || mine[1].ID != general.ID || len(mine[1].Replies) != 2 || mine[1].VisitorEmail != "" {
 		t.Fatalf("anna's requests: %+v", mine)
 	}
 	e.do("GET", "/api/v1/me/requests", ben, nil, 200, &mine)
@@ -351,19 +414,38 @@ func TestRequestsAreVisitorPrivate(t *testing.T) {
 	}
 
 	var payload string
-	if err = e.pool.QueryRow(context.Background(), `SELECT payload::text FROM notification_jobs WHERE status='pending'`).Scan(&payload); err != nil {
+	if err = e.pool.QueryRow(ctx, `SELECT payload::text FROM notification_jobs WHERE visitor_id IS NOT NULL ORDER BY created_at LIMIT 1`).Scan(&payload); err != nil {
 		t.Fatalf("no notification queued: %v", err)
 	}
 	var p pushPayload
 	_ = json.Unmarshal([]byte(payload), &p)
-	if p.URL != "/#/requests" || p.Text["en"].Body != "Yes, 6 cups" || p.Text["he"].Title != "תשובה חדשה מWH alpha" {
+	if p.URL != "/#/requests" || p.Text["en"].Body != "We have one, 300" || p.Text["he"].Title != "תשובה חדשה מWH alpha" {
 		t.Fatalf("payload: %s", payload)
 	}
 
+	// Owners close only questions about their own items; the main admin closes anything.
 	var closed ItemRequest
-	e.do("PATCH", "/api/v1/admin/warehouses/"+w.ID+"/requests/"+req.ID+"/status", owner, map[string]string{"status": "closed"}, 200, &closed)
+	e.do("PATCH", "/api/v1/admin/requests/"+general.ID+"/status", owner, map[string]string{"status": "closed"}, 403, nil)
+	e.do("PATCH", "/api/v1/admin/requests/"+question.ID+"/status", owner, map[string]string{"status": "closed"}, 200, &closed)
+	e.do("PATCH", "/api/v1/admin/requests/"+general.ID+"/status", admin, map[string]string{"status": "closed"}, 200, &closed)
 	if closed.Status != "closed" {
 		t.Fatalf("close: %+v", closed)
+	}
+}
+
+func TestStaffPushSubscription(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	_, owner := e.warehouse(admin, "alpha")
+	sub := map[string]any{"endpoint": "https://fcm.googleapis.com/fcm/send/staff", "keys": map[string]string{"p256dh": "k", "auth": "a"}}
+	e.do("POST", "/api/v1/push/subscriptions", owner, sub, 204, nil)
+	var n int
+	if err := e.pool.QueryRow(context.Background(), `SELECT count(*) FROM push_subscriptions WHERE staff_id IS NOT NULL AND visitor_id IS NULL`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("staff subscriptions = %d, %v", n, err)
+	}
+	e.do("DELETE", "/api/v1/push/subscriptions", owner, map[string]string{"endpoint": "https://fcm.googleapis.com/fcm/send/staff"}, 204, nil)
+	if err := e.pool.QueryRow(context.Background(), `SELECT count(*) FROM push_subscriptions`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("subscriptions after removing = %d, %v", n, err)
 	}
 }
 

@@ -74,9 +74,9 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 |---|---|---|---|
 | PUT | `/events/:id/rsvp` | `{status: 'coming'\|'not_coming'}` | `Event` (updated counts + `my_status`) |
 | DELETE | `/events/:id/rsvp` | — | Withdraws the visitor's answer. |
-| POST | `/requests` | `{warehouse_slug, item_id?: string, description}` (≤ 3000 chars) | 201 `VisitorRequest` |
-| GET | `/me/requests` | — | `VisitorRequest[]` newest first |
-| POST | `/push/subscriptions` | `{endpoint, keys: {p256dh, auth}, lang: 'en'\|'he'}` (`PushSubscription.toJSON()` plus the site language; re-post to change the language) | 204 |
+| POST | `/requests` | `{item_id?: string, description}` (≤ 3000 chars). Without `item_id` the request is general (no warehouse); with it, it belongs to the item's warehouse | 201 `VisitorRequest`; queues a push to the owners concerned |
+| GET | `/me/requests` | — | `VisitorRequest[]` newest first, with every warehouse's reply in `replies` |
+| POST | `/push/subscriptions` (visitors and staff) | `{endpoint, keys: {p256dh, auth}, lang: 'en'\|'he'}` (`PushSubscription.toJSON()` plus the site language; re-post to change the language) | 204 |
 | DELETE | `/push/subscriptions` | `{endpoint}` | 204 |
 | POST | `/push/test` | — | 202, queues a test notification to the caller's devices |
 
@@ -102,9 +102,11 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | POST | `/admin/warehouses/:wid/announcements` | `{title, body, image_url}` | 201 `Announcement` |
 | PUT | `/admin/warehouses/:wid/announcements/:id` | same | `Announcement` |
 | DELETE | `/admin/warehouses/:wid/announcements/:id` | — | 204 |
-| GET | `/admin/warehouses/:wid/requests` | — | `AdminRequest[]` pending first, then newest |
-| PUT | `/admin/warehouses/:wid/requests/:id/reply` | `{message, price, currency?, photo_url}` (message required) | `AdminRequest`; queues a push to the visitor |
-| PATCH | `/admin/warehouses/:wid/requests/:id/status` | `{status: 'closed'\|'pending'\|'answered'}` | `AdminRequest` |
+| GET | `/admin/requests` | — | `AdminRequest[]`: general requests plus questions about the owner's items (all for the main admin), pending first. Owners see only their own reply in `replies` and no visitor email |
+| GET | `/admin/requests/unseen` | — | `{count}` requests that arrived since the caller last opened the list |
+| POST | `/admin/requests/seen` | — | 204, marks the list as seen |
+| PUT | `/admin/requests/:id/reply` | `{message, price, currency?, photo_url}` (owners only; one reply per warehouse, re-sending edits it) | `AdminRequest`; queues a push to the visitor |
+| PATCH | `/admin/requests/:id/status` | `{status: 'closed'\|'pending'\|'answered'}` (main admin: any request; owner: questions about own items) | `AdminRequest` |
 | POST | `/admin/images` | `multipart/form-data` field `file` (JPEG/PNG/WebP/GIF, ≤ 5 MB) | 201 `{url}` (relative) |
 
 ## Platform (role `superadmin`)
@@ -114,6 +116,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | GET | `/platform/warehouses` | — | `Warehouse[]` including inactive |
 | POST | `/platform/warehouses` | `{slug, name, tagline, description, address}` | 201 `Warehouse` |
 | PATCH | `/platform/warehouses/:id/active` | `{active: boolean}` | `Warehouse` |
+| PATCH | `/platform/warehouses/:id/notify` | `{notify_requests: boolean}` — owners of these warehouses get a push for every new general request | `Warehouse` |
 | GET | `/platform/staff` | — | `StaffAccount[]` |
 | POST | `/platform/staff` | `{email, name, password, warehouse_id}` (creates an owner) | 201 `StaffAccount` |
 | PUT | `/platform/staff/:id/password` | `{password}` | 204 |
