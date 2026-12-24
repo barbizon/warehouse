@@ -977,3 +977,4 @@ span.inv-status { cursor: default; }
 .open-row-end { align-self: start; padding-top: 2px; }
 .open-row-text strong { line-height: 1.4; }
 .open-row-end .open-st { line-height: 1.4rem; }
+.home-label::after { display: none; }

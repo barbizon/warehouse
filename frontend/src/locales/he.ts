@@ -110,7 +110,7 @@ export const he: Dict = {
   'hours.closes': "סגירה",
   'hours.copy': "העתקה לכל הימים",
   'hours.saved': "שעות הפתיחה נשמרו.",
-  'hours.openUntil': "פתוח עכשיו · עד {time}",
+  'hours.openUntil': "עד {time}",
   'hours.closedOpens': "סגור · נפתח {when} ב־{time}",
   'hours.today': "היום",
   'hours.tomorrow': "מחר",

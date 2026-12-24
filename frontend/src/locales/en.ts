@@ -113,7 +113,7 @@ export const en = {
   'hours.closes': "Closes",
   'hours.copy': "Copy to all days",
   'hours.saved': "Opening hours saved.",
-  'hours.openUntil': "Open now · until {time}",
+  'hours.openUntil': "until {time}",
   'hours.closedOpens': "Closed · opens {when} at {time}",
   'hours.today': "today",
   'hours.tomorrow': "tomorrow",
