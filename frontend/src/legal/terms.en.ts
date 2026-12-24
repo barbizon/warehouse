@@ -3,7 +3,7 @@ export const updated = '24 December 2026'
 
 export const sections: [string, string[]][] = [
   ['What this site is', [
-    'The Warehouse is a board that connects sellers and buyers of second-hand items: sellers (shops, warehouses and private people) post items and sales, and buyers find them, ask about them and mark interest.',
+    'The Warehouse is an ad board that connects sellers and buyers of vintage and old things: sellers (shops, warehouses and private people) post items and sales, and buyers find them, ask about them and mark interest.',
     'It is not a shop: there is no buying, payment or delivery here. Every deal happens directly between seller and buyer, in person. The site operators are not a party to any deal and are not responsible for an item, its condition, its price or the deal itself.',
     'Using the site means you accept the terms and the privacy policy on this page.',
   ]],
