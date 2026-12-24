@@ -5,7 +5,7 @@ import { useI18n } from '../i18n'
 import { REQUESTS_SEEN } from '../pages/StaffRequests'
 import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
-import { HomeIcon, InboxIcon, UserIcon } from './Icons'
+import { GearIcon, GridIcon, HomeIcon, InboxIcon, LogoutIcon, SearchIcon, UserIcon } from './Icons'
 import { PostWizard } from './PostWizard'
 
 type Tab = { href: string; label: string; icon: ReactNode; active: boolean }
@@ -108,11 +108,24 @@ function MeMenu({ initials, unseen }: { initials: string; unseen: number }) {
       {open && (
         <div className="me-menu" role="menu">
           <button type="button" className="me-close" aria-label={t('post.close')} onClick={() => setOpen(false)}>×</button>
-          <p className="me-name">{user.name}<br /><bdi dir="ltr" className="muted small">{user.email}</bdi></p>
-          {isStaff(user) && <a role="menuitem" href="#/admin/requests">{t('nav.staffRequests')}{unseen > 0 && <span className="me-count">{unseen}</span>}</a>}
-          {isStaff(user) && <a role="menuitem" href="#/admin">{t('nav.admin')}</a>}
-          <a role="menuitem" href="#/account">{t('nav.account')}</a>
-          <button type="button" role="menuitem" onClick={() => { signOut(); navigate('/') }}>{t('account.signOut')}</button>
+          <div className="me-head">
+            <span className="me-avatar" aria-hidden="true">{initials}</span>
+            <p className="me-name">{user.name}</p>
+            <bdi dir="ltr" className="me-mail">{user.email}</bdi>
+            {isStaff(user) && <span className="me-role">{t(user.role === 'superadmin' ? 'role.superadmin' : 'role.owner')}</span>}
+          </div>
+          <nav className="me-links">
+            {isStaff(user) ? (
+              <>
+                <a role="menuitem" href="#/admin/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.staffRequests')}{unseen > 0 && <span className="me-count">{unseen}</span>}</a>
+                <a role="menuitem" href="#/admin"><span className="me-ic"><GridIcon /></span>{t('nav.admin')}</a>
+              </>
+            ) : (
+              <a role="menuitem" href="#/requests"><span className="me-ic"><SearchIcon /></span>{t('nav.requests')}</a>
+            )}
+            <a role="menuitem" href="#/account"><span className="me-ic"><GearIcon /></span>{t('nav.account')}</a>
+          </nav>
+          <button type="button" role="menuitem" className="me-out" onClick={() => { signOut(); navigate('/') }}><span className="me-ic"><LogoutIcon /></span>{t('account.signOut')}</button>
         </div>
       )}
     </div>

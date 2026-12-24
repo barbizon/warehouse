@@ -71,7 +71,7 @@ func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
 		var ids []string
 		ids, err = pgx.CollectRows(rows, pgx.RowTo[string])
 		if err == nil {
-			title := map[string]string{"en": "New request", "he": "בקשה חדשה"}
+			title := map[string]string{"en": "Someone is looking for something", "he": "מישהו מחפש משהו"}
 			if r.Item != nil {
 				title = map[string]string{"en": "Question about " + r.Item.Name, "he": "שאלה על " + r.Item.Name}
 			}
@@ -196,7 +196,7 @@ func (s *Server) replyRequest(c *fiber.Ctx) error {
 		return err
 	}
 	if err = s.enqueue(c.UserContext(), []string{visitor}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
-		"en": {Title: warehouseName + " replied to your request", Body: truncate(in.Message, 140)},
+		"en": {Title: warehouseName + " has an answer for you", Body: truncate(in.Message, 140)},
 		"he": {Title: "תשובה חדשה מ" + warehouseName, Body: truncate(in.Message, 140)},
 	}}); err != nil {
 		logf("push: queue reply %s: %v", id, err)

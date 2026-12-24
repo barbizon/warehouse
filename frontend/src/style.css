@@ -424,3 +424,20 @@ html { scroll-behavior: auto; }
 @keyframes drawer-in-rtl { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .me-menu, .me-backdrop { animation: none; } }
+/* Side menu: profile on top, links with icons, sign out at the bottom. */
+.me-menu { gap: 0 !important; }
+.me-close { position: absolute; top: calc(10px + env(safe-area-inset-top)); inset-inline-end: 10px; border-radius: 50% !important; }
+.me-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 18px 12px 18px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.me-avatar { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 10px; background: var(--accent-soft, #fdece3); color: var(--accent); font-weight: 700; font-size: 1.15rem; border: 2px solid #f6d3c1; }
+.me-head .me-name { margin: 0; padding: 0; border: 0; font-size: 1.1rem; font-weight: 700; }
+.me-mail { font-size: .82rem; color: var(--ink-soft); }
+.me-role { margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: var(--bg-soft); color: var(--ink-soft); font-size: .72rem; font-weight: 600; }
+.me-links { display: flex; flex-direction: column; gap: 2px; }
+.me-menu .me-links a, .me-menu .me-out { display: flex; align-items: center; gap: 12px; padding: 10px 10px; border-radius: 12px; font-weight: 500; }
+.me-ic { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--bg-soft); color: var(--ink); }
+.me-ic svg { width: 20px; height: 20px; }
+.me-menu .me-links a:hover .me-ic { background: var(--accent-soft, #fdece3); color: var(--accent); }
+.me-menu .me-count { margin-inline-start: auto; }
+.me-menu .me-out { margin-top: auto; border-top: 1px solid var(--line); border-radius: 0; padding-top: 16px; color: var(--accent) !important; }
+.me-out .me-ic { background: var(--accent-soft, #fdece3); color: var(--accent); }
+[dir="rtl"] .me-out .me-ic svg { transform: scaleX(-1); }
