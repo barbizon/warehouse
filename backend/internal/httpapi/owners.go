@@ -3,7 +3,6 @@ package httpapi
 import (
 	"errors"
 	"log"
-	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -38,7 +37,7 @@ func (s *Server) applyForStore(c *fiber.Ctx) error {
 	if err := parseBody(c, &in); err != nil {
 		return err
 	}
-	name, err := requiredText("store name", in.StoreName, 80)
+	name, err := requiredText("warehouse name", in.StoreName, 80)
 	if err != nil {
 		return err
 	}
@@ -50,7 +49,7 @@ func (s *Server) applyForStore(c *fiber.Ctx) error {
 	var id string
 	err = s.db.QueryRow(ctx, `INSERT INTO owner_applications(visitor_id, store_name, note) VALUES($1,$2,$3) RETURNING id::text`, cl.Subject, name, note).Scan(&id)
 	if isUniqueViolation(err) {
-		return fiber.NewError(409, "you already have a store request waiting")
+		return fiber.NewError(409, "you already have a warehouse request waiting")
 	}
 	if err != nil {
 		return err
@@ -58,8 +57,8 @@ func (s *Server) applyForStore(c *fiber.Ctx) error {
 	admins, err := many(ctx, s, pgx.RowTo[string], `SELECT id::text FROM staff_accounts WHERE role='superadmin'`)
 	if err == nil {
 		err = s.enqueueStaff(ctx, admins, pushPayload{URL: "/#/admin", Text: map[string]pushText{
-			"en": {Title: "New store request", Body: name},
-			"he": {Title: "בקשה חדשה לפתיחת חנות", Body: name},
+			"en": {Title: "New warehouse request", Body: name},
+			"he": {Title: "בקשה חדשה לפתיחת מחסן", Body: name},
 		}})
 	}
 	if err != nil {
@@ -115,21 +114,21 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	slug := strings.ToLower(strings.TrimSpace(in.Slug))
-	if len(slug) < 2 || len(slug) > 60 || !slugPattern.MatchString(slug) {
-		return badRequest("the web address must be 2-60 lowercase letters, digits and dashes, e.g. old-port-warehouse")
-	}
 	ctx := c.UserContext()
+	slug, err := s.warehouseSlug(ctx, in.Slug, name)
+	if err != nil {
+		return err
+	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
 
-	var visitorID, email, display, hash, avatar string
-	err = tx.QueryRow(ctx, `SELECT v.id::text, v.email, v.display_name, v.password_hash, v.avatar_url
+	var visitorID, email, display, hash, avatar, note string
+	err = tx.QueryRow(ctx, `SELECT v.id::text, v.email, v.display_name, v.password_hash, v.avatar_url, a.note
 		FROM owner_applications a JOIN visitors v ON v.id=a.visitor_id WHERE a.id=$1 AND a.status='pending' FOR UPDATE OF a`, id).
-		Scan(&visitorID, &email, &display, &hash, &avatar)
+		Scan(&visitorID, &email, &display, &hash, &avatar, &note)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fiber.NewError(404, "this request was already handled")
 	}
@@ -144,7 +143,7 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 		return fiber.NewError(409, "this email is already used by a staff account")
 	}
 	var warehouseID string
-	err = tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name) VALUES($1,$2) RETURNING id::text`, slug, name).Scan(&warehouseID)
+	err = tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name, description) VALUES($1,$2,$3) RETURNING id::text`, slug, name, note).Scan(&warehouseID)
 	if isUniqueViolation(err) {
 		return fiber.NewError(409, "this web address is already used by another warehouse")
 	}
@@ -167,8 +166,8 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 		return err
 	}
 	if err = s.enqueue(ctx, []string{visitorID}, pushPayload{URL: "/#/login", Text: map[string]pushText{
-		"en": {Title: "Your store is open", Body: name + " — sign in again to manage it"},
-		"he": {Title: "החנות שלך נפתחה", Body: name + " — היכנסו שוב כדי לנהל אותה"},
+		"en": {Title: "Your warehouse is open", Body: name + " — sign in again to manage it"},
+		"he": {Title: "המחסן שלך נפתח", Body: name + " — היכנסו שוב כדי לנהל אותה"},
 	}}); err != nil {
 		log.Printf("store request %s: notify owner: %v", id, err)
 	}

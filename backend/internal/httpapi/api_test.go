@@ -833,14 +833,14 @@ func TestStoreApplication(t *testing.T) {
 		t.Fatalf("pending: %+v", pending)
 	}
 	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/approve", admin, map[string]string{"name": "Grandma's Attic", "slug": "alpha"}, 409, nil)
-	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/approve", admin, map[string]string{"name": "Grandma's Attic", "slug": "grandmas-attic"}, 201, nil)
+	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/approve", admin, map[string]string{"name": "Grandma's Attic"}, 201, nil)
 	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/approve", admin, map[string]string{"name": "Again", "slug": "again"}, 404, nil)
 
 	// The old visitor session ends; the same email and password now open the owner account.
 	e.do("GET", "/api/v1/auth/me", v, nil, 401, nil)
 	var login authResp
 	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "seller@example.com", "password": "visitor-pass"}, 200, &login)
-	if login.User.Role != "owner" || login.User.WarehouseSlug == nil || *login.User.WarehouseSlug != "grandmas-attic" {
+	if login.User.Role != "owner" || login.User.WarehouseSlug == nil || *login.User.WarehouseSlug != "grandma-s-attic" {
 		t.Fatalf("after approval: %+v", login.User)
 	}
 

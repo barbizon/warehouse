@@ -1,8 +1,10 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"log"
+	"math/rand/v2"
 	"strings"
 	"time"
 
@@ -31,13 +33,14 @@ func (s *Server) createWarehouse(c *fiber.Ctx) error {
 	if err := parseBody(c, &in); err != nil {
 		return err
 	}
-	in.Slug = strings.ToLower(strings.TrimSpace(in.Slug))
-	if len(in.Slug) < 2 || len(in.Slug) > 60 || !slugPattern.MatchString(in.Slug) {
-		return badRequest("the web address must be 2-60 lowercase letters, digits and dashes, e.g. old-port-warehouse")
-	}
 	if err := in.validate(); err != nil {
 		return err
 	}
+	slug, err := s.warehouseSlug(c.UserContext(), in.Slug, in.Name)
+	if err != nil {
+		return err
+	}
+	in.Slug = slug
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
 		`INSERT INTO warehouses(slug, name, tagline, description, address) VALUES($1,$2,$3,$4,$5)
 		RETURNING id::text, slug, name, tagline, description, address, active, notify_requests`, in.Slug, in.Name, in.Tagline, in.Description, in.Address)
@@ -195,4 +198,44 @@ func (s *Server) deleteStaff(c *fiber.Ctx) error {
 		return fiber.NewError(404, "owner account not found (the main admin cannot be deleted)")
 	}
 	return c.SendStatus(204)
+}
+
+// warehouseSlug returns the given web address, checked, or makes one from the name when none is
+// given: latin letters and digits of the name, else "store", with a short random tail if taken.
+func (s *Server) warehouseSlug(ctx context.Context, given, name string) (string, error) {
+	given = strings.ToLower(strings.TrimSpace(given))
+	if given != "" {
+		if len(given) < 2 || len(given) > 60 || !slugPattern.MatchString(given) {
+			return "", badRequest("the web address must be 2-60 lowercase letters, digits and dashes, e.g. old-port-warehouse")
+		}
+		return given, nil
+	}
+	base := strings.Trim(nonSlugChars.ReplaceAllString(strings.ToLower(name), "-"), "-")
+	if len(base) < 2 {
+		base = "store"
+	}
+	if len(base) > 40 {
+		base = strings.Trim(base[:40], "-")
+	}
+	slug := base
+	for i := 0; i < 5; i++ {
+		var taken bool
+		if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM warehouses WHERE slug=$1)`, slug).Scan(&taken); err != nil {
+			return "", err
+		}
+		if !taken && slug != "store" {
+			return slug, nil
+		}
+		slug = base + "-" + randomTail()
+	}
+	return slug, nil
+}
+
+func randomTail() string {
+	const letters = "abcdefghijkmnpqrstuvwxyz23456789"
+	b := make([]byte, 4)
+	for i := range b {
+		b[i] = letters[rand.IntN(len(letters))]
+	}
+	return string(b)
 }

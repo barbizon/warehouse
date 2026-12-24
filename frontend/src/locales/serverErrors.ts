@@ -22,7 +22,7 @@ const EXACT: Record<string, Key> = {
   'this email is already used by a staff account': 'srv.staffEmailTaken',
   'this request was already handled': 'srv.reqHandled',
   'you already manage a warehouse': 'srv.alreadyOwner',
-  'you already have a store request waiting': 'srv.storeReqWaiting',
+  'you already have a warehouse request waiting': 'srv.storeReqWaiting',
   'please accept the terms and privacy policy': 'srv.acceptTerms',
   'the password is wrong': 'srv.passwordWrong',
   'warehouse not found': 'srv.warehouseNotFound',

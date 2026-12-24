@@ -1,23 +1,14 @@
-import { useState } from 'react'
 import { api } from '../../api'
-import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
+import { Empty, ErrorBox, Loading, Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
 import type { StoreApplication } from '../../types'
 import { fmtDate, useAction, useAsync } from '../../util'
 
-// A starting web address the admin can keep or change: latin letters of the name, else "store-xxxx".
-function suggestSlug(name: string): string {
-  const latin = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-  return latin.length >= 2 ? latin.slice(0, 60) : `store-${Math.random().toString(36).slice(2, 6)}`
-}
-
 function RequestRow({ app, onDone }: { app: StoreApplication; onDone: () => void }) {
   const { t } = useI18n()
-  const [name, setName] = useState(app.store_name)
-  const [slug, setSlug] = useState(() => suggestSlug(app.store_name))
   const act = useAction()
   const approve = () => act.run(async () => {
-    await api.post(`/platform/store-applications/${app.id}/approve`, { name: name.trim(), slug: slug.trim() })
+    await api.post(`/platform/store-applications/${app.id}/approve`, { name: app.store_name })
     onDone()
   })
   const decline = () => act.run(async () => {
@@ -34,10 +25,6 @@ function RequestRow({ app, onDone }: { app: StoreApplication; onDone: () => void
       </div>
       <div className="inv-more store-req">
         {app.note && <p className="prewrap small" dir="auto">{app.note}</p>}
-        <div className="store-req-fields">
-          <Field label={t('storeReq.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
-          <Field label={t('storeReq.slug')} hint={`/w/${slug || '…'}`}><input dir="ltr" value={slug} onChange={e => setSlug(e.target.value.toLowerCase())} /></Field>
-        </div>
         <div className="form-actions">
           <button type="button" className="btn btn-sm" disabled={act.busy} onClick={approve}>{t('storeReq.approve')}</button>
           <button type="button" className="btn btn-sm btn-ghost" disabled={act.busy} onClick={decline}>{t('storeReq.decline')}</button>
@@ -48,7 +35,7 @@ function RequestRow({ app, onDone }: { app: StoreApplication; onDone: () => void
   )
 }
 
-/** Visitors asking to open a store: approve creates the warehouse and makes them its owner. */
+/** Visitors asking to open a warehouse: approve creates it, with the name and words they sent, and makes them its owner. */
 export function StoreRequests({ onChanged }: { onChanged: () => void }) {
   const { t } = useI18n()
   const { data, error, loading, reload } = useAsync(() => api.get<StoreApplication[]>('/platform/store-applications'), [])

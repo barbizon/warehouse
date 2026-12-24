@@ -16,6 +16,7 @@ import (
 
 var (
 	slugPattern     = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	nonSlugChars    = regexp.MustCompile(`[^a-z0-9]+`)
 	currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 )
 

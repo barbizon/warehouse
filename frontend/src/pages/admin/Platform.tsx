@@ -8,11 +8,9 @@ import type { StaffAccount, StoreApplication, Warehouse } from '../../types'
 import { StoreRequests } from './StoreRequests'
 import { EMAIL_RE, useAction, useAsync } from '../../util'
 
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { warehouses: Warehouse[]; onChanged: () => void; adding: boolean; setAdding: (v: boolean) => void }) {
-  const { t, rich } = useI18n()
-  const [slug, setSlug] = useState('')
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [tagline, setTagline] = useState('')
   const [description, setDescription] = useState('')
@@ -22,13 +20,9 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const s = slug.trim()
-    if (!s) return create.fail(t('platform.slugRequired'))
-    if (!SLUG_RE.test(s)) return create.fail(t('platform.slugInvalid'))
     if (!name.trim()) return create.fail(t('platform.nameRequired'))
     return create.run(async () => {
-      await api.post<Warehouse>('/platform/warehouses', { slug: s, name: name.trim(), tagline: tagline.trim(), description: description.trim(), address: address.trim() })
-      setSlug('')
+      await api.post<Warehouse>('/platform/warehouses', { name: name.trim(), tagline: tagline.trim(), description: description.trim(), address: address.trim() })
       setName('')
       setTagline('')
       setDescription('')
@@ -53,7 +47,6 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
     <section aria-label={t('platform.warehouses')}>
       {!adding && <Msg ok={create.ok} />}
       {adding && <form className="form panel" onSubmit={submit} noValidate>
-        <Field label={t('platform.slug')} hint={rich('platform.slugHint', [c => <bdi dir="ltr">{c}</bdi>])}><input dir="ltr" autoCapitalize="none" value={slug} onChange={e => setSlug(e.target.value)} /></Field>
         <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
         <Field label={t('common.tagline')}><input value={tagline} onChange={e => setTagline(e.target.value)} /></Field>
         <Field label={t('common.address')}><input value={address} onChange={e => setAddress(e.target.value)} /></Field>
@@ -72,7 +65,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
             <span className="inv-thumb inv-ic" aria-hidden="true"><HomeIcon /></span>
             <div className="inv-main">
               <strong>{w.name}</strong>
-              <span className="muted small"><bdi dir="ltr">/{w.slug}</bdi>{w.address && <> · <bdi>{w.address}</bdi></>}</span>
+              {w.address && <span className="muted small"><bdi>{w.address}</bdi></span>}
             </div>
             <div className="inv-actions">
               <button type="button" className={`inv-status ${w.active ? 'is-ok' : 'is-sold'}`} onClick={() => setActive(w)} disabled={toggle.busy}
