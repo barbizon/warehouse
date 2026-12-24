@@ -82,15 +82,6 @@ export type Item = {
   warehouse_rating_count: number
 }
 
-export type Announcement = {
-  id: string
-  warehouse_id: string
-  title: string
-  body: string
-  image_url: string
-  published_at: string
-}
-
 export type Reply = {
   warehouse_slug: string
   warehouse_name: string
@@ -153,7 +144,7 @@ export type LimitOverrides = { [K in keyof Limits]: number | null }
 export type WarehouseLimits = {
   trusted: boolean
   allow_hours: boolean
-  allow_news: boolean
+  allow_notify: boolean
   plan: string | null
   price: number | null
   defaults: Limits

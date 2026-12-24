@@ -18,7 +18,7 @@ type PlanDef = {
   sales_per_month: number
   photos_per_post: number
   hours: boolean
-  news: boolean
+  notify: boolean
 }
 type WarehousePlan = { warehouse_id: string; plan: string | null }
 
@@ -51,7 +51,7 @@ export default function PlansTab() {
               <ul className="plan-list">
                 {NUMS.map(k => <li key={k}><b><bdi dir="ltr">{p[k] as number}</bdi></b> {t(NUM_LABEL[k])}</li>)}
                 <li className={p.hours ? '' : 'is-off'}>{t('plans.hours')}</li>
-                <li className={p.news ? '' : 'is-off'}>{t('plans.news')}</li>
+                <li className={p.notify ? '' : 'is-off'}>{t('plans.notify')}</li>
               </ul>
             </article>
           ),
@@ -115,7 +115,7 @@ function PlanForm({ plan, onDone, onCancel }: { plan: PlanDef; onDone: () => voi
         {NUMS.map(num)}
       </div>
       <label className="check"><input type="checkbox" checked={v.hours} onChange={e => setV({ ...v, hours: e.target.checked })} /> {t('plans.hours')}</label>
-      <label className="check"><input type="checkbox" checked={v.news} onChange={e => setV({ ...v, news: e.target.checked })} /> {t('plans.news')}</label>
+      <label className="check"><input type="checkbox" checked={v.notify} onChange={e => setV({ ...v, notify: e.target.checked })} /> {t('plans.notify')}</label>
       <p className="muted small">{t('plans.editHint')}</p>
       <div className="form-actions">
         <button className="btn btn-sm" type="submit" disabled={act.busy}>{t('common.save')}</button>

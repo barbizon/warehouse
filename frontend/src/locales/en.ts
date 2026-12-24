@@ -140,16 +140,15 @@ export const en = {
   'plans.photo': "photo per item",
   'plans.photos': "photos per item",
   'plans.hours': "Opening hours",
-  'plans.news': "Updates",
   'plans.none': "No plan",
   'plans.price': "Price a month (₪)",
   'plans.copyHint': "Each warehouse’s plan is set in System → Warehouses. Raising a plan raises its owners too; lowering it or changing its price does not touch them. To give one owner their own price and limits, edit its limits there (it becomes Custom).",
   'plans.editHint': "Owners on this plan get any limit you raise or feature you add. Lower limits and a new price apply only to owners you move here from now on.",
   'plans.noHours': "Opening hours are not part of your plan. Contact the site team to change your plan.",
-  'plans.noNews': "Updates are not part of your plan. Contact the site team to change your plan.",
   'plans.plan': "Plan",
   'plans.custom': "Custom",
   'plans.customNote': "Changing a value here gives this warehouse its own price and limits (Custom plan).",
+  'plans.notify': "Notifications",
   'item.sold': 'Sold',
   'item.soldSr': 'Sold.',
   'item.noPhoto': 'No photo',
@@ -182,7 +181,6 @@ export const en = {
   'wnav.aria': 'Warehouse sections',
   'wnav.overview': 'Overview',
   'wnav.collection': 'Collection',
-  'wnav.news': 'News',
 
   // Home
   'home.nextSale': { one: 'Next sale', other: 'Upcoming sales' } as Plural,
@@ -197,8 +195,6 @@ export const en = {
   'home.askLede': 'Tell us what you are after. We keep an eye out and reply here when it turns up.',
   'home.askPlaceholder': 'e.g. a wooden dining table for six, or green glass bottles',
   'home.askWarehouse': 'Ask',
-  'home.news': 'News',
-  'home.allNews': 'All news',
   'item.new': 'New',
   'home.eyebrow': 'Second-hand warehouses',
   'home.title': 'Objects with <0>a past</0>',
@@ -216,9 +212,6 @@ export const en = {
   'wh.fromCollection': 'From the collection',
   'wh.seeAll': 'See everything',
   'wh.emptyShelves': 'Nothing on the shelves right now.',
-  'wh.latestNews': 'Latest news',
-  'wh.allNews': 'All news',
-  'wh.noNews': 'No announcements yet.',
   'wh.lookingTitle': 'Looking for something?',
   'wh.lookingPlaceholder': 'A set of six matching chairs, an old enamel pot, a mirror about this size…',
 
@@ -239,7 +232,6 @@ export const en = {
   'itemPage.askPlaceholderSold': 'This one is sold — ask if something similar is coming…',
 
   // News page
-  'news.title': 'News',
 
   // Events
   'event.cancelled': 'Cancelled',
@@ -370,7 +362,6 @@ export const en = {
   'tab.overview': 'Overview',
   'tab.openings': 'Sales',
   'tab.inventory': 'Items',
-  'tab.news': 'News',
   'tab.requests': 'Wanted',
   'tab.profile': 'Profile',
   'tab.platform': 'Platform',
@@ -433,15 +424,6 @@ export const en = {
   'inventory.confirmDelete': 'Delete “{name}”?',
 
   // Admin: news
-  'adminNews.title': 'News',
-  'adminNews.edit': 'Edit announcement',
-  'adminNews.new': 'New announcement',
-  'adminNews.add': '+ New announcement',
-  'adminNews.text': 'Text',
-  'adminNews.textRequired': 'Text is required.',
-  'adminNews.save': 'Save announcement',
-  'adminNews.none': 'No announcements yet.',
-  'adminNews.confirmDelete': 'Delete this announcement?',
 
   // Admin: requests
   'reqForm.go': "Send",
@@ -611,14 +593,12 @@ export const en = {
   'srv.hoursMax': "At most 3 opening times a day.",
   'srv.hoursOverlap': "Opening times on the same day overlap.",
   'srv.choosePlan': "Choose a plan.",
-  'srv.planNoNews': "Updates are not part of your plan.",
   'srv.planNoHours': "Opening hours are not part of your plan.",
   'srv.priceRange': "The price must be from 0 to 100000.",
   'srv.currentPasswordWrong': 'the current password is wrong',
   'srv.warehouseNotFound': 'warehouse not found',
   'srv.openingNotFound': 'opening not found',
   'srv.itemNotFound': 'item not found',
-  'srv.announcementNotFound': 'announcement not found',
   'srv.requestNotFound': 'request not found',
   'srv.accountNotFound': 'account not found',
   'srv.imageNotFound': 'image not found',

@@ -123,16 +123,6 @@ func (s *Server) allItems(c *fiber.Ctx) error {
 	return c.JSON(list)
 }
 
-// latestAnnouncements lists the newest posts of every active warehouse.
-func (s *Server) latestAnnouncements(c *fiber.Ctx) error {
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Announcement],
-		announcementSelect+`WHERE warehouse_id IN (SELECT id FROM warehouses WHERE active AND (allow_news OR trusted)) ORDER BY published_at DESC LIMIT 6`)
-	if err != nil {
-		return err
-	}
-	return c.JSON(list)
-}
-
 func (s *Server) warehouseCategories(c *fiber.Ctx) error {
 	w, err := s.activeWarehouse(c)
 	if err != nil {
@@ -155,19 +145,6 @@ func (s *Server) getItem(c *fiber.Ctx) error {
 		return err
 	}
 	return c.JSON(item)
-}
-
-func (s *Server) warehouseAnnouncements(c *fiber.Ctx) error {
-	w, err := s.activeWarehouse(c)
-	if err != nil {
-		return err
-	}
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Announcement],
-		announcementSelect+`WHERE warehouse_id=$1 AND EXISTS(SELECT 1 FROM warehouses WHERE id=$1 AND (allow_news OR trusted)) ORDER BY published_at DESC LIMIT 100`, w.ID)
-	if err != nil {
-		return err
-	}
-	return c.JSON(list)
 }
 
 func (s *Server) getImage(c *fiber.Ctx) error {

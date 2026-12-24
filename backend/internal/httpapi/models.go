@@ -95,17 +95,6 @@ const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.n
 	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id)
 	FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id `
 
-type Announcement struct {
-	ID          string    `json:"id"`
-	WarehouseID string    `json:"warehouse_id"`
-	Title       string    `json:"title"`
-	Body        string    `json:"body"`
-	ImageURL    string    `json:"image_url"`
-	PublishedAt time.Time `json:"published_at"`
-}
-
-const announcementSelect = `SELECT id::text, warehouse_id::text, title, body, image_url, published_at FROM announcements `
-
 type RequestItem struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`

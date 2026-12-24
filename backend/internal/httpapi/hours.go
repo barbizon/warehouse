@@ -96,7 +96,7 @@ func (s *Server) adminHours(c *fiber.Ctx) error {
 
 // PUT /admin/warehouses/:wid/hours replaces the whole weekly schedule.
 func (s *Server) setHours(c *fiber.Ctx) error {
-	if err := s.requireFeature(c, false); err != nil {
+	if err := s.requireHours(c); err != nil {
 		return err
 	}
 	var in []OpenRange

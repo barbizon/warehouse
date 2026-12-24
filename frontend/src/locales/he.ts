@@ -137,16 +137,15 @@ export const he: Dict = {
   'plans.photo': "תמונה לפריט",
   'plans.photos': "תמונות לפריט",
   'plans.hours': "שעות פתיחה",
-  'plans.news': "עדכונים",
   'plans.none': "ללא תוכנית",
   'plans.price': "מחיר לחודש (₪)",
   'plans.copyHint': "התוכנית של כל מחסן נקבעת במערכת ← מחסנים. הגדלת תוכנית מגדילה גם את הבעלים שבה; הקטנה או שינוי מחיר לא נוגעים בהם. כדי לתת לבעלים מחיר ומגבלות משלו, ערכו את המגבלות שלו שם (התוכנית תהפוך למותאמת).",
   'plans.editHint': "בעלים בתוכנית הזו מקבלים כל מגבלה שהוגדלה וכל אפשרות שנוספה. הקטנה ומחיר חדש חלים רק על בעלים שתעבירו לכאן מעכשיו.",
   'plans.noHours': "שעות פתיחה לא כלולות בתוכנית שלכם. לשינוי התוכנית פנו לצוות האתר.",
-  'plans.noNews': "עדכונים לא כלולים בתוכנית שלכם. לשינוי התוכנית פנו לצוות האתר.",
   'plans.plan': "תוכנית",
   'plans.custom': "מותאמת",
   'plans.customNote': "שינוי ערך כאן נותן למחסן מחיר ומגבלות משלו (תוכנית מותאמת).",
+  'plans.notify': "התראות",
   'item.sold': 'נמכר',
   'item.soldSr': 'נמכר.',
   'item.noPhoto': 'אין תמונה',
@@ -179,7 +178,6 @@ export const he: Dict = {
   'wnav.aria': 'אזורי המחסן',
   'wnav.overview': 'סקירה',
   'wnav.collection': 'האוסף',
-  'wnav.news': 'עדכונים',
 
   // Home
   'home.nextSale': { one: 'המכירה הבאה', other: 'מכירות קרובות' },
@@ -194,8 +192,6 @@ export const he: Dict = {
   'home.askLede': 'ספרו לנו מה אתם מחפשים. נשים עין ונענה לכם כאן כשזה יגיע.',
   'home.askPlaceholder': 'למשל: שולחן אוכל מעץ לשישה, או בקבוקי זכוכית ירוקים',
   'home.askWarehouse': 'לשאול את',
-  'home.news': 'עדכונים',
-  'home.allNews': 'לכל העדכונים',
   'item.new': 'חדש',
   'home.eyebrow': 'מחסני יד שנייה',
   'home.title': 'חפצים <0>עם עבר</0>',
@@ -213,9 +209,6 @@ export const he: Dict = {
   'wh.fromCollection': 'מתוך האוסף',
   'wh.seeAll': 'לכל האוסף',
   'wh.emptyShelves': 'המדפים ריקים כרגע.',
-  'wh.latestNews': 'עדכונים אחרונים',
-  'wh.allNews': 'כל העדכונים',
-  'wh.noNews': 'עדיין אין עדכונים.',
   'wh.lookingTitle': 'מחפשים משהו?',
   'wh.lookingPlaceholder': 'סט של שישה כיסאות תואמים, סיר אמייל ישן, מראה בערך בגודל הזה…',
 
@@ -236,7 +229,6 @@ export const he: Dict = {
   'itemPage.askPlaceholderSold': 'הפריט הזה כבר נמכר — אפשר לשאול אם יגיע משהו דומה…',
 
   // News page
-  'news.title': 'עדכונים',
 
   // Events
   'event.cancelled': 'בוטל',
@@ -367,7 +359,6 @@ export const he: Dict = {
   'tab.overview': 'סקירה',
   'tab.openings': 'מכירות',
   'tab.inventory': 'פריטים',
-  'tab.news': 'עדכונים',
   'tab.requests': 'מבוקשים',
   'tab.profile': 'פרופיל',
   'tab.platform': 'מערכת',
@@ -430,15 +421,6 @@ export const he: Dict = {
   'inventory.confirmDelete': 'למחוק את ״{name}״?',
 
   // Admin: news
-  'adminNews.title': 'עדכונים',
-  'adminNews.edit': 'עריכת עדכון',
-  'adminNews.new': 'עדכון חדש',
-  'adminNews.add': '+ עדכון חדש',
-  'adminNews.text': 'טקסט',
-  'adminNews.textRequired': 'יש להזין טקסט.',
-  'adminNews.save': 'שמירת עדכון',
-  'adminNews.none': 'עדיין אין עדכונים.',
-  'adminNews.confirmDelete': 'למחוק את העדכון?',
 
   // Admin: requests
   'reqForm.go': "שלחו",
@@ -608,14 +590,12 @@ export const he: Dict = {
   'srv.hoursMax': "לכל היותר 3 חלונות פתיחה ביום.",
   'srv.hoursOverlap': "שעות הפתיחה באותו יום חופפות.",
   'srv.choosePlan': "בחרו תוכנית.",
-  'srv.planNoNews': "עדכונים לא כלולים בתוכנית שלכם.",
   'srv.planNoHours': "שעות פתיחה לא כלולות בתוכנית שלכם.",
   'srv.priceRange': "המחיר צריך להיות בין 0 ל־100000.",
   'srv.currentPasswordWrong': 'הסיסמה הנוכחית שגויה',
   'srv.warehouseNotFound': 'המחסן לא נמצא',
   'srv.openingNotFound': 'יום הפתיחה לא נמצא',
   'srv.itemNotFound': 'הפריט לא נמצא',
-  'srv.announcementNotFound': 'העדכון לא נמצא',
   'srv.requestNotFound': 'הבקשה לא נמצאה',
   'srv.accountNotFound': 'החשבון לא נמצא',
   'srv.imageNotFound': 'התמונה לא נמצאה',

@@ -92,17 +92,18 @@ func (s *Server) askTarget(c *fiber.Ctx, id, notFound, query string) (*string, e
 	return &wid, nil
 }
 
-// notifyStaff tells owners about a new request: the item's warehouse for an item question,
+// notifyStaff tells owners about a new request (only warehouses whose plan includes notifications): the item's warehouse for an item question,
 // the warehouses the main admin chose for a general request.
 func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
 	var rows pgx.Rows
 	var err error
 	if r.Item != nil || r.Sale != nil {
 		rows, err = s.db.Query(ctx, `SELECT st.id::text FROM staff_accounts st JOIN item_requests r ON r.warehouse_id=st.warehouse_id
-			WHERE r.id=$1 AND st.role='owner'`, r.ID)
+			JOIN warehouses w ON w.id=st.warehouse_id
+			WHERE r.id=$1 AND st.role='owner' AND (w.allow_notify OR w.trusted)`, r.ID)
 	} else {
 		rows, err = s.db.Query(ctx, `SELECT st.id::text FROM staff_accounts st JOIN warehouses w ON w.id=st.warehouse_id
-			WHERE st.role='owner' AND w.active AND w.notify_requests
+			WHERE st.role='owner' AND w.active AND w.notify_requests AND (w.allow_notify OR w.trusted)
 			AND NOT EXISTS (SELECT 1 FROM item_requests r JOIN visitors v ON v.id=r.visitor_id WHERE r.id=$1 AND v.staff_id=st.id)`, r.ID)
 	}
 	if err == nil {

@@ -16,12 +16,12 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
   const { t } = useI18n()
   const { data } = useAsync(() => api.get<WarehouseLimits>(`/platform/warehouses/${wid}/limits`), [wid])
   const [vals, setVals] = useState<Record<string, string> | null>(null)
-  const [feat, setFeat] = useState<{ allow_hours: boolean; allow_news: boolean } | null>(null)
+  const [feat, setFeat] = useState<{ allow_hours: boolean; allow_notify: boolean } | null>(null)
   const [price, setPrice] = useState<string | null>(null)
   const act = useAction()
   if (!data) return null
   const v = vals ?? Object.fromEntries(KEYS.map(k => [k, data.overrides[k] == null ? '' : String(data.overrides[k])]))
-  const f = feat ?? { allow_hours: data.allow_hours, allow_news: data.allow_news }
+  const f = feat ?? { allow_hours: data.allow_hours, allow_notify: data.allow_notify }
   const pr = price ?? (data.price == null ? '' : String(data.price))
   const save = (e: FormEvent) => {
     e.preventDefault()
@@ -48,7 +48,7 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
         ))}
       </div>
       <label className="check"><input type="checkbox" checked={f.allow_hours} onChange={e => setFeat({ ...f, allow_hours: e.target.checked })} /> {t('plans.hours')}</label>
-      <label className="check"><input type="checkbox" checked={f.allow_news} onChange={e => setFeat({ ...f, allow_news: e.target.checked })} /> {t('plans.news')}</label>
+      <label className="check"><input type="checkbox" checked={f.allow_notify} onChange={e => setFeat({ ...f, allow_notify: e.target.checked })} /> {t('plans.notify')}</label>
       <div className="form-actions">
         <button className="btn btn-sm" type="submit" disabled={act.busy}>{t('common.save')}</button>
         <button className="btn btn-sm btn-ghost" type="button" onClick={onDone}>{t('common.cancel')}</button>
@@ -58,13 +58,13 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
   )
 }
 
-/** For the owner's Hours and Updates tabs: whether the warehouse may use them. */
-export function useFeatures(wid: string): { hours: boolean; news: boolean } | null {
+/** For the owner's Hours tab: whether the warehouse's plan includes opening hours. */
+export function useHoursAllowed(wid: string): boolean | null {
   const { user } = useSession()
   const owner = user?.role === 'owner'
   const { data } = useAsync(() => (owner ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid, owner])
-  if (!owner) return { hours: true, news: true }
-  return data ? { hours: data.allow_hours, news: data.allow_news } : null
+  if (!owner) return true
+  return data ? data.allow_hours : null
 }
 
 function usedOf(l: WarehouseLimits, k: keyof Limits): number {

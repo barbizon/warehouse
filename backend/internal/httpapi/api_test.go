@@ -304,12 +304,6 @@ func TestInventory(t *testing.T) {
 		t.Fatalf("page past the end = %d items", len(list))
 	}
 	e.do("GET", "/api/v1/items?limit=0", "", nil, 400, nil)
-	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/announcements", owner, map[string]any{"title": "Garage sale", "body": "Friday"}, 201, nil)
-	var posts []Announcement
-	e.do("GET", "/api/v1/announcements", "", nil, 200, &posts)
-	if len(posts) != 1 || posts[0].Title != "Garage sale" {
-		t.Fatalf("latest posts = %+v", posts)
-	}
 	e.do("GET", "/api/v1/items/"+item.ID, "", nil, 200, &item)
 	e.do("GET", "/api/v1/items/not-a-uuid", "", nil, 404, nil)
 
@@ -993,17 +987,16 @@ func TestPlanDefsCopyOnMove(t *testing.T) {
 	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "free"}, 200, nil)
 	var l warehouseLimits
 	e.do("GET", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, nil, 200, &l)
-	if l.Limits.ItemsPerMonth != 5 || l.Limits.PhotosPerPost != 1 || l.AllowHours || l.AllowNews {
+	if l.Limits.ItemsPerMonth != 5 || l.Limits.PhotosPerPost != 1 || l.AllowHours || l.AllowNotify {
 		t.Fatalf("free plan not copied: %+v", l)
 	}
 	// Free has no opening hours and no updates.
 	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 403, nil)
-	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/announcements", owner, map[string]any{"title": "Hi", "body": "News"}, 403, nil)
 
 	// Raising the plan raises the warehouse; lowering it or a new price does not touch the warehouse.
-	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"price": 9, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "hours": true, "news": false}, 200, nil)
+	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"price": 9, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "hours": true, "notify": false}, 200, nil)
 	e.do("GET", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, nil, 200, &l)
-	if l.Limits.ItemsPerMonth != 9 || l.Limits.MaxActiveItems != 5 || l.Limits.PhotosPerPost != 2 || !l.AllowHours || l.AllowNews || l.Price == nil || *l.Price != 0 {
+	if l.Limits.ItemsPerMonth != 9 || l.Limits.MaxActiveItems != 5 || l.Limits.PhotosPerPost != 2 || !l.AllowHours || l.AllowNotify || l.Price == nil || *l.Price != 0 {
 		t.Fatalf("plan edit: %+v", l)
 	}
 	var defs []PlanDef
@@ -1012,9 +1005,36 @@ func TestPlanDefsCopyOnMove(t *testing.T) {
 		t.Fatalf("plan defs: %+v", defs)
 	}
 	// The admin can still change one warehouse by hand: it moves to a custom plan with its own price.
-	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"max_active_items": 5, "max_active_sales": 1, "items_per_month": 7, "sales_per_month": 1, "photos_per_post": 2, "allow_hours": true, "allow_news": false, "price": 15}, 200, &l)
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"max_active_items": 5, "max_active_sales": 1, "items_per_month": 7, "sales_per_month": 1, "photos_per_post": 2, "allow_hours": true, "allow_notify": false, "price": 15}, 200, &l)
 	if l.Limits.ItemsPerMonth != 7 || !l.AllowHours || l.Plan == nil || *l.Plan != "custom" || l.Price == nil || *l.Price != 15 {
 		t.Fatalf("manual change: %+v", l)
 	}
 	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 200, nil)
+}
+
+func TestPlanWithoutNotifications(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	var item Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Blue cups", "category": "tableware"}, 201, &item)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "free"}, 200, nil)
+	anna := e.visitor("anna@example.com")
+	e.do("POST", "/api/v1/requests", anna, map[string]any{"item_id": item.ID, "description": "Still there?"}, 201, nil)
+	var n int
+	if err := e.pool.QueryRow(ctx, `SELECT count(*) FROM notification_jobs WHERE staff_id IS NOT NULL`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("free-plan owner got %d notices", n)
+	}
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "basic"}, 200, nil)
+	e.do("POST", "/api/v1/requests", anna, map[string]any{"item_id": item.ID, "description": "And now?"}, 201, nil)
+	if err := e.pool.QueryRow(ctx, `SELECT count(*) FROM notification_jobs WHERE staff_id IS NOT NULL`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Fatalf("basic-plan owner notices = %d, want 1", n)
+	}
 }

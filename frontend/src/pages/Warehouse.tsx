@@ -8,28 +8,27 @@ import { RateSeller, TrustedBadge } from '../components/Trust'
 import { useSession } from '../session'
 import { HoursTable, OpenStatus } from '../components/OpenStatus'
 import type { OpenRange } from '../hours'
-import type { Announcement, Item, Warehouse, WarehouseEvent } from '../types'
+import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { fmtDate, useAsync } from '../util'
 
-type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; news: Announcement[]; hours: OpenRange[] }
+type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; hours: OpenRange[] }
 
 export default function WarehousePage({ slug }: { slug: string }) {
   const { t } = useI18n()
   const { user } = useSession()
   const { data, error, loading, reload } = useAsync<Data>(async () => {
-    const [w, events, items, news, hours] = await Promise.all([
+    const [w, events, items, hours] = await Promise.all([
       api.get<Warehouse>(`/warehouses/${slug}`),
       api.get<WarehouseEvent[]>(`/warehouses/${slug}/events`),
       api.get<Item[]>(`/warehouses/${slug}/items?status=available`),
-      api.get<Announcement[]>(`/warehouses/${slug}/announcements`),
       api.get<OpenRange[]>(`/warehouses/${slug}/hours`),
     ])
-    return { w, events, items, news, hours }
+    return { w, events, items, hours }
   }, [slug])
 
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error || t('wh.notFound')} onRetry={reload} />
-  const { w, events, items, news, hours } = data
+  const { w, events, items, hours } = data
 
   return (
     <>
@@ -60,24 +59,6 @@ export default function WarehousePage({ slug }: { slug: string }) {
           {items.map(i => <ItemCard key={i.id} item={i} />)}
         </div>
       </section>
-
-      {news.length > 0 && (
-        <section className="home-sec" aria-labelledby="news-h">
-          <h2 id="news-h" className="home-label is-news">{t('wh.latestNews')}</h2>
-          <div className="stack">
-            {news.map(n => (
-              <article key={n.id} className="card news">
-                {n.image_url && <img className="event-img" src={imageSrc(n.image_url)} alt="" loading="lazy" />}
-                <div>
-                  <p className="eyebrow">{fmtDate(n.published_at)}</p>
-                  <h3>{n.title}</h3>
-                  <p className="prewrap" dir="auto">{n.body}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
 
       <RequestForm title={t('wh.lookingTitle')} placeholder={t('wh.lookingPlaceholder')} />
     </>
