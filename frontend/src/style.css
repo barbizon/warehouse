@@ -873,3 +873,9 @@ span.inv-status { cursor: default; }
 .usage li.is-full .usage-n { color: var(--err); }
 .usage li.is-full .usage-bar span { background: var(--err); }
 .tile:disabled { opacity: .4; cursor: not-allowed; }
+/* Admin tiles: one row, icon above the word, also on phones. */
+@media (max-width: 520px) {
+  .tiles { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 1fr; gap: 4px; }
+  .tile { grid-auto-flow: row; justify-items: center; gap: 4px; padding: 9px 1px 7px; font-size: .66rem; }
+  .tile span { text-overflow: clip; }
+}
