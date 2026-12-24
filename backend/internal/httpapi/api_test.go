@@ -876,6 +876,11 @@ func TestPostingLimitsAndTrust(t *testing.T) {
 	e.do("POST", events, owner, map[string]any{"title": "Sale 1", "starts_at": future(24), "status": "published"}, 201, nil)
 	e.do("POST", events, owner, map[string]any{"title": "Sale 2", "starts_at": future(48), "status": "published"}, 403, nil)
 
+	photos := []string{"https://example.com/a.jpg", "https://example.com/b.jpg"}
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"max_active_items": one, "items_per_month": two, "max_active_sales": one, "sales_per_month": two, "photos_per_post": one}, 200, nil)
+	e.do("PUT", items+"/"+first.ID, owner, map[string]any{"name": "Lamp", "photo_urls": photos}, 403, nil)
+	e.do("PUT", items+"/"+first.ID, owner, map[string]any{"name": "Lamp", "photo_urls": photos[:1]}, 200, nil)
+
 	var usage warehouseLimits
 	e.do("GET", "/api/v1/admin/warehouses/"+w.ID+"/usage", owner, nil, 200, &usage)
 	if usage.Limits.MaxActiveItems != 1 || usage.Used.ItemsMonth != 3 || usage.Defaults.MaxActiveItems != 30 {

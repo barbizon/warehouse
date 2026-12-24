@@ -15,6 +15,7 @@ type Limits struct {
 	MaxActiveSales int `json:"max_active_sales"`
 	ItemsPerMonth  int `json:"items_per_month"`
 	SalesPerMonth  int `json:"sales_per_month"`
+	PhotosPerPost  int `json:"photos_per_post"`
 }
 
 // LimitOverrides are a warehouse's own limits; nil means the platform default.
@@ -23,6 +24,7 @@ type LimitOverrides struct {
 	MaxActiveSales *int `json:"max_active_sales"`
 	ItemsPerMonth  *int `json:"items_per_month"`
 	SalesPerMonth  *int `json:"sales_per_month"`
+	PhotosPerPost  *int `json:"photos_per_post"`
 }
 
 // Usage is what a warehouse has posted, against its limits.
@@ -50,15 +52,15 @@ const (
 func (s *Server) loadLimits(ctx context.Context, wid string) (warehouseLimits, error) {
 	var l warehouseLimits
 	err := s.db.QueryRow(ctx, `SELECT w.trusted,
-		p.max_active_items, p.max_active_sales, p.items_per_month, p.sales_per_month,
-		w.max_active_items, w.max_active_sales, w.items_per_month, w.sales_per_month,
+		p.max_active_items, p.max_active_sales, p.items_per_month, p.sales_per_month, p.photos_per_post,
+		w.max_active_items, w.max_active_sales, w.items_per_month, w.sales_per_month, w.photos_per_post,
 		(SELECT count(*) FROM inventory_items WHERE warehouse_id=w.id AND status='available'),
 		(SELECT count(*) FROM opening_events WHERE warehouse_id=w.id AND `+activeSaleCond+`),
 		(SELECT count(*) FROM inventory_items WHERE warehouse_id=w.id AND `+thisMonthCond+`),
 		(SELECT count(*) FROM opening_events WHERE warehouse_id=w.id AND `+thisMonthCond+`)
 		FROM warehouses w, platform_limits p WHERE w.id=$1`, wid).Scan(&l.Trusted,
-		&l.Defaults.MaxActiveItems, &l.Defaults.MaxActiveSales, &l.Defaults.ItemsPerMonth, &l.Defaults.SalesPerMonth,
-		&l.Overrides.MaxActiveItems, &l.Overrides.MaxActiveSales, &l.Overrides.ItemsPerMonth, &l.Overrides.SalesPerMonth,
+		&l.Defaults.MaxActiveItems, &l.Defaults.MaxActiveSales, &l.Defaults.ItemsPerMonth, &l.Defaults.SalesPerMonth, &l.Defaults.PhotosPerPost,
+		&l.Overrides.MaxActiveItems, &l.Overrides.MaxActiveSales, &l.Overrides.ItemsPerMonth, &l.Overrides.SalesPerMonth, &l.Overrides.PhotosPerPost,
 		&l.Used.ActiveItems, &l.Used.ActiveSales, &l.Used.ItemsMonth, &l.Used.SalesMonth)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return l, fiber.NewError(404, "warehouse not found")
@@ -74,6 +76,10 @@ func (s *Server) loadLimits(ctx context.Context, wid string) (warehouseLimits, e
 		MaxActiveSales: pick(l.Overrides.MaxActiveSales, l.Defaults.MaxActiveSales),
 		ItemsPerMonth:  pick(l.Overrides.ItemsPerMonth, l.Defaults.ItemsPerMonth),
 		SalesPerMonth:  pick(l.Overrides.SalesPerMonth, l.Defaults.SalesPerMonth),
+		PhotosPerPost:  pick(l.Overrides.PhotosPerPost, l.Defaults.PhotosPerPost),
+	}
+	if l.Trusted {
+		l.Limits.PhotosPerPost = maxPhotos
 	}
 	return l, err
 }
@@ -121,6 +127,9 @@ func validLimits(l Limits) error {
 			return badRequest("limits must be numbers from 0 to 100000")
 		}
 	}
+	if l.PhotosPerPost < 1 || l.PhotosPerPost > maxPhotos {
+		return badRequest("photos per item or sale must be from 1 to 12")
+	}
 	return nil
 }
 
@@ -132,8 +141,8 @@ func (s *Server) setDefaultLimits(c *fiber.Ctx) error {
 	if err := validLimits(in); err != nil {
 		return err
 	}
-	if _, err := s.db.Exec(c.UserContext(), `UPDATE platform_limits SET max_active_items=$1, max_active_sales=$2, items_per_month=$3, sales_per_month=$4`,
-		in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth); err != nil {
+	if _, err := s.db.Exec(c.UserContext(), `UPDATE platform_limits SET max_active_items=$1, max_active_sales=$2, items_per_month=$3, sales_per_month=$4, photos_per_post=$5`,
+		in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost); err != nil {
 		return err
 	}
 	return c.JSON(in)
@@ -141,8 +150,8 @@ func (s *Server) setDefaultLimits(c *fiber.Ctx) error {
 
 func (s *Server) getDefaultLimits(c *fiber.Ctx) error {
 	var l Limits
-	if err := s.db.QueryRow(c.UserContext(), `SELECT max_active_items, max_active_sales, items_per_month, sales_per_month FROM platform_limits`).
-		Scan(&l.MaxActiveItems, &l.MaxActiveSales, &l.ItemsPerMonth, &l.SalesPerMonth); err != nil {
+	if err := s.db.QueryRow(c.UserContext(), `SELECT max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post FROM platform_limits`).
+		Scan(&l.MaxActiveItems, &l.MaxActiveSales, &l.ItemsPerMonth, &l.SalesPerMonth, &l.PhotosPerPost); err != nil {
 		return err
 	}
 	return c.JSON(l)
@@ -175,8 +184,11 @@ func (s *Server) setWarehouseLimits(c *fiber.Ctx) error {
 			return badRequest("limits must be numbers from 0 to 100000")
 		}
 	}
-	tag, err := s.db.Exec(c.UserContext(), `UPDATE warehouses SET max_active_items=$2, max_active_sales=$3, items_per_month=$4, sales_per_month=$5 WHERE id=$1`,
-		id, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth)
+	if v := in.PhotosPerPost; v != nil && (*v < 1 || *v > maxPhotos) {
+		return badRequest("photos per item or sale must be from 1 to 12")
+	}
+	tag, err := s.db.Exec(c.UserContext(), `UPDATE warehouses SET max_active_items=$2, max_active_sales=$3, items_per_month=$4, sales_per_month=$5, photos_per_post=$6 WHERE id=$1`,
+		id, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost)
 	if err != nil {
 		return err
 	}
@@ -289,4 +301,22 @@ func (s *Server) itemBecomesActive(c *fiber.Ctx, wid, id, status string) error {
 		return err
 	}
 	return s.checkLimits(c, false, false, old != "available")
+}
+
+// maxPhotos is the most photos any item or sale can have, also for the main admin and trusted sellers.
+const maxPhotos = 12
+
+// checkPhotos stops an owner from saving more photos than their warehouse allows.
+func (s *Server) checkPhotos(c *fiber.Ctx, n int) error {
+	if currentStaff(c).Role != roleOwner || n <= 1 {
+		return nil
+	}
+	l, err := s.loadLimits(c.UserContext(), scopedWarehouse(c))
+	if err != nil {
+		return err
+	}
+	if n > l.Limits.PhotosPerPost {
+		return fiber.NewError(403, "too many photos for one item or sale")
+	}
+	return nil
 }

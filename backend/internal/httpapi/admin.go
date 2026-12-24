@@ -140,7 +140,7 @@ func (s *Server) validateEvent(in *eventInput) error {
 
 // photoList validates up to 12 photo URLs and drops empty ones.
 func (s *Server) photoList(urls []string) ([]string, error) {
-	if len(urls) > 12 {
+	if len(urls) > maxPhotos {
 		return nil, badRequest("at most 12 photos are allowed")
 	}
 	photos := make([]string, 0, len(urls))
@@ -176,6 +176,9 @@ func (s *Server) createEvent(c *fiber.Ctx) error {
 	if err := s.validateEvent(&in); err != nil {
 		return err
 	}
+	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
+		return err
+	}
 	if err := s.checkLimits(c, true, true, in.Status == "published" && saleNotOver(*in.starts, in.ends)); err != nil {
 		return err
 	}
@@ -202,6 +205,9 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 		return err
 	}
 	if err := s.validateEvent(&in); err != nil {
+		return err
+	}
+	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
 		return err
 	}
 	wid, id := scopedWarehouse(c), c.Params("id")
@@ -380,6 +386,9 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 	if err := s.validateItem(&in); err != nil {
 		return err
 	}
+	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
+		return err
+	}
 	if err := s.checkLimits(c, false, true, in.Status == "available"); err != nil {
 		return err
 	}
@@ -404,6 +413,9 @@ func (s *Server) updateItem(c *fiber.Ctx) error {
 		return err
 	}
 	if err := s.validateItem(&in); err != nil {
+		return err
+	}
+	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
 		return err
 	}
 	wid, id := scopedWarehouse(c), c.Params("id")

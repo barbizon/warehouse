@@ -6,6 +6,7 @@ import { useI18n } from '../i18n'
 import { uploadImage } from '../image'
 import { navigate } from '../router'
 import { useSession } from '../session'
+import { usePhotoLimit } from '../pages/admin/LimitsEditor'
 import type { Item, WarehouseEvent } from '../types'
 import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
@@ -13,7 +14,6 @@ import { MapPicker } from './MapPicker'
 import type { Place } from './MapPicker'
 
 type Kind = 'sale' | 'item'
-const MAX_PHOTOS = 3
 
 // Short steps for a warehouse owner: what it is, the details, the place (sales only), up to three photos.
 export function PostWizard({ onClose }: { onClose: () => void }) {
@@ -26,6 +26,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const order = kind === 'sale' ? [1, 2, 4, 3] : [1, 2, 3]
   const setStep = (n: number) => { setDir(order.indexOf(n) > order.indexOf(step) ? 'fwd' : 'back'); setStepRaw(n) }
   const wid = user?.warehouse_id ?? ''
+  const MAX_PHOTOS = usePhotoLimit(wid)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('unspecified')

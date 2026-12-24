@@ -5,8 +5,11 @@ import { Field, Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
 import type { LimitOverrides, Limits, WarehouseLimits } from '../../types'
 import { useAction, useAsync } from '../../util'
+import { useSession } from '../../session'
 
-const KEYS: (keyof Limits)[] = ['max_active_items', 'max_active_sales', 'items_per_month', 'sales_per_month']
+const KEYS: (keyof Limits)[] = ['max_active_items', 'max_active_sales', 'items_per_month', 'sales_per_month', 'photos_per_post']
+// Owner usage bars: counted limits only.
+const COUNTED = KEYS.slice(0, 4)
 
 /** The main admin's limits for one warehouse. An empty box means the default (shown greyed inside). */
 export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: () => void }) {
@@ -20,6 +23,7 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
     e.preventDefault()
     const body = Object.fromEntries(KEYS.map(k => [k, v[k].trim() === '' ? null : Number(v[k])])) as LimitOverrides
     if (KEYS.some(k => body[k] != null && !(Number.isInteger(body[k]) && (body[k] as number) >= 0))) return act.fail(t('limits.invalid'))
+    if (body.photos_per_post != null && (body.photos_per_post < 1 || body.photos_per_post > 12)) return act.fail(t('srv.photosRange'))
     return act.run(async () => {
       await api.put(`/platform/warehouses/${wid}/limits`, body)
       onDone()
@@ -30,7 +34,7 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
       {data.trusted && <p className="muted small">{t('limits.trustedNote')}</p>}
       <div className="limits-grid">
         {KEYS.map(k => (
-          <Field key={k} label={t(`limits.${k}`)} hint={t('limits.used', { n: usedOf(data, k) })}>
+          <Field key={k} label={t(`limits.${k}`)} hint={k === 'photos_per_post' ? undefined : t('limits.used', { n: usedOf(data, k) })}>
             <input inputMode="numeric" value={v[k]} placeholder={String(data.defaults[k])} onChange={e => setVals({ ...v, [k]: e.target.value.replace(/\D/g, '') })} />
           </Field>
         ))}
@@ -45,7 +49,7 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
 }
 
 function usedOf(l: WarehouseLimits, k: keyof Limits): number {
-  return { max_active_items: l.used.active_items, max_active_sales: l.used.active_sales, items_per_month: l.used.items_month, sales_per_month: l.used.sales_month }[k]
+  return { max_active_items: l.used.active_items, max_active_sales: l.used.active_sales, items_per_month: l.used.items_month, sales_per_month: l.used.sales_month, photos_per_post: 0 }[k]
 }
 
 /** Platform defaults for every warehouse without its own numbers. */
@@ -90,7 +94,7 @@ export function UsageLines({ wid }: { wid: string }) {
   if (!data || data.trusted) return null
   return (
     <ul className="usage">
-      {KEYS.map(k => {
+      {COUNTED.map(k => {
         const used = usedOf(data, k)
         const max = data.limits[k]
         const pct = max > 0 ? Math.min(100, Math.round((used / max) * 100)) : 100
@@ -104,4 +108,12 @@ export function UsageLines({ wid }: { wid: string }) {
       })}
     </ul>
   )
+}
+
+/** How many photos one item or sale may have here: the warehouse limit for owners, 12 for the main admin. */
+export function usePhotoLimit(wid: string): number {
+  const { user } = useSession()
+  const owner = user?.role === 'owner'
+  const { data } = useAsync(() => (owner && wid ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid, owner])
+  return owner ? data?.limits.photos_per_post ?? 5 : 12
 }

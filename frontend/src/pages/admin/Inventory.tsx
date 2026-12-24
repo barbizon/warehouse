@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
+import { usePhotoLimit } from './LimitsEditor'
 import { PencilIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import { CATEGORIES, categoryKey } from '../../categories'
@@ -18,6 +19,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
   const [category, setCategory] = useState<string>(item?.category ?? 'unspecified')
   const [price, setPrice] = useState(item?.price != null ? String(item.price) : '')
   const [currency, setCurrency] = useState(item?.currency ?? '')
+  const maxPhotos = usePhotoLimit(wid)
   const [photos, setPhotos] = useState<string[]>(item?.photo_urls ?? [])
   const [questions, setQuestions] = useState(item?.questions_allowed ?? true)
   const act = useAction()
@@ -50,7 +52,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
         <Field label={t('common.currency')} hint={t('inventory.currencyHint')}><input dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value)} /></Field>
       </div>
       <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
-      <PhotoListField label={t('photos.label')} value={photos} onChange={setPhotos} />
+      <PhotoListField label={t('photos.label')} value={photos} onChange={setPhotos} max={maxPhotos} />
       <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
       <div className="form-actions">
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('inventory.save')}</button>

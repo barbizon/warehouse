@@ -19,6 +19,8 @@ const EXACT: Record<string, Key> = {
   'wrong username or password': 'srv.wrongUsernamePassword',
   'this account no longer exists': 'srv.accountGone',
   'the current password is wrong': 'srv.currentPasswordWrong',
+  'photos per item or sale must be from 1 to 12': 'srv.photosRange',
+  'too many photos for one item or sale': 'srv.photosTooMany',
   'this warehouse is disabled': 'srv.warehouseDisabled',
   "choose 1 to 5 stars": 'srv.rateStars',
   "you cannot rate your own warehouse": 'srv.rateOwn',

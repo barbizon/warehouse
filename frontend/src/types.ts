@@ -144,7 +144,7 @@ export type StoreApplication = {
   visitor_email: string
 }
 
-export type Limits = { max_active_items: number; max_active_sales: number; items_per_month: number; sales_per_month: number }
+export type Limits = { max_active_items: number; max_active_sales: number; items_per_month: number; sales_per_month: number; photos_per_post: number }
 export type LimitOverrides = { [K in keyof Limits]: number | null }
 export type WarehouseLimits = {
   trusted: boolean

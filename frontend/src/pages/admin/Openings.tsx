@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
+import { usePhotoLimit } from './LimitsEditor'
 import { MapPicker } from '../../components/MapPicker'
 import type { Place } from '../../components/MapPicker'
 import { useI18n } from '../../i18n'
@@ -16,6 +17,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
   const { t } = useI18n()
   const [title, setTitle] = useState(event?.title ?? '')
   const [description, setDescription] = useState(event?.description ?? '')
+  const maxPhotos = usePhotoLimit(wid)
   const [photos, setPhotos] = useState<string[]>(event?.photo_urls ?? [])
   const [questions, setQuestions] = useState(event?.questions_allowed ?? true)
   const [starts, setStarts] = useState(toLocalInput(event?.starts_at))
@@ -65,7 +67,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
         </select>
       </Field>
       <MapPicker value={place} onChange={setPlace} />
-      <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} />
+      <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} max={maxPhotos} />
       <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
       <div className="form-actions">
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('openings.save')}</button>
