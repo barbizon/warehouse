@@ -728,3 +728,14 @@ html { scroll-behavior: auto; }
 .req-sub { margin: 14px 0 0; }
 .req-list + .req-sub { margin-top: 22px; }
 .main > .req-head { margin-bottom: 12px; }
+.inv-wrap { flex-wrap: wrap; }
+.inv-more { flex-basis: 100%; padding: 4px 0 0; }
+.inv-status.is-published { background: #e6f4ec; color: #2f7d4f; }
+.inv-status.is-draft { background: #f1f1f1; color: #6b6b6b; }
+.inv-status.is-cancelled { background: #fff3e0; color: #b26a00; }
+span.inv-status { cursor: default; }
+.icon-btn.is-on { background: #fff4ee; color: var(--accent); }
+.inv-clip { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.inv-ic { display: grid; place-items: center; background: #fff4ee; color: var(--accent); }
+.inv-ic svg { width: 24px; height: 24px; }
+.inv-initial { border-radius: 50%; font-weight: 700; font-size: 1.2rem; }

@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
-import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
+import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
 import { MapPicker } from '../../components/MapPicker'
 import type { Place } from '../../components/MapPicker'
 import { useI18n } from '../../i18n'
+import { PencilIcon, PeopleIcon, TrashIcon } from '../../components/Icons'
 import type { Attendee, EventStatus, WarehouseEvent } from '../../types'
 import { fmtDateTime, fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
 
-const TONE = { draft: 'muted', published: 'ok', cancelled: 'warn' } as const
 const STATUS_LABEL = { draft: 'estatus.draft', published: 'estatus.published', cancelled: 'estatus.cancelled' } as const
 
 function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: WarehouseEvent | null; onDone: () => void; onCancel: () => void }) {
@@ -145,34 +145,34 @@ export default function Openings({ wid }: { wid: string }) {
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && <Empty>{t('openings.none')}</Empty>}
-      <div className="stack">
+      <ul className="inv-list">
         {data?.map(ev => (
-          <article key={ev.id} className="card row-card">
-            {ev.image_url && <img className="thumb-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />}
-            <div className="grow">
-              <p className="eyebrow">{fmtRange(ev.starts_at, ev.ends_at)} · <Badge tone={TONE[ev.status]}>{t(STATUS_LABEL[ev.status])}</Badge></p>
-              <h3>{ev.title}</h3>
-              <p className="muted small">{t('event.coming', { count: ev.coming_count })}</p>
-              <div className="row">
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(ev)}>{t('common.edit')}</button>
-                <button type="button" className="btn btn-sm btn-ghost" aria-expanded={openAtt === ev.id} onClick={() => setOpenAtt(openAtt === ev.id ? '' : ev.id)}>
-                  {openAtt === ev.id ? t('openings.hideAttendance') : t('openings.attendance')}
-                </button>
-                {confirmId === ev.id ? (
-                  <>
-                    <span className="small">{t('openings.confirmDelete')}</span>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(ev.id)} disabled={del.busy}>{del.busy ? t('common.deleting') : t('common.yesDelete')}</button>
-                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={del.busy}>{t('common.keep')}</button>
-                  </>
-                ) : (
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId(ev.id)}>{t('common.delete')}</button>
-                )}
-              </div>
-              {openAtt === ev.id && <Attendance wid={wid} event={ev} />}
+          <li key={ev.id} className="inv-row inv-wrap">
+            <span className="inv-thumb">
+              {ev.image_url ? <img src={imageSrc(ev.image_url)} alt="" loading="lazy" /> : <span className="thumb-empty" aria-hidden="true" />}
+            </span>
+            <div className="inv-main">
+              <strong>{ev.title}</strong>
+              <span className="muted small">{fmtRange(ev.starts_at, ev.ends_at)}{ev.coming_count > 0 && <> · {t('event.coming', { count: ev.coming_count })}</>}</span>
             </div>
-          </article>
+            {confirmId === ev.id ? (
+              <div className="inv-confirm">
+                <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(ev.id)} disabled={del.busy}>{del.busy ? t('common.deleting') : t('common.yesDelete')}</button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={del.busy}>{t('common.keep')}</button>
+              </div>
+            ) : (
+              <div className="inv-actions">
+                <span className={`inv-status is-${ev.status}`}>{t(STATUS_LABEL[ev.status])}</span>
+                <button type="button" className={openAtt === ev.id ? 'icon-btn is-on' : 'icon-btn'} aria-expanded={openAtt === ev.id} onClick={() => setOpenAtt(openAtt === ev.id ? '' : ev.id)}
+                  aria-label={`${t('openings.attendance')}: ${ev.title}`} title={t('openings.attendance')}><PeopleIcon /></button>
+                <button type="button" className="icon-btn" onClick={() => setEditing(ev)} aria-label={`${t('common.edit')}: ${ev.title}`} title={t('common.edit')}><PencilIcon /></button>
+                <button type="button" className="icon-btn" onClick={() => setConfirmId(ev.id)} aria-label={`${t('common.delete')}: ${ev.title}`} title={t('common.delete')}><TrashIcon /></button>
+              </div>
+            )}
+            {openAtt === ev.id && <div className="inv-more"><Attendance wid={wid} event={ev} /></div>}
+          </li>
         ))}
-      </div>
+      </ul>
     </>
   )
 }

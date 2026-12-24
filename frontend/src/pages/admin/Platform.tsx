@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../../api'
-import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
+import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
+import { BellIcon, HomeIcon, KeyIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import type { StaffAccount, Warehouse } from '../../types'
-import { EMAIL_RE, fmtDate, useAction, useAsync } from '../../util'
+import { EMAIL_RE, useAction, useAsync } from '../../util'
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
-function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[]; onChanged: () => void }) {
+function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { warehouses: Warehouse[]; onChanged: () => void; adding: boolean; setAdding: (v: boolean) => void }) {
   const { t, rich } = useI18n()
   const [slug, setSlug] = useState('')
   const [name, setName] = useState('')
@@ -17,7 +18,6 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
   const [address, setAddress] = useState('')
   const create = useAction()
   const toggle = useAction()
-  const [adding, setAdding] = useState(false)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -50,7 +50,6 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
 
   return (
     <section aria-label={t('platform.warehouses')}>
-      {!adding && <button type="button" className="btn btn-sm platform-add" onClick={() => setAdding(true)}>{t('platform.newWarehouse')}</button>}
       {!adding && <Msg ok={create.ok} />}
       {adding && <form className="form panel" onSubmit={submit} noValidate>
         <Field label={t('platform.slug')} hint={rich('platform.slugHint', [c => <bdi dir="ltr">{c}</bdi>])}><input dir="ltr" autoCapitalize="none" value={slug} onChange={e => setSlug(e.target.value)} /></Field>
@@ -66,28 +65,31 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
       </form>}
       {warehouses.length === 0 && <Empty>{t('platform.noWarehouses')}</Empty>}
       <Msg error={toggle.error} />
-      <div className="stack">
+      <ul className="inv-list">
         {warehouses.map(w => (
-          <article key={w.id} className="card row-card">
-            <div className="grow">
-              <h3>{w.name} {w.active ? <Badge tone="ok">{t('platform.active')}</Badge> : <Badge tone="muted">{t('platform.inactive')}</Badge>} {w.notify_requests && <Badge tone="warn">{t('platform.notifyOn')}</Badge>}</h3>
-              <p className="muted small"><bdi dir="ltr">/{w.slug}</bdi>{w.address && <> · <bdi>{w.address}</bdi></>}</p>
-              <label className="check small">
-                <input type="checkbox" checked={w.notify_requests} onChange={() => setNotify(w)} disabled={toggle.busy} /> {t('platform.notify')}
-              </label>
-              <div className="row">
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setActive(w)} disabled={toggle.busy}>{w.active ? t('platform.deactivate') : t('platform.activate')}</button>
-              </div>
+          <li key={w.id} className="inv-row">
+            <span className="inv-thumb inv-ic" aria-hidden="true"><HomeIcon /></span>
+            <div className="inv-main">
+              <strong>{w.name}</strong>
+              <span className="muted small"><bdi dir="ltr">/{w.slug}</bdi>{w.address && <> · <bdi>{w.address}</bdi></>}</span>
             </div>
-          </article>
+            <div className="inv-actions">
+              <button type="button" className={`inv-status ${w.active ? 'is-ok' : 'is-sold'}`} onClick={() => setActive(w)} disabled={toggle.busy}
+                title={w.active ? t('platform.deactivate') : t('platform.activate')}>
+                {w.active ? t('platform.active') : t('platform.inactive')}
+              </button>
+              <button type="button" className={w.notify_requests ? 'icon-btn is-on' : 'icon-btn'} aria-pressed={w.notify_requests} onClick={() => setNotify(w)} disabled={toggle.busy}
+                aria-label={`${t('platform.notify')}: ${w.name}`} title={t('platform.notify')}><BellIcon /></button>
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }
 
 function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) {
-  const { t, rich } = useI18n()
+  const { t } = useI18n()
   const [mode, setMode] = useState<'' | 'password' | 'delete'>('')
   const [pw, setPw] = useState('')
   const act = useAction()
@@ -110,39 +112,42 @@ function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) 
     })
 
   return (
-    <article className="card row-card">
-      <div className="grow">
-        <h3>{s.name} <Badge tone={owner ? 'info' : 'muted'}>{t(`role.${s.role}`)}</Badge></h3>
-        <p className="muted small"><bdi dir="ltr">{s.email}</bdi>{s.warehouse_name ? ` · ${s.warehouse_name}` : ''} · {t('platform.since', { date: fmtDate(s.created_at) })}</p>
-        {owner && mode === '' && (
-          <div className="row">
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => { act.reset(); setMode('password') }}>{t('platform.resetPassword')}</button>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => { act.reset(); setMode('delete') }}>{t('common.delete')}</button>
-          </div>
-        )}
-        {mode === 'password' && (
-          <form className="form inline-form" onSubmit={reset} noValidate>
-            <Field label={t('account.new')} hint={t('account.atLeast', { min: 10 })}><input type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></Field>
-            <div className="form-actions">
-              <button className="btn btn-sm" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('platform.setPassword')}</button>
-              <button className="btn btn-sm btn-ghost" type="button" onClick={() => { setMode(''); setPw('') }} disabled={act.busy}>{t('common.cancel')}</button>
-            </div>
-          </form>
-        )}
-        {mode === 'delete' && (
-          <div className="row">
-            <span className="small">{rich('platform.confirmDelete', [c => <bdi dir="ltr">{c}</bdi>], { username: s.email })}</span>
-            <button type="button" className="btn btn-sm btn-danger" onClick={remove} disabled={act.busy}>{act.busy ? t('common.deleting') : t('common.yesDelete')}</button>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMode('')} disabled={act.busy}>{t('common.keep')}</button>
-          </div>
-        )}
-        <Msg error={act.error} ok={act.ok} />
+    <li className="inv-row inv-wrap">
+      <span className="inv-thumb inv-ic inv-initial" aria-hidden="true">{s.name.trim().charAt(0).toUpperCase()}</span>
+      <div className="inv-main">
+        <strong>{s.name}</strong>
+        <span className="muted small"><bdi dir="ltr">{s.email}</bdi>{s.warehouse_name ? ` · ${s.warehouse_name}` : ''}</span>
       </div>
-    </article>
+      {mode === 'delete' ? (
+        <div className="inv-confirm">
+          <button type="button" className="btn btn-sm btn-danger" onClick={remove} disabled={act.busy}>{act.busy ? t('common.deleting') : t('common.yesDelete')}</button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMode('')} disabled={act.busy}>{t('common.keep')}</button>
+        </div>
+      ) : (
+        <div className="inv-actions">
+          <span className={`inv-status ${owner ? 'is-ok' : 'is-sold'}`}>{t(`role.${s.role}`)}</span>
+          {owner && <>
+            <button type="button" className={mode === 'password' ? 'icon-btn is-on' : 'icon-btn'} onClick={() => { act.reset(); setMode(mode === 'password' ? '' : 'password') }}
+              aria-label={`${t('platform.resetPassword')}: ${s.name}`} title={t('platform.resetPassword')}><KeyIcon /></button>
+            <button type="button" className="icon-btn" onClick={() => { act.reset(); setMode('delete') }} aria-label={`${t('common.delete')}: ${s.name}`} title={t('common.delete')}><TrashIcon /></button>
+          </>}
+        </div>
+      )}
+      {mode === 'password' && (
+        <form className="form inline-form inv-more" onSubmit={reset} noValidate>
+          <Field label={t('account.new')} hint={t('account.atLeast', { min: 10 })}><input type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></Field>
+          <div className="form-actions">
+            <button className="btn btn-sm" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('platform.setPassword')}</button>
+            <button className="btn btn-sm btn-ghost" type="button" onClick={() => { setMode(''); setPw('') }} disabled={act.busy}>{t('common.cancel')}</button>
+          </div>
+        </form>
+      )}
+      {(act.error || act.ok) && <div className="inv-more"><Msg error={act.error} ok={act.ok} /></div>}
+    </li>
   )
 }
 
-function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
+function StaffSection({ warehouses, adding, setAdding }: { warehouses: Warehouse[]; adding: boolean; setAdding: (v: boolean) => void }) {
   const { t } = useI18n()
   const { data, error, loading, reload } = useAsync(() => api.get<StaffAccount[]>('/platform/staff'), [])
   const [email, setEmail] = useState('')
@@ -151,7 +156,6 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
   const [wid, setWid] = useState('')
   const [role, setRole] = useState<'owner' | 'superadmin'>('owner')
   const create = useAction()
-  const [adding, setAdding] = useState(false)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -173,7 +177,6 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
 
   return (
     <section aria-label={t('platform.staff')}>
-      {!adding && <button type="button" className="btn btn-sm platform-add" onClick={() => setAdding(true)}>{t('platform.newOwner')}</button>}
       {!adding && <Msg ok={create.ok} />}
       {adding && <form className="form panel" onSubmit={submit} noValidate>
         <Field label={t('common.email')}><input type="email" dir="ltr" autoCapitalize="none" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></Field>
@@ -201,9 +204,9 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && <Empty>{t('platform.noStaff')}</Empty>}
-      <div className="stack">
+      <ul className="inv-list">
         {data?.map(s => <StaffRow key={s.id} s={s} onChanged={reload} />)}
-      </div>
+      </ul>
     </section>
   )
 }
@@ -211,18 +214,22 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
 export default function Platform({ warehouses, onChanged }: { warehouses: Warehouse[]; onChanged: () => void }) {
   const { t } = useI18n()
   const [view, setView] = useState<'warehouses' | 'staff'>('warehouses')
+  const [adding, setAdding] = useState(false)
   return (
     <>
-      <div className="section-head tab-head">
+      <div className="section-head tab-head tab-head-split">
         <div className="seg" role="group">
           {(['warehouses', 'staff'] as const).map(v => (
-            <button key={v} type="button" className={view === v ? 'is-active' : ''} aria-pressed={view === v} onClick={() => setView(v)}>
+            <button key={v} type="button" className={view === v ? 'is-active' : ''} aria-pressed={view === v} onClick={() => { setView(v); setAdding(false) }}>
               {t(v === 'warehouses' ? 'platform.warehouses' : 'platform.staff')}
             </button>
           ))}
         </div>
+        {!adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t(view === 'warehouses' ? 'platform.newWarehouse' : 'platform.newOwner')}</button>}
       </div>
-      {view === 'warehouses' ? <WarehousesSection warehouses={warehouses} onChanged={onChanged} /> : <StaffSection warehouses={warehouses} />}
+      {view === 'warehouses'
+        ? <WarehousesSection warehouses={warehouses} onChanged={onChanged} adding={adding} setAdding={setAdding} />
+        : <StaffSection warehouses={warehouses} adding={adding} setAdding={setAdding} />}
     </>
   )
 }

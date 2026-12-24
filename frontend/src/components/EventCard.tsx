@@ -8,7 +8,7 @@ import type { WarehouseEvent } from '../types'
 import { fmtRange, useAction } from '../util'
 import { Badge, Msg } from './Feedback'
 
-export function EventCard({ event, showWarehouse = false, compact = false }: { event: WarehouseEvent; showWarehouse?: boolean; compact?: boolean }) {
+export function EventCard({ event, showWarehouse = false, compact = false, noImage = false }: { event: WarehouseEvent; showWarehouse?: boolean; compact?: boolean; noImage?: boolean }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
   const [ev, setEv] = useState(event)
@@ -58,7 +58,7 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
 
   return (
     <article className="card event">
-      {ev.image_url && <img className="event-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />}
+      {!noImage && ev.image_url && <img className="event-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" />}
       <div className="event-body">
         <p className="eyebrow">
           {fmtRange(ev.starts_at, ev.ends_at)}

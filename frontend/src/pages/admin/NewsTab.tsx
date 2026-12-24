@@ -4,6 +4,7 @@ import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { ImageField } from '../../components/ImageFields'
 import { useI18n } from '../../i18n'
+import { PencilIcon, TrashIcon } from '../../components/Icons'
 import type { Announcement } from '../../types'
 import { fmtDate, useAction, useAsync } from '../../util'
 
@@ -78,30 +79,30 @@ export default function NewsTab({ wid }: { wid: string }) {
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && <Empty>{t('adminNews.none')}</Empty>}
-      <div className="stack">
+      <ul className="inv-list">
         {data?.map(n => (
-          <article key={n.id} className="card row-card">
-            {n.image_url && <img className="thumb-img" src={imageSrc(n.image_url)} alt="" loading="lazy" />}
-            <div className="grow">
-              <p className="eyebrow">{fmtDate(n.published_at)}</p>
-              <h3>{n.title}</h3>
-              <p className="muted small clamp" dir="auto">{n.body}</p>
-              <div className="row">
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(n)}>{t('common.edit')}</button>
-                {confirmId === n.id ? (
-                  <>
-                    <span className="small">{t('adminNews.confirmDelete')}</span>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(n.id)} disabled={del.busy}>{del.busy ? t('common.deleting') : t('common.yesDelete')}</button>
-                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={del.busy}>{t('common.keep')}</button>
-                  </>
-                ) : (
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId(n.id)}>{t('common.delete')}</button>
-                )}
-              </div>
+          <li key={n.id} className="inv-row">
+            <span className="inv-thumb">
+              {n.image_url ? <img src={imageSrc(n.image_url)} alt="" loading="lazy" /> : <span className="thumb-empty" aria-hidden="true" />}
+            </span>
+            <div className="inv-main">
+              <strong>{n.title}</strong>
+              <span className="muted small inv-clip" dir="auto">{fmtDate(n.published_at)} · {n.body}</span>
             </div>
-          </article>
+            {confirmId === n.id ? (
+              <div className="inv-confirm">
+                <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(n.id)} disabled={del.busy}>{del.busy ? t('common.deleting') : t('common.yesDelete')}</button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmId('')} disabled={del.busy}>{t('common.keep')}</button>
+              </div>
+            ) : (
+              <div className="inv-actions">
+                <button type="button" className="icon-btn" onClick={() => setEditing(n)} aria-label={`${t('common.edit')}: ${n.title}`} title={t('common.edit')}><PencilIcon /></button>
+                <button type="button" className="icon-btn" onClick={() => setConfirmId(n.id)} aria-label={`${t('common.delete')}: ${n.title}`} title={t('common.delete')}><TrashIcon /></button>
+              </div>
+            )}
+          </li>
         ))}
-      </div>
+      </ul>
     </>
   )
 }

@@ -280,7 +280,7 @@ export const he: Dict = {
   // Admin: openings
   'openings.edit': 'עריכת יום פתיחה',
   'openings.new': 'יום פתיחה חדש',
-  'openings.add': '+ יום פתיחה חדש',
+  'openings.add': '+ מכירה חדשה',
   'openings.starts': 'התחלה',
   'openings.ends': 'סיום (לא חובה)',
   'openings.draft': 'טיוטה (מוסתר)',

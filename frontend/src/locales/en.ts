@@ -283,7 +283,7 @@ export const en = {
   // Admin: openings
   'openings.edit': 'Edit opening',
   'openings.new': 'New opening',
-  'openings.add': '+ New opening',
+  'openings.add': '+ New sale',
   'openings.starts': 'Starts',
   'openings.ends': 'Ends (optional)',
   'openings.draft': 'Draft (hidden)',
