@@ -3,9 +3,8 @@ import { api } from '../api'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { ItemCard } from '../components/ItemCard'
-import { RequestForm } from '../components/RequestForm'
+import { SearchBar } from './Search'
 import { useI18n } from '../i18n'
-import { isStaff, useSession } from '../session'
 import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { useAsync } from '../util'
 
@@ -14,7 +13,6 @@ const PAGE = 12
 // One page with what a visitor comes for: a way to ask, the next sale, and what is for sale.
 export default function Home() {
   const { t } = useI18n()
-  const { user } = useSession()
   const data = useAsync(async () => {
     const [warehouses, events, items] = await Promise.all([
       api.get<Warehouse[]>('/warehouses'),
@@ -32,11 +30,9 @@ export default function Home() {
 
   return (
     <>
-      {!isStaff(user) && (
-        <section aria-label={t('home.ask')} className="ask-top">
-          <RequestForm title="" placeholder={t('home.askBar')} bare />
-        </section>
-      )}
+      <section aria-label={t('search.label')} className="ask-top">
+        <SearchBar />
+      </section>
 
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })}>

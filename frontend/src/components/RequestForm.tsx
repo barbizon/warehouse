@@ -15,20 +15,23 @@ export function RequestForm({
   title,
   placeholder,
   bare = false,
+  initial = '',
 }: {
   itemId?: string
   title: string
   placeholder: string
   /** Render without the panel and heading, inside a section that has its own. */
   bare?: boolean
+  /** Text to start with, e.g. what the visitor searched for. */
+  initial?: string
 }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initial)
   const act = useAction()
   // A plain function, not a component: a component defined here would remount the textarea on every keystroke.
   const box = (children: ReactNode) =>
-    bare ? <div className="ask-box">{children}</div> : <section className="panel"><h2>{title}</h2>{children}</section>
+    bare || !title ? <div className="ask-box">{children}</div> : <section className="panel"><h2>{title}</h2>{children}</section>
 
   // The thin bar at the top of the home page.
   if (bare && !user) {

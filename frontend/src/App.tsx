@@ -10,6 +10,8 @@ import ItemPage from './pages/ItemPage'
 import SalePage from './pages/SalePage'
 import News from './pages/News'
 import Requests from './pages/Requests'
+import Search from './pages/Search'
+import About from './pages/About'
 import StaffRequests from './pages/StaffRequests'
 import WarehousePage from './pages/Warehouse'
 import { LanguageProvider, useI18n } from './i18n'
@@ -35,6 +37,8 @@ function Routes() {
   if (a === 'item' && b && p.length === 2) return <ItemPage key={b} id={b} />
   if (a === 'sale' && b && p.length === 2) return <SalePage key={b} id={b} />
   if (a === 'requests' && p.length === 1) return <Requests />
+  if (a === 'search' && p.length === 1) return <Search />
+  if (a === 'about' && p.length === 1) return <About />
   if (a === 'login' && p.length === 1) return <Login />
   if (a === 'register' && p.length === 1) return <Register />
   if (a === 'staff' && p.length === 1) return <Login />

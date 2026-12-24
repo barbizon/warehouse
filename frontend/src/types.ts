@@ -7,6 +7,7 @@ export type User = {
   email?: string
   warehouse_id?: string | null
   warehouse_slug?: string | null
+  avatar_url?: string
 }
 
 export type Warehouse = {
@@ -39,6 +40,9 @@ export type WarehouseEvent = {
   description: string
   image_url: string
   photo_urls: string[]
+  address: string
+  lat: number | null
+  lng: number | null
   starts_at: string
   ends_at: string | null
   status: EventStatus

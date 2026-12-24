@@ -9,6 +9,8 @@ type Ctx = {
   ready: boolean
   signIn: (r: AuthResult) => void
   signOut: () => void
+  /** Replace the signed-in user's details, e.g. after a new profile photo. */
+  updateUser: (u: User) => void
 }
 
 const SessionContext = createContext<Ctx | null>(null)
@@ -41,10 +43,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback((r: AuthResult) => setSession({ token: r.token, user: r.user }), [])
   const signOut = useCallback(() => clearSession(), [])
+  const updateUser = useCallback((u: User) => {
+    const cur = getSession()
+    if (cur) setSession({ token: cur.token, user: u })
+  }, [])
 
   const value = useMemo<Ctx>(
-    () => ({ user: session?.user ?? null, ready, signIn, signOut }),
-    [session, ready, signIn, signOut],
+    () => ({ user: session?.user ?? null, ready, signIn, signOut, updateUser }),
+    [session, ready, signIn, signOut, updateUser],
   )
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

@@ -17,11 +17,14 @@ Auth: `Authorization: Bearer <token>` (JWT, 14 days). Times are RFC 3339 strings
 type User = { id: string; name: string; role: 'visitor'|'owner'|'superadmin';
   email?: string;                  // visitors
   warehouse_id?: string|null;      // owners
-  warehouse_slug?: string|null }   // owners
+  warehouse_slug?: string|null;    // owners
+  avatar_url: string }             // profile photo, '' when none
 type Warehouse = { id: string; slug: string; name: string; tagline: string; description: string;
   address: string; active: boolean }
 type Event = { id: string; warehouse_id: string; warehouse_slug: string; warehouse_name: string;
-  title: string; description: string; image_url: string; starts_at: string; ends_at: string|null;
+  title: string; description: string; image_url: string; photo_urls: string[];
+  address: string; lat: number|null; lng: number|null;   // sale place; lat and lng are set together or not at all
+  starts_at: string; ends_at: string|null;
   status: 'draft'|'published'|'cancelled'; coming_count: number; not_coming_count: number;
   my_status: 'coming'|'not_coming'|null }   // my_status only filled for a signed-in visitor
 type Item = { id: string; warehouse_id: string; warehouse_slug: string; warehouse_name: string;
@@ -55,6 +58,8 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | GET | `/warehouses/:slug/categories` | `string[]` categories that have items |
 | GET | `/items/:id` | `Item` |
 | GET | `/warehouses/:slug/announcements` | `Announcement[]` newest first |
+| GET | `/items?limit=N&offset=M` | `Item[]` available items of active warehouses, newest first; `limit` 1–200 |
+| GET | `/search?q=X` | `{items: Item[], events: Event[]}`; `q` 2–100 characters, every word must match; at most 40 items and 10 upcoming sales |
 | GET | `/images/:id` | image bytes (immutable cache) |
 
 "Upcoming" = `starts_at` (or `ends_at` when set) is later than now minus 12 hours.
@@ -67,6 +72,8 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | POST | `/auth/login` | `{email, password}` (visitors, owners and the main admin alike) | `{token, user}` (visitors) |
 | GET | `/auth/me` | — | `User` |
 | PUT | `/auth/password` | `{current_password, new_password}` | 204 (any role) |
+| PUT | `/me/avatar` | multipart, field `file` (an image) | `{avatar_url}` (any role) |
+| DELETE | `/me/avatar` | — | 204 (any role) |
 
 ## Visitor (role `visitor`)
 
@@ -89,7 +96,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | GET | `/admin/warehouses/:wid` | — | `Warehouse & {stats: {upcoming_events, available_items, sold_items, pending_requests}}` |
 | PUT | `/admin/warehouses/:wid` | `{name, tagline, description, address}` | `Warehouse` |
 | GET | `/admin/warehouses/:wid/events` | — | `Event[]` all statuses, newest `starts_at` first |
-| POST | `/admin/warehouses/:wid/events` | `{title, description, image_url, starts_at, ends_at?, status}` | 201 `Event` |
+| POST | `/admin/warehouses/:wid/events` | `{title, description, photo_urls, address?, lat?, lng?, starts_at, ends_at?, status}` | 201 `Event` |
 | PUT | `/admin/warehouses/:wid/events/:id` | same as POST | `Event` |
 | DELETE | `/admin/warehouses/:wid/events/:id` | — | 204 |
 | GET | `/admin/warehouses/:wid/events/:id/attendance` | — | `Attendee[]` |

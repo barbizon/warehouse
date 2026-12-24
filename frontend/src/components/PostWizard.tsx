@@ -9,18 +9,22 @@ import { useSession } from '../session'
 import type { Item, WarehouseEvent } from '../types'
 import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
+import { MapPicker } from './MapPicker'
+import type { Place } from './MapPicker'
 
 type Kind = 'sale' | 'item'
 const MAX_PHOTOS = 3
 
-// Three short steps for a warehouse owner: what it is, the details, up to three photos.
+// Short steps for a warehouse owner: what it is, the details, the place (sales only), up to three photos.
 export function PostWizard({ onClose }: { onClose: () => void }) {
   const { user } = useSession()
   const { t } = useI18n()
+  const [kind, setKind] = useState<Kind>('item')
   const [step, setStepRaw] = useState(1)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
-  const setStep = (n: number) => { setDir(n > step ? 'fwd' : 'back'); setStepRaw(n) }
-  const [kind, setKind] = useState<Kind>('item')
+  // A sale gets one more step, its place (step 4), between the details and the photos.
+  const order = kind === 'sale' ? [1, 2, 4, 3] : [1, 2, 3]
+  const setStep = (n: number) => { setDir(order.indexOf(n) > order.indexOf(step) ? 'fwd' : 'back'); setStepRaw(n) }
   const wid = user?.warehouse_id ?? ''
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -30,6 +34,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const [from, setFrom] = useState('09:00')
   const [to, setTo] = useState('14:00')
   const [photos, setPhotos] = useState<string[]>([])
+  const [place, setPlace] = useState<Place>({ address: '', lat: null, lng: null })
   const upload = useAction()
   const act = useAction()
 
@@ -47,7 +52,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
     if (kind === 'sale' && (!date || !from)) return act.fail(t('post.dateRequired'))
     if (kind === 'sale' && to && to <= from) return act.fail(t('openings.endBeforeStart'))
     act.reset()
-    setStep(3)
+    setStep(kind === 'sale' ? 4 : 3)
   }
 
   const add = (e: ChangeEvent<HTMLInputElement>) => {
@@ -71,6 +76,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
       } else {
         const ev = await api.post<WarehouseEvent>(`/admin/warehouses/${wid}/events`, {
           title: title.trim(), description: description.trim(), photo_urls: photos, status: 'published',
+          address: place.address.trim(), lat: place.lat, lng: place.lng,
           starts_at: fromLocalInput(`${date}T${from}`), ends_at: to ? fromLocalInput(`${date}T${to}`) : null,
         })
         navigate(`/sale/${ev.id}`)
@@ -82,8 +88,8 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
     <div className="wizard-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="wizard" role="dialog" aria-modal="true" aria-labelledby="wz-h">
         <div className="wizard-head">
-          <div className="wizard-progress" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-label={t('post.step', { n: step })}>
-            {[1, 2, 3].map(n => <span key={n} className={n <= step ? 'on' : ''} />)}
+          <div className="wizard-progress" role="progressbar" aria-valuemin={1} aria-valuemax={order.length} aria-valuenow={order.indexOf(step) + 1} aria-label={t('post.step', { n: order.indexOf(step) + 1 })}>
+            {order.map((n, i) => <span key={n} className={i <= order.indexOf(step) ? 'on' : ''} />)}
           </div>
           <button type="button" className="wizard-x" aria-label={t('post.close')} onClick={onClose}>×</button>
         </div>
@@ -138,6 +144,17 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
           </>
         )}
 
+        {step === 4 && (
+          <>
+            <h2 id="wz-h">{t('place.title')}</h2>
+            <div className="wizard-scroll"><MapPicker value={place} onChange={setPlace} /></div>
+            <div className="wizard-foot">
+              <button type="button" className="btn btn-ghost" onClick={() => setStep(2)}>{t('post.back')}</button>
+              <button type="button" className="btn" onClick={() => setStep(3)}>{t('post.next')}</button>
+            </div>
+          </>
+        )}
+
         {step === 3 && (
           <>
             <h2 id="wz-h">{t('post.photos')}</h2>
@@ -168,7 +185,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
             {upload.busy && <p className="muted small">{t('image.uploading')}</p>}
             <Msg error={upload.error || act.error} />
             <div className="wizard-foot">
-              <button type="button" className="btn btn-ghost" onClick={() => setStep(2)}>{t('post.back')}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setStep(kind === 'sale' ? 4 : 2)}>{t('post.back')}</button>
               <button type="button" className="btn" disabled={act.busy || upload.busy || !wid} onClick={publish}>{act.busy ? t('post.publishing') : t('post.publish')}</button>
             </div>
           </>

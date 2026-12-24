@@ -202,8 +202,8 @@ func (s *Server) login(c *fiber.Ctx) error {
 		return err
 	}
 	email := strings.ToLower(strings.TrimSpace(in.Email))
-	var id, name, hash string
-	err := s.db.QueryRow(c.UserContext(), `SELECT id::text, display_name, password_hash FROM visitors WHERE email=$1`, email).Scan(&id, &name, &hash)
+	var id, name, hash, avatar string
+	err := s.db.QueryRow(c.UserContext(), `SELECT id::text, display_name, password_hash, avatar_url FROM visitors WHERE email=$1`, email).Scan(&id, &name, &hash, &avatar)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -212,7 +212,7 @@ func (s *Server) login(c *fiber.Ctx) error {
 		if err != nil {
 			return err
 		}
-		return c.JSON(fiber.Map{"token": tok, "user": userJSON{ID: id, Name: name, Role: roleVisitor, Email: email}})
+		return c.JSON(fiber.Map{"token": tok, "user": userJSON{ID: id, Name: name, Role: roleVisitor, Email: email, AvatarURL: avatar}})
 	}
 	u, staffHash, err := s.staffUser(c.UserContext(), `lower(s.username)=$1`, email)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -235,14 +235,15 @@ type userJSON struct {
 	Email         string  `json:"email,omitempty"`
 	WarehouseID   *string `json:"warehouse_id"`
 	WarehouseSlug *string `json:"warehouse_slug"`
+	AvatarURL     string  `json:"avatar_url"`
 }
 
 func (s *Server) staffUser(ctx context.Context, where string, arg any) (userJSON, string, error) {
 	var u userJSON
 	var hash string
-	err := s.db.QueryRow(ctx, `SELECT s.id::text, s.display_name, s.role, s.username, s.warehouse_id::text, w.slug, s.password_hash
+	err := s.db.QueryRow(ctx, `SELECT s.id::text, s.display_name, s.role, s.username, s.warehouse_id::text, w.slug, s.password_hash, s.avatar_url
 		FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id WHERE `+where, arg).
-		Scan(&u.ID, &u.Name, &u.Role, &u.Email, &u.WarehouseID, &u.WarehouseSlug, &hash)
+		Scan(&u.ID, &u.Name, &u.Role, &u.Email, &u.WarehouseID, &u.WarehouseSlug, &hash, &u.AvatarURL)
 	return u, hash, err
 }
 
@@ -250,7 +251,7 @@ func (s *Server) me(c *fiber.Ctx) error {
 	cl := currentClaims(c)
 	if cl.Role == roleVisitor {
 		u := userJSON{ID: cl.Subject, Role: roleVisitor}
-		err := s.db.QueryRow(c.UserContext(), `SELECT email, display_name FROM visitors WHERE id=$1`, cl.Subject).Scan(&u.Email, &u.Name)
+		err := s.db.QueryRow(c.UserContext(), `SELECT email, display_name, avatar_url FROM visitors WHERE id=$1`, cl.Subject).Scan(&u.Email, &u.Name, &u.AvatarURL)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fiber.NewError(401, "this account no longer exists")
 		}

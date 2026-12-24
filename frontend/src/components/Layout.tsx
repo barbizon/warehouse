@@ -5,7 +5,8 @@ import { useI18n } from '../i18n'
 import { REQUESTS_SEEN } from '../pages/StaffRequests'
 import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
-import { GearIcon, GridIcon, HomeIcon, InboxIcon, LogoutIcon, SearchIcon, UserIcon } from './Icons'
+import { Avatar } from './Avatar'
+import { GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, LogoutIcon, PlusIcon, UserIcon } from './Icons'
 import { PostWizard } from './PostWizard'
 
 type Tab = { href: string; label: string; icon: ReactNode; active: boolean }
@@ -22,7 +23,6 @@ export function Layout({ children }: { children: ReactNode }) {
   if (!isStaff(user)) {
     tabs.push({ href: '#/requests', label: t('nav.requests'), icon: <InboxIcon />, active: path === '/requests' })
   }
-  const initials = user ? user.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() : ''
   const unseen = useUnseenRequests(isStaff(user), path)
 
   const skip = () => document.getElementById('main')?.focus()
@@ -38,9 +38,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
           )}
-          {user ? <MeMenu initials={initials} unseen={unseen} /> : (
-            <a className="me" href="#/login" aria-label={t('nav.signIn')} title={t('nav.signIn')}><UserIcon /></a>
-          )}
+          <MeMenu unseen={unseen} />
         </div>
         {posting && <PostWizard onClose={() => setPosting(false)} />}
       </header>
@@ -80,7 +78,7 @@ function useUnseenRequests(staff: boolean, path: string) {
   return n
 }
 
-function MeMenu({ initials, unseen }: { initials: string; unseen: number }) {
+function MeMenu({ unseen }: { unseen: number }) {
   const { user, signOut } = useSession()
   const { t } = useI18n()
   const { path } = useRoute()
@@ -96,36 +94,49 @@ function MeMenu({ initials, unseen }: { initials: string; unseen: number }) {
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
   }, [open])
-  if (!user) return null
 
   return (
     <div className="me-box" ref={box}>
-      <button type="button" className="me is-in" aria-haspopup="menu" aria-expanded={open} aria-label={user.name} onClick={() => setOpen(!open)}>
-        <span aria-hidden="true">{initials}</span>
+      <button type="button" className={user ? 'me is-in' : 'me'} aria-haspopup="menu" aria-expanded={open} aria-label={user?.name ?? t('nav.menu')} onClick={() => setOpen(!open)}>
+        {user ? <Avatar user={user} /> : <UserIcon />}
         {unseen > 0 && <span className="me-dot" aria-hidden="true" />}
       </button>
       {open && <div className="me-backdrop" onClick={() => setOpen(false)} />}
       {open && (
         <div className="me-menu" role="menu">
           <button type="button" className="me-close" aria-label={t('post.close')} onClick={() => setOpen(false)}>×</button>
-          <div className="me-head">
-            <span className="me-avatar" aria-hidden="true">{initials}</span>
-            <p className="me-name">{user.name}</p>
-            <bdi dir="ltr" className="me-mail">{user.email}</bdi>
-            {isStaff(user) && <span className="me-role">{t(user.role === 'superadmin' ? 'role.superadmin' : 'role.owner')}</span>}
-          </div>
+          {user ? (
+            <div className="me-head">
+              <span className={user.avatar_url ? 'me-avatar has-img' : 'me-avatar'}><Avatar user={user} /></span>
+              <p className="me-name">{user.name}</p>
+              <bdi dir="ltr" className="me-mail">{user.email}</bdi>
+              {isStaff(user) && <span className="me-role">{t(user.role === 'superadmin' ? 'role.superadmin' : 'role.owner')}</span>}
+            </div>
+          ) : (
+            <div className="me-head">
+              <span className="me-avatar"><UserIcon /></span>
+              <p className="me-name">{t('menu.guest')}</p>
+              <span className="me-mail">{t('menu.guestHint')}</span>
+            </div>
+          )}
           <nav className="me-links">
-            {isStaff(user) ? (
+            {!user && (
+              <>
+                <a role="menuitem" href="#/login"><span className="me-ic"><UserIcon /></span>{t('nav.signIn')}</a>
+                <a role="menuitem" href="#/register"><span className="me-ic"><PlusIcon /></span>{t('nav.register')}</a>
+              </>
+            )}
+            {isStaff(user) && (
               <>
                 <a role="menuitem" href="#/admin/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.staffRequests')}{unseen > 0 && <span className="me-count">{unseen}</span>}</a>
                 <a role="menuitem" href="#/admin"><span className="me-ic"><GridIcon /></span>{t('nav.admin')}</a>
               </>
-            ) : (
-              <a role="menuitem" href="#/requests"><span className="me-ic"><SearchIcon /></span>{t('nav.requests')}</a>
             )}
-            <a role="menuitem" href="#/account"><span className="me-ic"><GearIcon /></span>{t('nav.account')}</a>
+            {user?.role === 'visitor' && <a role="menuitem" href="#/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.requests')}</a>}
+            {user && <a role="menuitem" href="#/account"><span className="me-ic"><GearIcon /></span>{t('nav.account')}</a>}
+            <a role="menuitem" href="#/about"><span className="me-ic"><HeartIcon /></span>{t('nav.about')}</a>
           </nav>
-          <button type="button" role="menuitem" className="me-out" onClick={() => { signOut(); navigate('/') }}><span className="me-ic"><LogoutIcon /></span>{t('account.signOut')}</button>
+          {user && <button type="button" role="menuitem" className="me-out" onClick={() => { signOut(); navigate('/') }}><span className="me-ic"><LogoutIcon /></span>{t('account.signOut')}</button>}
         </div>
       )}
     </div>

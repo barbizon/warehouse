@@ -1,18 +1,21 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { api } from '../api'
+import { Avatar } from '../components/Avatar'
+import { uploadAvatar } from '../image'
 import { Field, Msg } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import { useSession } from '../session'
 import { useAction } from '../util'
 
 export default function Account() {
-  const { user } = useSession()
+  const { user, updateUser } = useSession()
   const { t, rich } = useI18n()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
   const act = useAction()
+  const photo = useAction()
 
   if (!user) {
     return (
@@ -38,17 +41,38 @@ export default function Account() {
     })
   }
 
-  const initials = user.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    photo.run(async () => updateUser({ ...user, avatar_url: await uploadAvatar(f) }))
+  }
+  const removePhoto = () =>
+    photo.run(async () => {
+      await api.del('/me/avatar')
+      updateUser({ ...user, avatar_url: '' })
+    })
 
   // For now the account page only changes the password: one title, who you are, the form.
   return (
     <div className="auth account">
       <h1>{t('account.changePassword')}</h1>
       <div className="account-who">
-        <span className="me-avatar" aria-hidden="true">{initials}</span>
-        <div>
+        <span className={user.avatar_url ? 'me-avatar has-img' : 'me-avatar'}><Avatar user={user} /></span>
+        <div className="grow">
           <strong>{user.name}</strong>
           <div className="muted small"><bdi dir="ltr">{user.email}</bdi> · {t(`role.${user.role}`)}</div>
+          <div className="photo-actions">
+            <label className="link-btn" aria-disabled={photo.busy}>
+              <input type="file" accept="image/*" capture="user" className="sr-only" onChange={pick} disabled={photo.busy} />{t('avatar.camera')}
+            </label>
+            <label className="link-btn" aria-disabled={photo.busy}>
+              <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={photo.busy} />{t('avatar.gallery')}
+            </label>
+            {user.avatar_url && <button type="button" className="link-btn muted" onClick={removePhoto} disabled={photo.busy}>{t('avatar.remove')}</button>}
+          </div>
+          {photo.busy && <span className="muted small">{t('image.uploading')}</span>}
+          <Msg error={photo.error} />
         </div>
       </div>
 

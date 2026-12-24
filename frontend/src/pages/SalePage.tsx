@@ -2,6 +2,7 @@ import { api } from '../api'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { Gallery } from '../components/Gallery'
+import { SaleMap } from '../components/MapPicker'
 import { useI18n } from '../i18n'
 import type { WarehouseEvent } from '../types'
 import { useAsync } from '../util'
@@ -21,6 +22,7 @@ export default function SalePage({ id }: { id: string }) {
         <div>
           <EventCard event={{ ...ev, image_url: '' }} />
           <p className="sale-note">{t('sale.pricesOnSite')}</p>
+          {ev.lat != null && ev.lng != null ? <SaleMap lat={ev.lat} lng={ev.lng} address={ev.address} /> : ev.address && <p className="sale-address">{ev.address}</p>}
         </div>
       </div>
     </>

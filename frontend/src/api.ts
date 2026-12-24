@@ -68,6 +68,11 @@ export const api = {
     form.append('file', file, name)
     return request<{ url: string }>('POST', '/admin/images', { form })
   },
+  avatar: (file: Blob) => {
+    const form = new FormData()
+    form.append('file', file, 'avatar.jpg')
+    return request<{ avatar_url: string }>('PUT', '/me/avatar', { form })
+  },
 }
 
 /** Display text for an error, in the current language (server messages are mapped, unknown ones kept). */

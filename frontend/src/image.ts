@@ -39,6 +39,12 @@ export async function prepareImage(file: File): Promise<Blob> {
   return blob
 }
 
+/** Shrinks the photo and saves it as the signed-in user's profile photo. */
+export async function uploadAvatar(file: File): Promise<string> {
+  const res = await api.avatar(await prepareImage(file))
+  return res.avatar_url
+}
+
 export async function uploadImage(file: File): Promise<string> {
   const blob = await prepareImage(file)
   const base = file.name.replace(/\.[^.]+$/, '') || 'photo'

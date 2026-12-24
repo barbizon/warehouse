@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -612,4 +613,70 @@ func TestOneLoginForEveryone(t *testing.T) {
 	}
 	owner2 := e.staffLogin("owner@example.com", "owner-password")
 	e.do("POST", "/api/v1/platform/staff", owner2, map[string]string{"email": "x@example.com", "name": "X", "password": "owner-password", "role": "superadmin"}, 403, nil)
+}
+
+func TestSearchPlaceAndAvatar(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Round oak table", "description": "seats six", "category": "furniture"}, 201, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Blue cups", "category": "tableware"}, 201, nil)
+
+	// A sale with a place on the map; half a position is refused.
+	sale := map[string]any{"title": "Garage sale", "starts_at": future(24), "address": "12 Harbour St, Haifa", "lat": 32.82, "lng": 34.99}
+	var ev Event
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, sale, 201, &ev)
+	if ev.Address != "12 Harbour St, Haifa" || ev.Lat == nil || *ev.Lat != 32.82 {
+		t.Fatalf("sale place: %+v", ev)
+	}
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]any{"title": "x", "starts_at": future(24), "lat": 32.8}, 400, nil)
+
+	var res SearchResult
+	e.do("GET", "/api/v1/search?q=oak%20TABLE", "", nil, 200, &res)
+	if len(res.Items) != 1 || res.Items[0].Name != "Round oak table" || len(res.Events) != 0 {
+		t.Fatalf("search oak table: %+v", res)
+	}
+	e.do("GET", "/api/v1/search?q=haifa", "", nil, 200, &res)
+	if len(res.Events) != 1 || len(res.Items) != 0 {
+		t.Fatalf("search by sale address: %+v", res)
+	}
+	e.do("GET", "/api/v1/search?q=100%25", "", nil, 200, &res)
+	if len(res.Items)+len(res.Events) != 0 {
+		t.Fatalf("a percent sign matched everything: %+v", res)
+	}
+	e.do("GET", "/api/v1/search?q=a", "", nil, 400, nil)
+
+	// Profile photos for visitors and staff.
+	png := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa7V\xbd\xfa\x00\x00\x00\x00IEND\xaeB`\x82")
+	setAvatar := func(token string, want int) {
+		var buf bytes.Buffer
+		mw := multipart.NewWriter(&buf)
+		fw, _ := mw.CreateFormFile("file", "me.png")
+		_, _ = fw.Write(png)
+		_ = mw.Close()
+		req := httptest.NewRequest("PUT", "/api/v1/me/avatar", &buf)
+		req.Header.Set("Content-Type", mw.FormDataContentType())
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		e.send(req, want, nil)
+	}
+	vis := e.visitor("v@example.com")
+	setAvatar("", 401)
+	setAvatar(vis, 200)
+	setAvatar(owner, 200)
+	var me userJSON
+	e.do("GET", "/api/v1/auth/me", vis, nil, 200, &me)
+	if !strings.HasPrefix(me.AvatarURL, "/api/v1/images/") {
+		t.Fatalf("visitor avatar = %q", me.AvatarURL)
+	}
+	e.do("GET", "/api/v1/auth/me", owner, nil, 200, &me)
+	if me.AvatarURL == "" {
+		t.Fatal("owner avatar not saved")
+	}
+	e.do("DELETE", "/api/v1/me/avatar", vis, nil, 204, nil)
+	e.do("GET", "/api/v1/auth/me", vis, nil, 200, &me)
+	if me.AvatarURL != "" {
+		t.Fatalf("avatar after removing = %q", me.AvatarURL)
+	}
 }

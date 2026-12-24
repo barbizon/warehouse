@@ -84,6 +84,9 @@ type eventInput struct {
 	Description string   `json:"description"`
 	ImageURL    string   `json:"image_url"`
 	PhotoURLs   []string `json:"photo_urls"`
+	Address     string   `json:"address"`
+	Lat         *float64 `json:"lat"`
+	Lng         *float64 `json:"lng"`
 	StartsAt    string   `json:"starts_at"`
 	EndsAt      string   `json:"ends_at"`
 	Status      string   `json:"status"`
@@ -112,6 +115,12 @@ func (s *Server) validateEvent(in *eventInput) error {
 	in.ImageURL = ""
 	if len(in.PhotoURLs) > 0 {
 		in.ImageURL = in.PhotoURLs[0]
+	}
+	if in.Address, err = optionalText("address", in.Address, 200); err != nil {
+		return err
+	}
+	if (in.Lat == nil) != (in.Lng == nil) || (in.Lat != nil && (*in.Lat < -90 || *in.Lat > 90 || *in.Lng < -180 || *in.Lng > 180)) {
+		return badRequest("the map position is not valid")
 	}
 	if in.starts, err = parseTime("starts_at", in.StartsAt, true); err != nil {
 		return err
@@ -168,8 +177,8 @@ func (s *Server) createEvent(c *fiber.Ctx) error {
 	}
 	wid := scopedWarehouse(c)
 	var id string
-	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status, photo_urls)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id::text`, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs).Scan(&id)
+	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status, photo_urls, address, lat, lng)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id::text`, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -196,10 +205,10 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 		return fiber.NewError(404, "opening not found")
 	}
 	var wasPublished bool
-	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, photo_urls=$9, updated_at=now()
+	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, photo_urls=$9, address=$10, lat=$11, lng=$12, updated_at=now()
 		FROM (SELECT status FROM opening_events WHERE id=$1 AND warehouse_id=$2 FOR UPDATE) old
 		WHERE e.id=$1 AND e.warehouse_id=$2 RETURNING old.status='published'`,
-		id, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs).Scan(&wasPublished)
+		id, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng).Scan(&wasPublished)
 	if err == pgx.ErrNoRows {
 		return fiber.NewError(404, "opening not found")
 	}
@@ -503,34 +512,43 @@ func (s *Server) deleteAnnouncement(c *fiber.Ctx) error {
 var allowedImageTypes = map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true, "image/gif": true}
 
 func (s *Server) uploadImage(c *fiber.Ctx) error {
+	url, err := s.storeImage(c, currentStaff(c).ID)
+	if err != nil {
+		return err
+	}
+	return c.Status(201).JSON(fiber.Map{"url": url})
+}
+
+// storeImage saves the uploaded "file" form field and returns its relative URL.
+func (s *Server) storeImage(c *fiber.Ctx, uploader string) (string, error) {
 	fh, err := c.FormFile("file")
 	if err != nil {
-		return badRequest("choose a photo to upload")
+		return "", badRequest("choose a photo to upload")
 	}
 	if fh.Size > maxImageBytes {
-		return badRequest("the photo is too large (maximum 5 MB)")
+		return "", badRequest("the photo is too large (maximum 5 MB)")
 	}
 	f, err := fh.Open()
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, maxImageBytes+1))
 	if err != nil {
-		return err
+		return "", err
 	}
 	if len(data) > maxImageBytes {
-		return badRequest("the photo is too large (maximum 5 MB)")
+		return "", badRequest("the photo is too large (maximum 5 MB)")
 	}
 	contentType := http.DetectContentType(data)
 	if !allowedImageTypes[contentType] {
-		return badRequest("only JPEG, PNG, WebP or GIF photos can be uploaded")
+		return "", badRequest("only JPEG, PNG, WebP or GIF photos can be uploaded")
 	}
 	var id string
 	err = s.db.QueryRow(c.UserContext(), `INSERT INTO images(content_type, data, uploaded_by) VALUES($1,$2,$3) RETURNING id::text`,
-		contentType, data, currentStaff(c).ID).Scan(&id)
+		contentType, data, uploader).Scan(&id)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return c.Status(201).JSON(fiber.Map{"url": "/api/v1/images/" + id})
+	return "/api/v1/images/" + id, nil
 }

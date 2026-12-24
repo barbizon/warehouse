@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
+import { MapPicker } from '../../components/MapPicker'
+import type { Place } from '../../components/MapPicker'
 import { useI18n } from '../../i18n'
 import type { Attendee, EventStatus, WarehouseEvent } from '../../types'
 import { fmtDateTime, fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
@@ -18,6 +20,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
   const [starts, setStarts] = useState(toLocalInput(event?.starts_at))
   const [ends, setEnds] = useState(toLocalInput(event?.ends_at))
   const [status, setStatus] = useState<EventStatus>(event?.status ?? 'draft')
+  const [place, setPlace] = useState<Place>({ address: event?.address ?? '', lat: event?.lat ?? null, lng: event?.lng ?? null })
   const act = useAction()
 
   const submit = (e: FormEvent) => {
@@ -30,6 +33,9 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
         title: title.trim(),
         description: description.trim(),
         photo_urls: photos,
+        address: place.address.trim(),
+        lat: place.lat,
+        lng: place.lng,
         starts_at: fromLocalInput(starts),
         ends_at: ends ? fromLocalInput(ends) : null,
         status,
@@ -56,6 +62,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
           <option value="cancelled">{t('openings.cancelled')}</option>
         </select>
       </Field>
+      <MapPicker value={place} onChange={setPlace} />
       <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} />
       <div className="form-actions">
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('openings.save')}</button>

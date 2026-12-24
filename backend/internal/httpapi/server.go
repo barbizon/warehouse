@@ -69,6 +69,7 @@ func (s *Server) App() *fiber.App {
 	api.Get("/events/upcoming", s.upcomingEvents)
 	api.Get("/events/:id", s.getEvent)
 	api.Get("/items", s.allItems)
+	api.Get("/search", s.search)
 	api.Get("/announcements", s.latestAnnouncements)
 	api.Get("/items/:id", s.getItem)
 	api.Get("/images/:id", s.getImage)
@@ -77,6 +78,8 @@ func (s *Server) App() *fiber.App {
 	api.Post("/auth/login", authLimit, s.login)
 	api.Get("/auth/me", s.requireAny, s.me)
 	api.Put("/auth/password", authLimit, s.requireAny, s.changePassword)
+	api.Put("/me/avatar", s.requireAny, s.setAvatar)
+	api.Delete("/me/avatar", s.requireAny, s.removeAvatar)
 
 	// Per-route middleware: a Group("") would apply requireVisitor to every later /api/v1 route.
 	api.Put("/events/:id/rsvp", s.requireVisitor, s.rsvp)
