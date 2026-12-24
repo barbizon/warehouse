@@ -45,14 +45,6 @@ export default function Home() {
         <MoreItems first={items} />
       </section>
 
-      {warehouses.length > 1 && (
-        <section aria-labelledby="wh-h">
-          <h2 id="wh-h">{t('home.warehouses')}</h2>
-          <div className="chips">
-            {warehouses.map(w => <a key={w.id} className="chip" href={`#/w/${w.slug}`}>{w.name}</a>)}
-          </div>
-        </section>
-      )}
     </>
   )
 }

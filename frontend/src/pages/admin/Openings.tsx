@@ -8,7 +8,7 @@ import type { Place } from '../../components/MapPicker'
 import { useI18n } from '../../i18n'
 import { PencilIcon, TrashIcon } from '../../components/Icons'
 import type { Attendee, EventStatus, WarehouseEvent } from '../../types'
-import { fmtDateTime, fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
+import { fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
 
 const STATUS_LABEL = { draft: 'estatus.draft', published: 'estatus.published', cancelled: 'estatus.cancelled' } as const
 
@@ -77,31 +77,24 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
 }
 
 function Attendance({ wid, event }: { wid: string; event: WarehouseEvent }) {
-  const { t, rich } = useI18n()
+  const { t } = useI18n()
   const { data, error, loading, reload } = useAsync(() => api.get<Attendee[]>(`/admin/warehouses/${wid}/events/${event.id}/attendance`), [wid, event.id])
   if (loading && !data) return <Loading inline />
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />
   const people = data.filter(a => a.status === 'coming')
   return (
     <div className="attendance">
-      <p className="small"><strong>{t('event.coming', { count: people.length })}</strong></p>
       {people.length === 0 ? (
         <p className="muted small">{t('att.none')}</p>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>{t('common.name')}</th><th>{t('common.email')}</th><th>{t('att.updated')}</th></tr></thead>
-            <tbody>
-              {people.map(a => (
-                <tr key={a.visitor_email}>
-                  <td>{a.visitor_name}</td>
-                  <td><a href={`mailto:${a.visitor_email}`}><bdi dir="ltr">{a.visitor_email}</bdi></a></td>
-                  <td>{fmtDateTime(a.updated_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="att-list">
+          {people.map(a => (
+            <li key={a.visitor_email}>
+              <strong>{a.visitor_name}</strong>
+              <a className="muted small" href={`mailto:${a.visitor_email}`}><bdi dir="ltr">{a.visitor_email}</bdi></a>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

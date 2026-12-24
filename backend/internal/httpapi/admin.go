@@ -265,8 +265,8 @@ func (s *Server) eventAttendance(c *fiber.Ctx) error {
 		Status       string    `json:"status"`
 		UpdatedAt    time.Time `json:"updated_at"`
 	}
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[attendee], `SELECT v.display_name, v.email, a.status, a.updated_at
-		FROM attendance a JOIN visitors v ON v.id=a.visitor_id WHERE a.event_id=$1 ORDER BY a.status, lower(v.display_name)`, id)
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[attendee], `SELECT `+askerName+`, COALESCE(sa.username, v.email), a.status, a.updated_at
+		FROM attendance a JOIN visitors v ON v.id=a.visitor_id `+askerJoin+` WHERE a.event_id=$1 ORDER BY a.status, lower(v.display_name)`, id)
 	if err != nil {
 		return err
 	}
