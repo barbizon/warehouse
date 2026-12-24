@@ -40,10 +40,10 @@ export default function Account() {
 
   const initials = user.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
-  // One screen, no frames: who you are, then the password form.
+  // For now the account page only changes the password: one title, who you are, the form.
   return (
     <div className="auth account">
-      <h1>{t('account.title')}</h1>
+      <h1>{t('account.changePassword')}</h1>
       <div className="account-who">
         <span className="me-avatar" aria-hidden="true">{initials}</span>
         <div>
@@ -52,7 +52,6 @@ export default function Account() {
         </div>
       </div>
 
-      <h2>{t('account.changePassword')}</h2>
       <form className="form" onSubmit={submit} noValidate>
         <Field label={t('account.current')}><input type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></Field>
         <Field label={t('account.new')} hint={t('account.atLeast', { min: user.role === 'visitor' ? 8 : 10 })}><input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
