@@ -16,7 +16,6 @@ Auth: `Authorization: Bearer <token>` (JWT, 14 days). Times are RFC 3339 strings
 ```ts
 type User = { id: string; name: string; role: 'visitor'|'owner'|'superadmin';
   email?: string;                  // visitors
-  username?: string;               // staff
   warehouse_id?: string|null;      // owners
   warehouse_slug?: string|null }   // owners
 type Warehouse = { id: string; slug: string; name: string; tagline: string; description: string;
@@ -36,7 +35,7 @@ type VisitorRequest = { id: string; warehouse_slug: string; warehouse_name: stri
   status: 'pending'|'answered'|'closed'; created_at: string; reply: Reply|null }
 type AdminRequest = VisitorRequest & { visitor_name: string; visitor_email: string }
 type Attendee = { visitor_name: string; visitor_email: string; status: 'coming'|'not_coming'; updated_at: string }
-type StaffAccount = { id: string; username: string; name: string; role: 'owner'|'superadmin';
+type StaffAccount = { id: string; email: string; name: string; role: 'owner'|'superadmin';
   warehouse_id: string|null; warehouse_name: string|null; created_at: string }
 ```
 
