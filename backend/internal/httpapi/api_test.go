@@ -944,3 +944,28 @@ func TestDisabledWarehouse(t *testing.T) {
 	}
 	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", admin, map[string]any{"name": "By admin"}, 201, nil)
 }
+
+func TestOpeningHours(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	url := "/api/v1/admin/warehouses/" + w.ID + "/hours"
+	e.do("PUT", url, owner, []map[string]any{{"weekday": 0, "opens": "10:00", "closes": "09:00"}}, 400, nil)
+	e.do("PUT", url, owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}, {"weekday": 0, "opens": "12:00", "closes": "18:00"}}, 400, nil)
+	e.do("PUT", url, owner, []map[string]any{{"weekday": 0, "opens": "16:00", "closes": "19:00"}, {"weekday": 0, "opens": "09:00", "closes": "13:00"}, {"weekday": 5, "opens": "09:00", "closes": "13:00"}}, 200, nil)
+	var got []OpenRange
+	e.do("GET", "/api/v1/warehouses/alpha/hours", "", nil, 200, &got)
+	if len(got) != 3 || got[0].Opens != "09:00" || got[2].Weekday != 5 {
+		t.Fatalf("hours: %+v", got)
+	}
+	var all []WarehouseHours
+	e.do("GET", "/api/v1/hours", "", nil, 200, &all)
+	if len(all) != 1 || len(all[0].Hours) != 3 {
+		t.Fatalf("all hours: %+v", all)
+	}
+	e.do("PUT", url, owner, []map[string]any{}, 200, nil) // clearing the schedule
+	e.do("GET", "/api/v1/hours", "", nil, 200, &all)
+	if len(all) != 0 {
+		t.Fatalf("cleared warehouse still listed: %+v", all)
+	}
+}
