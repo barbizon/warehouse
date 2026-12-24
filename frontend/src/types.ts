@@ -154,6 +154,8 @@ export type WarehouseLimits = {
   trusted: boolean
   allow_hours: boolean
   allow_news: boolean
+  plan: string | null
+  price: number | null
   defaults: Limits
   overrides: LimitOverrides
   limits: Limits

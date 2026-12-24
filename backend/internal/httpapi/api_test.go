@@ -1011,9 +1011,9 @@ func TestPlanDefsCopyOnMove(t *testing.T) {
 	if len(defs) != 3 || defs[0].ItemsPerMonth != 9 {
 		t.Fatalf("plan defs: %+v", defs)
 	}
-	// The admin can still change one warehouse by hand.
-	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"items_per_month": 7, "allow_hours": true}, 200, &l)
-	if l.Limits.ItemsPerMonth != 7 || !l.AllowHours {
+	// The admin can still change one warehouse by hand: it moves to a custom plan with its own price.
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"max_active_items": 5, "max_active_sales": 1, "items_per_month": 7, "sales_per_month": 1, "photos_per_post": 1, "allow_hours": true, "allow_news": false, "price": 15}, 200, &l)
+	if l.Limits.ItemsPerMonth != 7 || !l.AllowHours || l.Plan == nil || *l.Plan != "custom" || l.Price == nil || *l.Price != 15 {
 		t.Fatalf("manual change: %+v", l)
 	}
 	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 200, nil)

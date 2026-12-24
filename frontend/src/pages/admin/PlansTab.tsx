@@ -5,7 +5,6 @@ import { Field, Msg } from '../../components/Feedback'
 import { PencilIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import type { Key } from '../../i18n'
-import type { Warehouse } from '../../types'
 import { useAction, useAsync } from '../../util'
 
 // Plans the main admin configures. Moving a warehouse to a plan copies the plan's values onto it,
@@ -31,21 +30,10 @@ const NUM_LABEL: Record<string, Key> = {
   max_active_sales: 'plans.activeSales', photos_per_post: 'plans.photos',
 }
 
-export default function PlansTab({ warehouses }: { warehouses: Warehouse[] }) {
+export default function PlansTab() {
   const { t } = useI18n()
   const defs = useAsync(() => api.get<PlanDef[]>('/platform/plan-defs'), [])
-  const { data } = useAsync(() => api.get<WarehousePlan[]>('/platform/plans'), [])
-  const [changed, setChanged] = useState<Record<string, string | null>>({})
   const [editing, setEditing] = useState('')
-  const act = useAction()
-  const planOf = (id: string) => (id in changed ? changed[id] : data?.find(x => x.warehouse_id === id)?.plan ?? null)
-  const move = (id: string, plan: string | null) =>
-    act.run(async () => {
-      const r = await api.patch<WarehousePlan>(`/platform/warehouses/${id}/plan`, { plan })
-      setChanged(c => ({ ...c, [id]: r.plan }))
-      return t('plans.moved')
-    })
-
   return (
     <section>
       <p className="msg plans-note">{t('plans.future')}</p>
@@ -69,22 +57,37 @@ export default function PlansTab({ warehouses }: { warehouses: Warehouse[] }) {
           ),
         )}
       </div>
-
-      <h2 className="home-label is-items plans-who">{t('plans.who')}</h2>
-      <p className="muted small">{t('plans.copyHint')}</p>
-      <Msg ok={act.ok} error={act.error} />
-      <ul className="inv-list">
-        {warehouses.map(w => (
-          <li key={w.id} className="inv-row">
-            <div className="inv-main"><strong><bdi>{w.name}</bdi></strong></div>
-            <select className="plan-pick" value={planOf(w.id) ?? ''} disabled={!data || act.busy} aria-label={`${t('plans.who')}: ${w.name}`} onChange={e => move(w.id, e.target.value || null)}>
-              <option value="">{t('plans.none')}</option>
-              {(defs.data ?? []).map(p => <option key={p.key} value={p.key}>{t(NAME[p.key])}</option>)}
-            </select>
-          </li>
-        ))}
-      </ul>
+      <p className="muted small plans-hint">{t('plans.copyHint')}</p>
     </section>
+  )
+}
+
+/** Plans of all warehouses, loaded once for the System → Warehouses list. */
+export function usePlans() {
+  const defs = useAsync(() => api.get<PlanDef[]>('/platform/plan-defs'), [])
+  const list = useAsync(() => api.get<WarehousePlan[]>('/platform/plans'), [])
+  return { defs: defs.data ?? [], plans: list.data ?? null, reload: list.reload }
+}
+
+/** The plan picker on one warehouse row. Moving copies the plan's current values onto the warehouse. */
+export function PlanPicker({ wid, name, defs, plans, onMoved }: { wid: string; name: string; defs: PlanDef[]; plans: WarehousePlan[] | null; onMoved: () => void }) {
+  const { t } = useI18n()
+  const act = useAction()
+  const current = plans?.find(x => x.warehouse_id === wid)?.plan ?? ''
+  const move = (plan: string | null) =>
+    act.run(async () => {
+      await api.patch(`/platform/warehouses/${wid}/plan`, { plan })
+      onMoved()
+    })
+  return (
+    <>
+      <select className="plan-pick" value={current} disabled={!plans || act.busy} aria-label={`${t('plans.plan')}: ${name}`} title={t('plans.plan')} onChange={e => move(e.target.value || null)}>
+        <option value="">{t('plans.none')}</option>
+        {defs.map(p => <option key={p.key} value={p.key}>{t(NAME[p.key])}</option>)}
+        <option value="custom">{t('plans.custom')}</option>
+      </select>
+      <Msg error={act.error} />
+    </>
   )
 }
 

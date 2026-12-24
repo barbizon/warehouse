@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n'
 import type { StaffAccount, StoreApplication, Warehouse } from '../../types'
 import { StoreRequests } from './StoreRequests'
 import { DefaultLimitsEditor, WarehouseLimitsEditor } from './LimitsEditor'
+import { PlanPicker, usePlans } from './PlansTab'
 import { EMAIL_RE, useAction, useAsync } from '../../util'
 
 
@@ -18,6 +19,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
   const [address, setAddress] = useState('')
   const create = useAction()
   const toggle = useAction()
+  const plans = usePlans()
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -79,6 +81,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
               {w.address && <span className="muted small"><bdi>{w.address}</bdi></span>}
             </div>
             <div className="inv-actions">
+              <PlanPicker wid={w.id} name={w.name} defs={plans.defs} plans={plans.plans} onMoved={() => { plans.reload(); if (limitsFor === w.id) { setLimitsFor(''); setTimeout(() => setLimitsFor(w.id)) } }} />
               <button type="button" className={`inv-status ${w.active ? 'is-ok' : 'is-sold'}`} onClick={() => setActive(w)} disabled={toggle.busy}
                 title={w.active ? t('platform.deactivate') : t('platform.activate')}>
                 {w.active ? t('platform.active') : t('platform.inactive')}

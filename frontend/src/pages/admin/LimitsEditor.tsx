@@ -17,24 +17,30 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
   const { data } = useAsync(() => api.get<WarehouseLimits>(`/platform/warehouses/${wid}/limits`), [wid])
   const [vals, setVals] = useState<Record<string, string> | null>(null)
   const [feat, setFeat] = useState<{ allow_hours: boolean; allow_news: boolean } | null>(null)
+  const [price, setPrice] = useState<string | null>(null)
   const act = useAction()
   if (!data) return null
   const v = vals ?? Object.fromEntries(KEYS.map(k => [k, data.overrides[k] == null ? '' : String(data.overrides[k])]))
   const f = feat ?? { allow_hours: data.allow_hours, allow_news: data.allow_news }
+  const pr = price ?? (data.price == null ? '' : String(data.price))
   const save = (e: FormEvent) => {
     e.preventDefault()
     const body = Object.fromEntries(KEYS.map(k => [k, v[k].trim() === '' ? null : Number(v[k])])) as LimitOverrides
     if (KEYS.some(k => body[k] != null && !(Number.isInteger(body[k]) && (body[k] as number) >= 0))) return act.fail(t('limits.invalid'))
     if (body.photos_per_post != null && (body.photos_per_post < 1 || body.photos_per_post > 12)) return act.fail(t('srv.photosRange'))
     return act.run(async () => {
-      await api.put(`/platform/warehouses/${wid}/limits`, { ...body, ...f })
+      await api.put(`/platform/warehouses/${wid}/limits`, { ...body, ...f, price: pr === '' ? null : Number(pr) })
       onDone()
     })
   }
   return (
     <form className="form limits-form" onSubmit={save} noValidate>
       {data.trusted && <p className="muted small">{t('limits.trustedNote')}</p>}
+      {data.plan && data.plan !== 'custom' && <p className="muted small">{t('plans.customNote')}</p>}
       <div className="limits-grid">
+        <Field label={t('plans.price')}>
+          <input inputMode="numeric" dir="ltr" value={pr} onChange={e => setPrice(e.target.value.replace(/\D/g, ''))} />
+        </Field>
         {KEYS.map(k => (
           <Field key={k} label={t(`limits.${k}`)} hint={k === 'photos_per_post' ? undefined : t('limits.used', { n: usedOf(data, k) })}>
             <input inputMode="numeric" value={v[k]} placeholder={String(data.defaults[k])} onChange={e => setVals({ ...v, [k]: e.target.value.replace(/\D/g, '') })} />

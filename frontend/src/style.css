@@ -1033,3 +1033,4 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .plan-head .plan-price { margin-inline-start: auto; }
 .plan-form .check, .limits-form .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .9rem; }
 .plan-form h3 { margin: 0 0 10px; }
+.plans-hint { margin-top: 12px; } .inv-actions .plan-pick { min-width: 0; padding: 5px 8px; font-size: .82rem; }
