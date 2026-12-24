@@ -7,9 +7,15 @@ export function Msg({ error, ok }: { error?: string; ok?: string }) {
   return null
 }
 
-export function Loading({ label }: { label?: string }) {
+// Page loads cover the whole screen with a spinner; inline loads show it in place.
+export function Loading({ label, inline }: { label?: string; inline?: boolean }) {
   const { t } = useI18n()
-  return <p className="loading" role="status">{label ?? t('common.loading')}</p>
+  return (
+    <div className={inline ? 'loading loading-inline' : 'loading'} role="status">
+      <span className="spinner" aria-hidden="true" />
+      <span className="sr-only">{label ?? t('common.loading')}</span>
+    </div>
+  )
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {

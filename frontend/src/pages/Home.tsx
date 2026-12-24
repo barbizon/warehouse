@@ -33,8 +33,7 @@ export default function Home() {
   return (
     <>
       {events.length > 0 && (
-        <section aria-labelledby="sale-h">
-          <h2 id="sale-h">{t('home.nextSale', { count: events.length })}</h2>
+        <section aria-label={t('home.nextSale', { count: events.length })}>
           <div className="stack">
             {events.slice(0, 3).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} compact />)}
           </div>

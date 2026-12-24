@@ -69,7 +69,7 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
 function Attendance({ wid, event }: { wid: string; event: WarehouseEvent }) {
   const { t, rich } = useI18n()
   const { data, error, loading, reload } = useAsync(() => api.get<Attendee[]>(`/admin/warehouses/${wid}/events/${event.id}/attendance`), [wid, event.id])
-  if (loading && !data) return <Loading />
+  if (loading && !data) return <Loading inline />
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />
   const people = data.filter(a => a.status === 'coming')
   return (
