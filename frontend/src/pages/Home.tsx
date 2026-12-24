@@ -37,8 +37,9 @@ export default function Home() {
   return (
     <>
       {openNow.length > 0 && (
-        <section aria-label={t('hours.openNow')} className="stack open-list">
-          <p className="home-label is-open">{t('hours.openNow')}</p>
+        <section aria-label={t('hours.openNow')} className="home-sec">
+          <h2 className="home-label is-open">{t('hours.openNow')}</h2>
+          <div className="stack">
           {openNow.map(w => (
             <a key={w.id} className="card open-row" href={`#/w/${w.slug}`}>
               <span className="open-row-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg></span>
@@ -49,21 +50,20 @@ export default function Home() {
               <span className="open-row-end"><span className="open-st is-open">{t('hours.until', { time: untilOf(w.hours) })}</span><RatingSummary avg={w.rating_avg} count={w.rating_count} /></span>
             </a>
           ))}
+          </div>
         </section>
       )}
       {events.length > 0 && (
-        <section aria-label={t('home.nextSale', { count: events.length })}>
-          {openNow.length > 0 && <p className="home-label is-sale">{t('home.salesLabel')}</p>}
+        <section aria-label={t('home.nextSale', { count: events.length })} className="home-sec">
+          <h2 className="home-label is-sale">{t('home.salesLabel')}</h2>
           <div className="stack">
             {events.slice(0, 3).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} compact />)}
           </div>
         </section>
       )}
 
-      <section aria-labelledby="items-h">
-        <div className="section-head">
-          <h2 id="items-h">{t('home.fresh')}</h2>
-        </div>
+      <section aria-labelledby="items-h" className="home-sec">
+        <h2 id="items-h" className="home-label is-items">{t('home.fresh')}</h2>
         {items.length === 0 && <p className="empty">{t('home.noItems')}</p>}
         <MoreItems first={items} />
       </section>

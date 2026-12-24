@@ -978,3 +978,10 @@ span.inv-status { cursor: default; }
 .open-row-text strong { line-height: 1.4; }
 .open-row-end .open-st { line-height: 1.4rem; }
 .home-label::after { display: none; }
+/* Home sections: one heading style, one rhythm. */
+.home-sec { margin: 0 0 24px; }
+.home-sec > .stack { gap: 10px; }
+main h2.home-label, h2.home-label { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0; font-size: .8rem; font-weight: 700; line-height: 1.2; letter-spacing: .02em; }
+.home-label.is-items { color: var(--ink); }
+.home-label.is-items::before { background: var(--ink); }
+.open-list { margin-bottom: 0; }
