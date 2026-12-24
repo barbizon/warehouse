@@ -397,3 +397,7 @@ html { scroll-behavior: auto; }
 .ask-hint { margin: 6px 4px 0; font-size: .78rem; color: var(--ink-soft); }
 .check { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+/* One even gap above the bottom menu: no extra margin under the last block. */
+.main { padding-bottom: 20px; }
+.main > :last-child { margin-bottom: 0 !important; }
+.main > :last-child > :last-child { margin-bottom: 0; }
