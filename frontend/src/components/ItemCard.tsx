@@ -1,5 +1,6 @@
 import { imageSrc } from '../api'
 import { useAsked } from '../asked'
+import { FavButton } from './FavButton'
 import { useI18n } from '../i18n'
 import type { Item } from '../types'
 import { fmtPrice } from '../util'
@@ -9,6 +10,7 @@ export function ItemCard({ item }: { item: Item }) {
   const sold = item.status === 'sold'
   const asked = useAsked().get(item.id)
   return (
+    <div className="item-cell">
     <a className={sold ? 'item is-sold' : 'item'} href={`#/item/${item.id}`}>
       <div className="item-photo">
         {item.photo_urls[0] ? <img src={imageSrc(item.photo_urls[0])} alt="" loading="lazy" /> : <span className="item-noimg">{t('item.noPhoto')}</span>}
@@ -20,5 +22,7 @@ export function ItemCard({ item }: { item: Item }) {
         <p className="price">{sold ? <span className="sr-only">{t('item.soldSr')} </span> : null}<bdi>{fmtPrice(item.price, item.currency)}</bdi></p>
       </div>
     </a>
+    <FavButton id={item.id} name={item.name} count={item.fav_count} />
+    </div>
   )
 }

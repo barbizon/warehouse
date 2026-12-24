@@ -42,3 +42,6 @@ export const PeopleIcon = () => (
 export const BellIcon = () => (
   <svg {...p}><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
 )
+export const InfoIcon = () => (
+  <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg>
+)

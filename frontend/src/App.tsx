@@ -13,6 +13,7 @@ import Requests from './pages/Requests'
 import Search from './pages/Search'
 import About from './pages/About'
 import StaffRequests from './pages/StaffRequests'
+import Favorites from './pages/Favorites'
 import WarehousePage from './pages/Warehouse'
 import { LanguageProvider, useI18n } from './i18n'
 import { syncPushLang } from './push'
@@ -39,6 +40,7 @@ function Routes() {
   if (a === 'requests' && p.length === 1) return <Requests />
   if (a === 'search' && p.length === 1) return <Search />
   if (a === 'about' && p.length === 1) return <About />
+  if (a === 'favorites' && p.length === 1) return <Favorites />
   if (a === 'login' && p.length === 1) return <Login />
   if (a === 'register' && p.length === 1) return <Register />
   if (a === 'staff' && p.length === 1) return <Login />

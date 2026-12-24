@@ -35,6 +35,12 @@ export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
         </span>
         <span>{t('itemPage.moreItems')}</span>
       </a>
+      <a className="wh-box-more" href={`#/w/${slug}`}>
+        <span className="wh-more-ic" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg>
+        </span>
+        <span>{t('itemPage.warehousePage')}</span>
+      </a>
     </section>
   )
 }

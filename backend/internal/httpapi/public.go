@@ -189,3 +189,30 @@ func (s *Server) getImage(c *fiber.Ctx) error {
 	c.Set("Cross-Origin-Resource-Policy", "cross-origin")
 	return c.Send(data)
 }
+
+// setFavorite adds (PUT) or removes (DELETE) this device's heart on an item and returns the new count.
+func (s *Server) setFavorite(c *fiber.Ctx) error {
+	id, device := c.Params("id"), c.Get("X-Device-Id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "item not found")
+	}
+	if !isUUID(device) {
+		return fiber.NewError(400, "device id is missing")
+	}
+	ctx := c.UserContext()
+	if _, err := one(ctx, s, "item not found", pgx.RowTo[string], `SELECT i.id::text FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.id=$1 AND w.active`, id); err != nil {
+		return err
+	}
+	q := `INSERT INTO item_favorites(item_id, device_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`
+	if c.Method() == fiber.MethodDelete {
+		q = `DELETE FROM item_favorites WHERE item_id=$1 AND device_id=$2`
+	}
+	if _, err := s.db.Exec(ctx, q, id, device); err != nil {
+		return err
+	}
+	var count int
+	if err := s.db.QueryRow(ctx, `SELECT count(*)::int FROM item_favorites WHERE item_id=$1`, id).Scan(&count); err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"fav_count": count})
+}

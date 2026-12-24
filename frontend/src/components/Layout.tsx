@@ -6,7 +6,8 @@ import { REQUESTS_SEEN } from '../pages/StaffRequests'
 import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
 import { Avatar } from './Avatar'
-import { GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, LogoutIcon, PlusIcon, SearchIcon, UserIcon } from './Icons'
+import { GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, InfoIcon, LogoutIcon, PlusIcon, SearchIcon, UserIcon } from './Icons'
+import { useFavorites } from '../favorites'
 import { PostWizard } from './PostWizard'
 import { SearchBar } from '../pages/Search'
 
@@ -103,6 +104,7 @@ function useUnseenRequests(staff: boolean, path: string) {
 }
 
 function MeMenu({ unseen }: { unseen: number }) {
+  const favCount = useFavorites().length
   const { user, signOut } = useSession()
   const { t } = useI18n()
   const { path } = useRoute()
@@ -158,7 +160,8 @@ function MeMenu({ unseen }: { unseen: number }) {
             )}
             {user?.role === 'visitor' && <a role="menuitem" href="#/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.requests')}</a>}
             {user && <a role="menuitem" href="#/account"><span className="me-ic"><GearIcon /></span>{t('nav.account')}</a>}
-            <a role="menuitem" href="#/about"><span className="me-ic"><HeartIcon /></span>{t('nav.about')}</a>
+            <a role="menuitem" href="#/favorites"><span className="me-ic"><HeartIcon /></span>{t('fav.title')}{favCount > 0 && <span className="me-count me-count-soft">{favCount}</span>}</a>
+            <a role="menuitem" href="#/about"><span className="me-ic"><InfoIcon /></span>{t('nav.about')}</a>
           </nav>
           {user && <button type="button" role="menuitem" className="me-out" onClick={() => { signOut(); navigate('/') }}><span className="me-ic"><LogoutIcon /></span>{t('account.signOut')}</button>}
         </div>

@@ -770,3 +770,36 @@ func TestStaffActAsVisitors(t *testing.T) {
 		t.Fatalf("admin's questions: %+v", asked)
 	}
 }
+
+func TestItemFavorites(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	a, owner := e.warehouse(admin, "alpha")
+	var it Item
+	e.do("POST", "/api/v1/admin/warehouses/"+a.ID+"/items", owner, map[string]any{"name": "Lamp"}, 201, &it)
+
+	heart := func(method, device string, want int) {
+		t.Helper()
+		req := httptest.NewRequest(method, "/api/v1/items/"+it.ID+"/favorite", nil)
+		req.Header.Set("X-Device-Id", device)
+		var out struct {
+			FavCount int `json:"fav_count"`
+		}
+		e.send(req, 200, &out)
+		if out.FavCount != want {
+			t.Fatalf("%s from %s: count %d, want %d", method, device, out.FavCount, want)
+		}
+	}
+	d1, d2 := "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+	heart("PUT", d1, 1)
+	heart("PUT", d1, 1) // a second heart from the same device does not count twice
+	heart("PUT", d2, 2)
+	heart("DELETE", d1, 1)
+
+	var got Item
+	e.do("GET", "/api/v1/items/"+it.ID, "", nil, 200, &got)
+	if got.FavCount != 1 {
+		t.Fatalf("item fav_count = %d, want 1", got.FavCount)
+	}
+	e.do("PUT", "/api/v1/items/"+it.ID+"/favorite", "", nil, 400, nil)
+}

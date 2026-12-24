@@ -69,6 +69,7 @@ export type Item = {
   created_at: string
   sold_at: string | null
   questions_allowed: boolean
+  fav_count: number
 }
 
 export type Announcement = {

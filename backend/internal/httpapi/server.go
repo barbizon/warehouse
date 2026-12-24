@@ -49,7 +49,7 @@ func (s *Server) App() *fiber.App {
 	})
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: strings.Join(s.cfg.CORSOrigins, ","),
-		AllowHeaders: "Authorization, Content-Type",
+		AllowHeaders: "Authorization, Content-Type, X-Device-Id",
 		AllowMethods: "GET,POST,PUT,PATCH,DELETE,OPTIONS",
 		MaxAge:       600,
 	}))
@@ -72,6 +72,8 @@ func (s *Server) App() *fiber.App {
 	api.Get("/search", s.search)
 	api.Get("/announcements", s.latestAnnouncements)
 	api.Get("/items/:id", s.getItem)
+	api.Put("/items/:id/favorite", s.setFavorite)
+	api.Delete("/items/:id/favorite", s.setFavorite)
 	api.Get("/images/:id", s.getImage)
 
 	api.Post("/auth/register", authLimit, s.register)

@@ -751,3 +751,15 @@ span.inv-status { cursor: default; }
 .att-list { list-style: none; margin: 0 0 6px; padding: 4px 12px; background: #fff7f2; border-radius: 10px; }
 .att-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 6px 0; }
 .att-list li + li { border-top: 1px solid #f6e2d6; }
+
+/* Favorites: a heart on the photo's top corner, with how many hearted it. */
+.item-cell { position: relative; }
+.fav-btn { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 32px; min-width: 32px; padding: 0 8px; justify-content: center; border: 0; border-radius: 99px; background: rgba(255,255,255,.92); color: var(--ink, #1c1c1e); box-shadow: 0 1px 4px rgba(0,0,0,.14); cursor: pointer; font: inherit; font-size: .78rem; font-weight: 700; }
+.fav-btn svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.fav-btn.is-on { color: #d6453d; }
+.fav-btn.is-on svg { fill: currentColor; animation: fav-pop .3s ease-out; }
+.detail-photo .fav-btn { top: 12px; inset-inline-end: 12px; height: 36px; min-width: 36px; }
+@keyframes fav-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .fav-btn.is-on svg { animation: none; } }
+.me-count-soft { background: #fde8e6; color: #d6453d; }
+.fav-meta { color: #d6453d; font-weight: 600; }

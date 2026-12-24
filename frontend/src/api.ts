@@ -18,10 +18,11 @@ type Options = {
   form?: FormData
   // Do not drop the session on 401 (used where 401 may mean "wrong current password").
   keepSession?: boolean
+  headers?: Record<string, string>
 }
 
 async function request<T>(method: string, path: string, opts: Options = {}): Promise<T> {
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = { ...opts.headers }
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
   let body: BodyInit | undefined
@@ -62,7 +63,7 @@ export const api = {
   post: <T>(path: string, body?: unknown, o?: Options) => request<T>('POST', path, { ...o, body }),
   put: <T>(path: string, body?: unknown, o?: Options) => request<T>('PUT', path, { ...o, body }),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
-  del: <T = void>(path: string, body?: unknown) => request<T>('DELETE', path, { body }),
+  del: <T = void>(path: string, body?: unknown, o?: Options) => request<T>('DELETE', path, { ...o, body }),
   upload: (file: Blob, name: string) => {
     const form = new FormData()
     form.append('file', file, name)

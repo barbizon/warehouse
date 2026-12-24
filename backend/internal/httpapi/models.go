@@ -69,10 +69,12 @@ type Item struct {
 	CreatedAt        time.Time  `json:"created_at"`
 	SoldAt           *time.Time `json:"sold_at"`
 	QuestionsAllowed bool       `json:"questions_allowed"`
+	FavCount         int        `json:"fav_count"`
 }
 
 const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.name, i.description, i.category,
-	i.price::float8, i.currency, i.status, i.photo_urls, i.created_at, i.sold_at, i.questions_allowed
+	i.price::float8, i.currency, i.status, i.photo_urls, i.created_at, i.sold_at, i.questions_allowed,
+	(SELECT count(*) FROM item_favorites f WHERE f.item_id=i.id)::int
 	FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id `
 
 type Announcement struct {

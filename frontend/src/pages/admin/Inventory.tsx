@@ -121,7 +121,7 @@ export default function Inventory({ wid }: { wid: string }) {
             </a>
             <div className="inv-main">
               <strong>{it.name}</strong>
-              <span className="muted small">{t(categoryKey(it.category))} · <bdi>{fmtPrice(it.price, it.currency)}</bdi></span>
+              <span className="muted small">{t(categoryKey(it.category))} · <bdi>{fmtPrice(it.price, it.currency)}</bdi>{it.fav_count > 0 && <> · <span className="fav-meta" aria-label={t('fav.count', { count: it.fav_count })}>♥ {it.fav_count}</span></>}</span>
             </div>
             {confirmId === it.id ? (
               <div className="inv-confirm">
