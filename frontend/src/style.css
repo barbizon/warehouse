@@ -763,3 +763,13 @@ span.inv-status { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .fav-btn.is-on svg { animation: none; } }
 .me-count-soft { background: #fde8e6; color: #d6453d; }
 .fav-meta { color: #d6453d; font-weight: 600; }
+
+/* Terms page: readable column, quiet headings. */
+.terms { max-width: 680px; }
+.terms h2 { font-size: 1.05rem; margin: 1.6rem 0 .4rem; }
+.terms p, .terms li { line-height: 1.65; }
+.terms ul { margin: .3rem 0 .6rem; padding-inline-start: 1.2rem; }
+.terms li + li { margin-top: .25rem; }
+.main > .terms { margin-bottom: 1.5rem; }
+.danger-link { color: #b3261e; margin-top: 18px; }
+.delete-account { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }

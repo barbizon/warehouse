@@ -7,15 +7,19 @@ import { Field, Msg } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import { useSession } from '../session'
 import { useAction } from '../util'
+import { navigate } from '../router'
 
 export default function Account() {
-  const { user, updateUser } = useSession()
+  const { user, updateUser, signOut } = useSession()
   const { t, rich } = useI18n()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
   const act = useAction()
   const photo = useAction()
+  const del = useAction()
+  const [deleting, setDeleting] = useState(false)
+  const [delPassword, setDelPassword] = useState('')
 
   if (!user) {
     return (
@@ -38,6 +42,16 @@ export default function Account() {
       setNext('')
       setConfirm('')
       return t('account.changed')
+    })
+  }
+
+  const removeAccount = (e: FormEvent) => {
+    e.preventDefault()
+    if (!delPassword) return del.fail(t('account.enterPassword'))
+    return del.run(async () => {
+      await api.del('/me', { password: delPassword }, { keepSession: true })
+      signOut()
+      navigate('/')
     })
   }
 
@@ -75,6 +89,20 @@ export default function Account() {
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('account.changePassword')}</button>
         <Msg error={act.error} ok={act.ok} />
       </form>
+
+      {user.role === 'visitor' && (deleting ? (
+        <form className="form delete-account" onSubmit={removeAccount} noValidate>
+          <p className="small">{t('account.deleteWarn')}</p>
+          <Field label={t('account.password')}><input type="password" autoComplete="current-password" value={delPassword} onChange={e => setDelPassword(e.target.value)} /></Field>
+          <div className="form-actions">
+            <button className="btn btn-danger" type="submit" disabled={del.busy}>{t('account.deleteConfirm')}</button>
+            <button className="btn btn-ghost" type="button" onClick={() => { setDeleting(false); setDelPassword('') }}>{t('common.cancel')}</button>
+          </div>
+          <Msg error={del.error} />
+        </form>
+      ) : (
+        <button type="button" className="link-btn danger-link" onClick={() => setDeleting(true)}>{t('account.delete')}</button>
+      ))}
     </div>
   )
 }

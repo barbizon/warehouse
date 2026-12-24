@@ -80,6 +80,7 @@ func (s *Server) App() *fiber.App {
 	api.Post("/auth/login", authLimit, s.login)
 	api.Get("/auth/me", s.requireAny, s.me)
 	api.Put("/auth/password", authLimit, s.requireAny, s.changePassword)
+	api.Delete("/me", authLimit, s.requireAny, s.deleteAccount)
 	api.Put("/me/avatar", s.requireAny, s.setAvatar)
 	api.Delete("/me/avatar", s.requireAny, s.removeAvatar)
 

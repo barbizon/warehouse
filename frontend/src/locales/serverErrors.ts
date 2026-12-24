@@ -19,6 +19,7 @@ const EXACT: Record<string, Key> = {
   'wrong username or password': 'srv.wrongUsernamePassword',
   'this account no longer exists': 'srv.accountGone',
   'the current password is wrong': 'srv.currentPasswordWrong',
+  'the password is wrong': 'srv.passwordWrong',
   'warehouse not found': 'srv.warehouseNotFound',
   'opening not found': 'srv.openingNotFound',
   'item not found': 'srv.itemNotFound',

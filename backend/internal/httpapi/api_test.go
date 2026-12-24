@@ -803,3 +803,14 @@ func TestItemFavorites(t *testing.T) {
 	}
 	e.do("PUT", "/api/v1/items/"+it.ID+"/favorite", "", nil, 400, nil)
 }
+
+func TestDeleteOwnAccount(t *testing.T) {
+	e := newEnv(t)
+	v := e.visitor("leaving@example.com")
+	e.do("DELETE", "/api/v1/me", v, map[string]string{"password": "wrong-password"}, 400, nil)
+	e.do("DELETE", "/api/v1/me", v, map[string]string{"password": "visitor-pass"}, 204, nil)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "leaving@example.com", "password": "visitor-pass"}, 401, nil)
+
+	admin := e.staffLogin("admin", "admin-password-123")
+	e.do("DELETE", "/api/v1/me", admin, map[string]string{"password": "admin-password-123"}, 403, nil)
+}

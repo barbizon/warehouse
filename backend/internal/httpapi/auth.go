@@ -344,3 +344,29 @@ func (s *Server) EnsureSuperadmin(ctx context.Context) error {
 	}
 	return nil
 }
+
+// deleteAccount removes a visitor's own account after checking the password. Their questions,
+// interest marks and notification subscriptions go with it (ON DELETE CASCADE).
+func (s *Server) deleteAccount(c *fiber.Ctx) error {
+	var in struct {
+		Password string `json:"password"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	cl := currentClaims(c)
+	if cl.Role != roleVisitor {
+		return fiber.NewError(403, "staff accounts are removed by the main admin")
+	}
+	var hash string
+	if err := s.db.QueryRow(c.UserContext(), `SELECT password_hash FROM visitors WHERE id=$1`, cl.Subject).Scan(&hash); err != nil {
+		return fiber.NewError(401, "this account no longer exists")
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil {
+		return fiber.NewError(400, "the password is wrong")
+	}
+	if _, err := s.db.Exec(c.UserContext(), `DELETE FROM visitors WHERE id=$1`, cl.Subject); err != nil {
+		return err
+	}
+	return c.SendStatus(204)
+}

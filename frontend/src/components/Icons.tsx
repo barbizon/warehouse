@@ -45,3 +45,6 @@ export const BellIcon = () => (
 export const InfoIcon = () => (
   <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg>
 )
+export const ShieldIcon = () => (
+  <svg {...p}><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z" /><path d="m9 12 2 2 4-4" /></svg>
+)

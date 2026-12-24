@@ -77,6 +77,7 @@ export function Register() {
         <Field label={t('common.email')}><input type="email" dir="ltr" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
         <Field label={t('common.password')} hint={t('account.atLeast', { min: 8 })}><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.creating') : t('register.submit')}</button>
+        <p className="muted small">{rich('terms.agree', [c => <a href="#/terms">{c}</a>])}</p>
         <Msg error={act.error} />
       </form>
       <p>{rich('register.already', [c => <a href={`#/login${nextSuffix(next)}`}>{c}</a>])}</p>
