@@ -47,30 +47,22 @@ export default function Account() {
     if (!f) return
     photo.run(async () => updateUser({ ...user, avatar_url: await uploadAvatar(f) }))
   }
-  const removePhoto = () =>
-    photo.run(async () => {
-      await api.del('/me/avatar')
-      updateUser({ ...user, avatar_url: '' })
-    })
 
   // For now the account page only changes the password: one title, who you are, the form.
   return (
     <div className="auth account">
       <h1>{t('account.changePassword')}</h1>
       <div className="account-who">
-        <span className={user.avatar_url ? 'me-avatar has-img' : 'me-avatar'}><Avatar user={user} /></span>
+        <label className={user.avatar_url ? 'me-avatar avatar-pick has-img' : 'me-avatar avatar-pick'} title={t('avatar.change')} aria-busy={photo.busy}>
+          <input type="file" accept="image/*" className="sr-only" aria-label={t('avatar.change')} onChange={pick} disabled={photo.busy} />
+          <Avatar user={user} />
+          <span className="avatar-cam" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          </span>
+        </label>
         <div className="grow">
           <strong>{user.name}</strong>
           <div className="muted small"><bdi dir="ltr">{user.email}</bdi> · {t(`role.${user.role}`)}</div>
-          <div className="photo-actions">
-            <label className="link-btn" aria-disabled={photo.busy}>
-              <input type="file" accept="image/*" capture="user" className="sr-only" onChange={pick} disabled={photo.busy} />{t('avatar.camera')}
-            </label>
-            <label className="link-btn" aria-disabled={photo.busy}>
-              <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={photo.busy} />{t('avatar.gallery')}
-            </label>
-            {user.avatar_url && <button type="button" className="link-btn muted" onClick={removePhoto} disabled={photo.busy}>{t('avatar.remove')}</button>}
-          </div>
           {photo.busy && <span className="muted small">{t('image.uploading')}</span>}
           <Msg error={photo.error} />
         </div>

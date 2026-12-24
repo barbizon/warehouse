@@ -570,3 +570,21 @@ html { scroll-behavior: auto; }
 .wh-box-body p { margin: 0 0 6px; }
 .wh-box-tag { font-weight: 500; }
 @keyframes wh-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Question box: no line above it; text and Send in one soft box. */
+.ask-plain { border-top: 0; padding-top: 0; margin-top: 1.4rem; }
+.compose { border: 1px solid #f3c9b4; background: #fff6f1; border-radius: 14px; padding: 10px 12px 8px; }
+.compose:focus-within { border-color: var(--accent); }
+.compose textarea { display: block; width: 100%; border: 0; background: transparent; padding: 2px 0; font: inherit; resize: vertical; min-height: 64px; outline: none; box-shadow: none; }
+.compose-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.compose-send { border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; font-size: .88rem; padding: 7px 20px; cursor: pointer; }
+.compose-send:disabled { opacity: .45; cursor: default; }
+.ask-plain .msg { margin-top: 8px; }
+
+/* Account: the round photo itself changes the picture. */
+.avatar-pick { position: relative; cursor: pointer; overflow: visible !important; }
+.avatar-pick .avatar-img { border-radius: 50%; }
+.avatar-cam { position: absolute; bottom: -2px; inset-inline-end: -2px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; border: 2px solid #fff; }
+.avatar-pick[aria-busy="true"] { opacity: .6; }
+.compose textarea { resize: none; }
+.me-avatar .avatar-cam svg { width: 12px; height: 12px; }

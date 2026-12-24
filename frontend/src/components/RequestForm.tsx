@@ -80,14 +80,16 @@ export function RequestForm({
           <button className="btn btn-sm" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.go')}</button>
         </form>
       ) : (
-      <form className="form" onSubmit={submit} noValidate>
+      <>
+      <form className="compose" onSubmit={submit} noValidate>
         <textarea rows={3} value={text} maxLength={MAX} placeholder={placeholder} aria-label={title || t('reqForm.message')} onChange={e => setText(e.target.value)} />
-        <div className="form-actions">
-          <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
+        <div className="compose-foot">
           {text.length > MAX * 0.8 && <span className="muted small"><bdi dir="ltr">{`${text.length} / ${MAX}`}</bdi></span>}
+          <button className="compose-send" type="submit" disabled={act.busy || !text.trim()}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
         </div>
-        <Msg error={act.error} ok={act.ok} />
       </form>
+      <Msg error={act.error} ok={act.ok} />
+      </>
       )}
       {bare && (act.error || act.ok ? <Msg error={act.error} ok={act.ok} /> : <p className="ask-hint">{t('home.askHint')}</p>)}
     </>)
