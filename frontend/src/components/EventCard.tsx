@@ -4,7 +4,7 @@ import { loginHref, currentPath } from '../router'
 import { useI18n } from '../i18n'
 import { useSession } from '../session'
 import { useAsked } from '../asked'
-import { TrustedBadge } from './Trust'
+import { RatingSummary, TrustedBadge } from './Trust'
 import type { WarehouseEvent } from '../types'
 import { fmtRange, useAction } from '../util'
 import { Badge, Msg } from './Feedback'
@@ -60,7 +60,13 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
           {ev.image_url && <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true"><img className="sale-row-img" src={imageSrc(ev.image_url)} alt="" loading="lazy" /></a>}
           <div className="sale-row-text">
             <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
-            {showWarehouse && <p className="muted small">{ev.warehouse_name}{ev.warehouse_trusted && <> <TrustedBadge /></>}</p>}
+            {(showWarehouse || ev.warehouse_rating_count > 0) && (
+              <p className="muted small sale-row-wh">
+                {showWarehouse && <bdi>{ev.warehouse_name}</bdi>}
+                {showWarehouse && ev.warehouse_trusted && <TrustedBadge />}
+                <RatingSummary avg={ev.warehouse_rating_avg} count={ev.warehouse_rating_count} />
+              </p>
+            )}
           </div>
           {end}
         </div>

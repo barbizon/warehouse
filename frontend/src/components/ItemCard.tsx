@@ -4,6 +4,7 @@ import { FavButton } from './FavButton'
 import { useI18n } from '../i18n'
 import type { Item } from '../types'
 import { fmtPrice } from '../util'
+import { RatingSummary } from './Trust'
 
 export function ItemCard({ item }: { item: Item }) {
   const { t } = useI18n()
@@ -19,7 +20,9 @@ export function ItemCard({ item }: { item: Item }) {
       </div>
       <div className="item-info">
         <h3>{item.name}</h3>
-        <p className="price">{sold ? <span className="sr-only">{t('item.soldSr')} </span> : null}<bdi>{fmtPrice(item.price, item.currency)}</bdi></p>
+        <p className="price">{sold ? <span className="sr-only">{t('item.soldSr')} </span> : null}<bdi>{fmtPrice(item.price, item.currency)}</bdi>
+          <RatingSummary avg={item.warehouse_rating_avg} count={item.warehouse_rating_count} />
+        </p>
       </div>
     </a>
     <FavButton id={item.id} name={item.name} count={item.fav_count} />

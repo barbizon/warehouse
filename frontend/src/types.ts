@@ -55,6 +55,8 @@ export type WarehouseEvent = {
   my_status: RsvpStatus | null
   questions_allowed: boolean
   warehouse_trusted: boolean
+  warehouse_rating_avg: number
+  warehouse_rating_count: number
 }
 
 export type ItemStatus = 'available' | 'sold'
@@ -76,6 +78,8 @@ export type Item = {
   questions_allowed: boolean
   fav_count: number
   warehouse_trusted: boolean
+  warehouse_rating_avg: number
+  warehouse_rating_count: number
 }
 
 export type Announcement = {

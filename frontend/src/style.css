@@ -915,3 +915,7 @@ span.inv-status { cursor: default; }
 .photo-badges { flex-wrap: nowrap; max-width: calc(100% - 90px); overflow: hidden; }
 .req-state { display: grid; justify-items: end; gap: 3px; } .req-state .small { font-size: .72rem; white-space: nowrap; }
 .wh-box .rate { margin: 6px 0 2px; }
+.sale-row-wh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; }
+.item-info .price { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.item-info .price .rating-sum { font-size: .72rem; font-weight: 600; }
+.rating-sum .muted { font-weight: 500; }

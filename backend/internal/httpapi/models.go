@@ -51,6 +51,8 @@ type Event struct {
 	NotComingCount   int        `json:"not_coming_count"`
 	MyStatus         *string    `json:"my_status"`
 	WarehouseTrusted bool       `json:"warehouse_trusted"`
+	WarehouseRating  float64    `json:"warehouse_rating_avg"`
+	WarehouseRatings int        `json:"warehouse_rating_count"`
 }
 
 // eventSelect expects $1 to be the signed-in visitor id or NULL.
@@ -58,7 +60,9 @@ const eventSelect = `SELECT e.id::text, e.warehouse_id::text, w.slug, w.name, e.
 	e.address, e.lat, e.lng, e.starts_at, e.ends_at, e.status, e.questions_allowed,
 	(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND a.status='coming'),
 	(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND a.status='not_coming'),
-	(SELECT a.status FROM attendance a WHERE a.event_id=e.id AND a.visitor_id=$1::uuid), w.trusted
+	(SELECT a.status FROM attendance a WHERE a.event_id=e.id AND a.visitor_id=$1::uuid), w.trusted,
+	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
+	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id)
 	FROM opening_events e JOIN warehouses w ON w.id=e.warehouse_id `
 
 const upcomingCondition = `e.status='published' AND w.active AND COALESCE(e.ends_at, e.starts_at) > now() - interval '12 hours'`
@@ -80,11 +84,15 @@ type Item struct {
 	QuestionsAllowed bool       `json:"questions_allowed"`
 	FavCount         int        `json:"fav_count"`
 	WarehouseTrusted bool       `json:"warehouse_trusted"`
+	WarehouseRating  float64    `json:"warehouse_rating_avg"`
+	WarehouseRatings int        `json:"warehouse_rating_count"`
 }
 
 const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.name, i.description, i.category,
 	i.price::float8, i.currency, i.status, i.photo_urls, i.created_at, i.sold_at, i.questions_allowed,
-	(SELECT count(*) FROM item_favorites f WHERE f.item_id=i.id)::int, w.trusted
+	(SELECT count(*) FROM item_favorites f WHERE f.item_id=i.id)::int, w.trusted,
+	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
+	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id)
 	FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id `
 
 type Announcement struct {
