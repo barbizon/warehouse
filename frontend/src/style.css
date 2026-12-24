@@ -588,3 +588,9 @@ html { scroll-behavior: auto; }
 .avatar-pick[aria-busy="true"] { opacity: .6; }
 .compose textarea { resize: none; }
 .me-avatar .avatar-cam svg { width: 12px; height: 12px; }
+
+/* Side menu opens from the reading side: the right in Hebrew, the left in English. */
+.me-menu { inset-inline-end: auto !important; inset-inline-start: 0 !important; animation-name: drawer-from-start !important; }
+@keyframes drawer-from-start { from { transform: translateX(-100%); } to { transform: none; } }
+[dir="rtl"] .me-menu { animation-name: drawer-from-start-rtl !important; }
+@keyframes drawer-from-start-rtl { from { transform: translateX(100%); } to { transform: none; } }
