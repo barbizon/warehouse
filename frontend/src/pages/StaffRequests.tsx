@@ -106,7 +106,14 @@ function List({ user, embedded }: { user: User; embedded: boolean }) {
           <article key={r.id} className="req">
             <div className="req-top">
               <span className="req-who"><strong>{r.visitor_name}</strong>{r.visitor_email && <a className="muted" href={`mailto:${r.visitor_email}`}><bdi dir="ltr">{r.visitor_email}</bdi></a>}</span>
-              <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+              <span className="req-end">
+                  {(!owner || r.item || r.sale) && (r.status === 'closed' ? (
+                  <button type="button" className="link-btn" onClick={() => setStatus(r, r.replies.length ? 'answered' : 'pending')} disabled={act.busy}>{t('adminReq.reopen')}</button>
+                ) : (
+                  <button type="button" className="link-btn" onClick={() => setStatus(r, 'closed')} disabled={act.busy}>{t('adminReq.close')}</button>
+                ))}
+                <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+              </span>
             </div>
             <p className="req-meta muted small">
               {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
@@ -133,16 +140,11 @@ function List({ user, embedded }: { user: User; embedded: boolean }) {
                 }}
               />
             ) : (
-              <div className="req-actions">
-                {owner && r.status !== 'closed' && (
+              owner && r.status !== 'closed' && (
+                <div className="req-actions">
                   <button type="button" className="btn btn-sm" onClick={() => setReplying(r.id)}>{r.replies.length ? t('adminReq.editReply') : t('adminReq.reply')}</button>
-                )}
-                {(!owner || r.item || r.sale) && (r.status === 'closed' ? (
-                  <button type="button" className="link-btn" onClick={() => setStatus(r, r.replies.length ? 'answered' : 'pending')} disabled={act.busy}>{t('adminReq.reopen')}</button>
-                ) : (
-                  <button type="button" className="link-btn" onClick={() => setStatus(r, 'closed')} disabled={act.busy}>{t('adminReq.close')}</button>
-                ))}
-              </div>
+                </div>
+              )
             )}
           </article>
         ))}

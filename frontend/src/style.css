@@ -705,3 +705,4 @@ html { scroll-behavior: auto; }
 .wh-more-arrow { margin-inline-start: auto; color: var(--ink-soft); }
 [dir="rtl"] .wh-more-arrow { transform: scaleX(-1); }
 .wh-box-more:hover .wh-more-arrow { color: var(--accent); }
+.req-end { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
