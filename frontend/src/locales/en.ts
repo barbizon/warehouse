@@ -86,6 +86,8 @@ export const en = {
   'home.allItems': 'See everything',
   'home.noItems': 'Nothing listed yet. Check back soon.',
   'home.snapped': 'Recently sold',
+  'home.askBar': 'Looking for something specific?',
+  'home.askSignIn': 'Sign in to ask',
   'home.ask': 'Looking for something?',
   'home.askLede': 'Tell us what you are after. We keep an eye out and reply here when it turns up.',
   'home.askPlaceholder': 'e.g. a wooden dining table for six, or green glass bottles',

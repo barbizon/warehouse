@@ -32,6 +32,15 @@ export function RequestForm({
   const box = (children: ReactNode) =>
     bare ? <div className="ask-box">{children}</div> : <section className="panel"><h2>{title}</h2>{children}</section>
 
+  // The thin bar at the top of the home page.
+  if (bare && !user) {
+    return (
+      <a className="ask-bar ask-bar-link" href={loginHref(currentPath())}>
+        <span>{t('home.askBar')}</span>
+        <span className="ask-bar-go">{t('home.askSignIn')}</span>
+      </a>
+    )
+  }
   if (!user) {
     return (
       box(<>
@@ -65,20 +74,27 @@ export function RequestForm({
 
   return (
     box(<>
+      {bare ? (
+        <form className="ask-bar" onSubmit={submit} noValidate>
+          <input value={text} maxLength={MAX} placeholder={placeholder} aria-label={t('reqForm.message')} onChange={e => setText(e.target.value)} />
+          <button className="btn btn-sm" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
+        </form>
+      ) : (
       <form className="form" onSubmit={submit} noValidate>
-        {bare ? (
-          <textarea rows={3} value={text} maxLength={MAX} placeholder={placeholder} aria-label={t('reqForm.message')} onChange={e => setText(e.target.value)} />
-        ) : (
+        {(
+
           <Field label={t('reqForm.message')} hint={<bdi dir="ltr">{`${text.length} / ${MAX}`}</bdi>}>
             <textarea rows={4} value={text} maxLength={MAX} placeholder={placeholder} onChange={e => setText(e.target.value)} />
           </Field>
         )}
         <div className="form-actions">
           <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.sending') : t('reqForm.send')}</button>
-          {!bare && <a href="#/requests" className="small">{t('nav.requests')}</a>}
+          <a href="#/requests" className="small">{t('nav.requests')}</a>
         </div>
         <Msg error={act.error} ok={act.ok} />
       </form>
+      )}
+      {bare && <Msg error={act.error} ok={act.ok} />}
     </>)
   )
 }

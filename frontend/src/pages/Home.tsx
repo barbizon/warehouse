@@ -5,14 +5,16 @@ import { ErrorBox, Loading } from '../components/Feedback'
 import { ItemCard } from '../components/ItemCard'
 import { RequestForm } from '../components/RequestForm'
 import { useI18n } from '../i18n'
+import { isStaff, useSession } from '../session'
 import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { useAsync } from '../util'
 
 const HOME_ITEMS = 12
 
-// One page with what a visitor comes for: the next sale, what is for sale, and a way to ask.
+// One page with what a visitor comes for: a way to ask, the next sale, and what is for sale.
 export default function Home() {
   const { t } = useI18n()
+  const { user } = useSession()
   const data = useAsync(async () => {
     const [warehouses, events, items] = await Promise.all([
       api.get<Warehouse[]>('/warehouses'),
@@ -32,6 +34,17 @@ export default function Home() {
 
   return (
     <>
+      {slug && !isStaff(user) && (
+        <section aria-label={t('home.ask')} className="ask-top">
+          {warehouses.length > 1 && (
+            <select className="ask-pick" aria-label={t('home.askWarehouse')} value={slug} onChange={e => setAskSlug(e.target.value)}>
+              {warehouses.map(w => <option key={w.slug} value={w.slug}>{w.name}</option>)}
+            </select>
+          )}
+          <RequestForm warehouseSlug={slug} title="" placeholder={t('home.askPlaceholder')} bare />
+        </section>
+      )}
+
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })}>
           <div className="stack">
@@ -50,22 +63,6 @@ export default function Home() {
           {items.slice(0, HOME_ITEMS).map(i => <ItemCard key={i.id} item={i} />)}
         </div>
       </section>
-
-      {slug && (
-        <section aria-labelledby="ask-h" className="ask">
-          <h2 id="ask-h">{t('home.ask')}</h2>
-          {warehouses.length > 1 && (
-            <label className="field ask-pick">
-              <span className="field-label">{t('home.askWarehouse')}</span>
-              <select value={slug} onChange={e => setAskSlug(e.target.value)}>
-                {warehouses.map(w => <option key={w.slug} value={w.slug}>{w.name}</option>)}
-              </select>
-            </label>
-          )}
-          <RequestForm warehouseSlug={slug} title="" placeholder={t('home.askPlaceholder')} bare />
-        </section>
-      )}
-
 
       {warehouses.length > 1 && (
         <section aria-labelledby="wh-h">
