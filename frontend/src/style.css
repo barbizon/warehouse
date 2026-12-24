@@ -971,3 +971,9 @@ span.inv-status { cursor: default; }
 .home-label.is-sale { color: var(--accent); }
 .home-label.is-sale::before { background: var(--accent); }
 .open-list { margin-bottom: 20px; }
+/* Open rows: closing time always on the title's line, rating under it. */
+.open-row { align-items: start; }
+.open-row-ic { align-self: center; }
+.open-row-end { align-self: start; padding-top: 2px; }
+.open-row-text strong { line-height: 1.4; }
+.open-row-end .open-st { line-height: 1.4rem; }
