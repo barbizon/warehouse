@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
 import { useRoute } from '../router'
 import { isStaff, useSession } from '../session'
-import { HomeIcon, InboxIcon, KeyIcon, UserIcon } from './Icons'
+import { HomeIcon, InboxIcon, UserIcon } from './Icons'
 
 type Tab = { href: string; label: string; icon: ReactNode; active: boolean }
 
@@ -17,14 +17,11 @@ export function Layout({ children }: { children: ReactNode }) {
   if (!isStaff(user)) {
     tabs.push({ href: '#/requests', label: t('nav.requests'), icon: <InboxIcon />, active: path === '/requests' })
   }
-  if (isStaff(user)) {
-    tabs.push({ href: '#/admin', label: t('nav.admin'), icon: <KeyIcon />, active: path === '/admin' })
-  }
-  tabs.push(
-    user
-      ? { href: '#/account', label: t('nav.account'), icon: <UserIcon />, active: path === '/account' }
-      : { href: '#/login', label: t('nav.signIn'), icon: <UserIcon />, active: ['/login', '/register', '/staff'].includes(path) },
-  )
+  // The round account button: sign in, the visitor's account, or the staff admin pages.
+  const me = !user
+    ? { href: '#/login', label: t('nav.signIn') }
+    : { href: isStaff(user) ? '#/admin' : '#/account', label: isStaff(user) ? t('nav.admin') : t('nav.account') }
+  const initials = user ? user.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() : ''
 
   const skip = () => document.getElementById('main')?.focus()
 
@@ -33,6 +30,9 @@ export function Layout({ children }: { children: ReactNode }) {
       <button type="button" className="skip" onClick={skip}>{t('nav.skip')}</button>
       <header className="wrap top">
         <a className="brand" href="#/">{t('brand.name')}</a>
+        <a className={user ? 'me is-in' : 'me'} href={me.href} aria-label={me.label} title={me.label}>
+          {user ? <span aria-hidden="true">{initials}</span> : <UserIcon />}
+        </a>
       </header>
       <nav className="nav" aria-label={t('nav.main')}>
         <div className="nav-in">

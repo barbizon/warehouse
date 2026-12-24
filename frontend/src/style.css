@@ -313,3 +313,12 @@ html { scroll-behavior: auto; }
 .main > section { margin-bottom: 2rem; }
 .main > section > h2, .section-head h2 { font-size: 1.25rem; margin-bottom: .5rem; }
 .section-head { margin-bottom: .5rem; }
+
+/* Header: logo on one side, the account circle on the other, a sale-day bunting underneath. */
+.top { display: flex; align-items: center; justify-content: space-between; position: relative; padding-bottom: 26px !important; }
+.top::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 20px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='20' viewBox='0 0 120 20'><path d='M0 3Q30 9 60 3T120 3' fill='none' stroke='%23b9b2a8' stroke-width='1'/><path d='M9 4.95 L21 4.95 L15 18.25Z' fill='%23d4441a'/><path d='M39 4.95 L51 4.95 L45 18.25Z' fill='%232f7d6d'/><path d='M69 4.95 L81 4.95 L75 18.25Z' fill='%23e0a526'/><path d='M99 4.95 L111 4.95 L105 18.25Z' fill='%236b8fb5'/></svg>") repeat-x center top / 120px 20px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+.me { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; text-decoration: none; font-size: .8rem; font-weight: 600; background: var(--bg-soft); color: var(--ink); border: 1px solid var(--line); }
+.me:hover { color: var(--ink); border-color: var(--line-strong); }
+.me svg { width: 18px; height: 18px; }
+.me.is-in { background: var(--ink); color: #fff; border-color: var(--ink); }
+.me.is-in:hover { color: #fff; }
