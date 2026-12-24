@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
@@ -60,7 +60,18 @@ export default function Admin() {
 
 function Shell({ user }: { user: User }) {
   const { t, rich } = useI18n()
+  const { updateUser } = useSession()
   const superadmin = user.role === 'superadmin'
+  const owned = user.warehouses ?? []
+  const [switchErr, setSwitchErr] = useState('')
+  // Owners: pick up warehouses added since sign-in.
+  useEffect(() => {
+    if (user.role === 'owner') api.get<User>('/auth/me').then(updateUser, () => {})
+  }, [user.role, updateUser])
+  const switchTo = (id: string) => {
+    setSwitchErr('')
+    api.put<User>('/me/warehouse', { warehouse_id: id }).then(updateUser, (e: Error) => setSwitchErr(e.message))
+  }
   const list = useAsync(() => (superadmin ? api.get<Warehouse[]>('/platform/warehouses') : Promise.resolve([] as Warehouse[])), [superadmin])
   const [picked, setPicked] = useState('')
   const [tab, setTab] = useState<TabKey>('overview')
@@ -89,7 +100,18 @@ function Shell({ user }: { user: User }) {
             </select>
           </label>
         )}
+        {!superadmin && owned.length > 1 && (
+          <label className="field wh-select">
+            <span className="field-label">{t('common.warehouse')}</span>
+            <select value={wid} onChange={e => switchTo(e.target.value)}>
+              {owned.map(w => (
+                <option key={w.id} value={w.id}>{w.name}{w.active ? '' : ` ${t('common.inactive')}`}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </header>
+      {switchErr && <p className="msg msg-error">{switchErr}</p>}
 
       <div className="tiles" role="tablist" aria-label={t('admin.sections')}>
         {tabs.filter(x => wid || x.key === 'platform' || x.key === 'plans').map(x => (

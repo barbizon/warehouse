@@ -17,6 +17,7 @@ type PlanDef = {
   items_per_month: number
   sales_per_month: number
   photos_per_post: number
+  max_warehouses: number
   hours: boolean
   notify: boolean
 }
@@ -24,10 +25,10 @@ type WarehousePlan = { warehouse_id: string; plan: string | null }
 
 const NAME: Record<PlanDef['key'], Key> = { free: 'plans.free', basic: 'plans.basic', pro: 'plans.pro' }
 const TONE: Record<PlanDef['key'], string> = { free: 'is-free', basic: 'is-basic', pro: 'is-pro' }
-const NUMS: (keyof PlanDef)[] = ['items_per_month', 'max_active_items', 'sales_per_month', 'max_active_sales', 'photos_per_post']
+const NUMS: (keyof PlanDef)[] = ['items_per_month', 'max_active_items', 'sales_per_month', 'max_active_sales', 'photos_per_post', 'max_warehouses']
 const NUM_LABEL: Record<string, Key> = {
   items_per_month: 'plans.itemsMonth', max_active_items: 'plans.activeItems', sales_per_month: 'plans.salesMonth',
-  max_active_sales: 'plans.activeSales', photos_per_post: 'plans.photos',
+  max_active_sales: 'plans.activeSales', photos_per_post: 'plans.photos', max_warehouses: 'plans.warehouses',
 }
 
 export default function PlansTab() {

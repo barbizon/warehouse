@@ -82,7 +82,9 @@ type staffAccount struct {
 	CreatedAt     time.Time `json:"created_at"`
 }
 
-const staffSelect = `SELECT s.id::text, s.username, s.display_name, s.role, s.warehouse_id::text, w.name, s.created_at
+// staffSelect lists every warehouse an owner runs, comma-separated, in warehouse_name.
+const staffSelect = `SELECT s.id::text, s.username, s.display_name, s.role, s.warehouse_id::text,
+	(SELECT string_agg(w2.name, ', ' ORDER BY sw.created_at) FROM staff_warehouses sw JOIN warehouses w2 ON w2.id=sw.warehouse_id WHERE sw.staff_id=s.id), s.created_at
 	FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id `
 
 func (s *Server) listStaff(c *fiber.Ctx) error {
@@ -141,8 +143,10 @@ func (s *Server) createStaff(c *fiber.Ctx) error {
 		return err
 	}
 	var id string
-	err = s.db.QueryRow(c.UserContext(), `INSERT INTO staff_accounts(username, display_name, password_hash, role, warehouse_id)
-		SELECT $1,$2,$3,$5,$4 WHERE NOT EXISTS (SELECT 1 FROM staff_accounts WHERE lower(username)=lower($1)) RETURNING id::text`,
+	err = s.db.QueryRow(c.UserContext(), `WITH acc AS (INSERT INTO staff_accounts(username, display_name, password_hash, role, warehouse_id)
+		SELECT $1,$2,$3,$5,$4 WHERE NOT EXISTS (SELECT 1 FROM staff_accounts WHERE lower(username)=lower($1)) RETURNING id, warehouse_id),
+		link AS (INSERT INTO staff_warehouses(staff_id, warehouse_id) SELECT id, warehouse_id FROM acc WHERE warehouse_id IS NOT NULL)
+		SELECT id::text FROM acc`,
 		email, name, hash, warehouse, in.Role).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) || isUniqueViolation(err) {
 		return fiber.NewError(409, "this email is already used by a staff account")

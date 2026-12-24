@@ -85,6 +85,7 @@ func (s *Server) App() *fiber.App {
 	api.Delete("/me", authLimit, s.requireAny, s.deleteAccount)
 	api.Post("/me/store-application", s.requireAny, s.applyForStore)
 	api.Get("/me/store-application", s.requireAny, s.myStoreApplication)
+	api.Put("/me/warehouse", s.requireStaff, s.switchWarehouse)
 	api.Put("/me/avatar", s.requireAny, s.setAvatar)
 	api.Delete("/me/avatar", s.requireAny, s.removeAvatar)
 

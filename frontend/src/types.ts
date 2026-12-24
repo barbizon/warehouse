@@ -9,6 +9,9 @@ export type User = {
   warehouse_slug?: string | null
   warehouse_active?: boolean
   avatar_url?: string
+  /** Owners: every warehouse they run (warehouse_id is the one they work on now) and how many they may run. */
+  warehouses?: { id: string; slug: string; name: string; active: boolean }[]
+  max_warehouses?: number
 }
 
 export type Warehouse = {
@@ -139,7 +142,7 @@ export type StoreApplication = {
   visitor_email: string
 }
 
-export type Limits = { max_active_items: number; max_active_sales: number; items_per_month: number; sales_per_month: number; photos_per_post: number }
+export type Limits = { max_active_items: number; max_active_sales: number; items_per_month: number; sales_per_month: number; photos_per_post: number; max_warehouses: number }
 export type LimitOverrides = { [K in keyof Limits]: number | null }
 export type WarehouseLimits = {
   trusted: boolean
@@ -150,6 +153,6 @@ export type WarehouseLimits = {
   defaults: Limits
   overrides: LimitOverrides
   limits: Limits
-  used: { active_items: number; active_sales: number; items_month: number; sales_month: number }
+  used: { active_items: number; active_sales: number; items_month: number; sales_month: number; warehouses: number }
 }
 export type Rating = { rating_avg: number; rating_count: number; mine: number | null }

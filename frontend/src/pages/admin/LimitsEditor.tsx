@@ -7,7 +7,7 @@ import type { LimitOverrides, Limits, WarehouseLimits } from '../../types'
 import { useAction, useAsync } from '../../util'
 import { useSession } from '../../session'
 
-const KEYS: (keyof Limits)[] = ['max_active_items', 'max_active_sales', 'items_per_month', 'sales_per_month', 'photos_per_post']
+const KEYS: (keyof Limits)[] = ['max_active_items', 'max_active_sales', 'items_per_month', 'sales_per_month', 'photos_per_post', 'max_warehouses']
 // Owner usage bars: counted limits only.
 const COUNTED = KEYS.slice(0, 4)
 
@@ -28,6 +28,7 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
     const body = Object.fromEntries(KEYS.map(k => [k, v[k].trim() === '' ? null : Number(v[k])])) as LimitOverrides
     if (KEYS.some(k => body[k] != null && !(Number.isInteger(body[k]) && (body[k] as number) >= 0))) return act.fail(t('limits.invalid'))
     if (body.photos_per_post != null && (body.photos_per_post < 1 || body.photos_per_post > 12)) return act.fail(t('srv.photosRange'))
+    if (body.max_warehouses != null && (body.max_warehouses < 1 || body.max_warehouses > 50)) return act.fail(t('srv.warehousesRange'))
     return act.run(async () => {
       await api.put(`/platform/warehouses/${wid}/limits`, { ...body, ...f, price: pr === '' ? null : Number(pr) })
       onDone()
@@ -68,7 +69,7 @@ export function useHoursAllowed(wid: string): boolean | null {
 }
 
 function usedOf(l: WarehouseLimits, k: keyof Limits): number {
-  return { max_active_items: l.used.active_items, max_active_sales: l.used.active_sales, items_per_month: l.used.items_month, sales_per_month: l.used.sales_month, photos_per_post: 0 }[k]
+  return { max_active_items: l.used.active_items, max_active_sales: l.used.active_sales, items_per_month: l.used.items_month, sales_per_month: l.used.sales_month, photos_per_post: 0, max_warehouses: l.used.warehouses }[k]
 }
 
 /** Platform defaults for every warehouse without its own numbers. */
@@ -82,6 +83,8 @@ export function DefaultLimitsEditor({ onDone }: { onDone: () => void }) {
   const save = (e: FormEvent) => {
     e.preventDefault()
     if (KEYS.some(k => v[k].trim() === '')) return act.fail(t('limits.invalid'))
+    const n = Number(v.max_warehouses)
+    if (n < 1 || n > 50) return act.fail(t('srv.warehousesRange'))
     return act.run(async () => {
       await api.put('/platform/limits', Object.fromEntries(KEYS.map(k => [k, Number(v[k])])))
       onDone()

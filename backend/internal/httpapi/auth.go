@@ -95,20 +95,25 @@ func (s *Server) requireVisitor(c *fiber.Ctx) error {
 	if cl.Role == roleVisitor {
 		return c.Next()
 	}
-	// Staff act as visitors through their hidden visitor profile, made here the first time.
-	var id string
-	err := s.db.QueryRow(c.UserContext(), `INSERT INTO visitors(email, display_name, password_hash, staff_id)
-		SELECT 'staff:' || id::text, display_name, '!', id FROM staff_accounts WHERE id=$1
-		ON CONFLICT (staff_id) DO UPDATE SET display_name=EXCLUDED.display_name
-		RETURNING id::text`, cl.Subject).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return fiber.NewError(401, "this staff account no longer exists")
-	}
+	id, err := s.staffVisitor(c.UserContext(), cl.Subject)
 	if err != nil {
 		return err
 	}
 	c.Locals("visitorID", id)
 	return c.Next()
+}
+
+// staffVisitor returns the hidden visitor profile staff act through, making it the first time.
+func (s *Server) staffVisitor(ctx context.Context, staffID string) (string, error) {
+	var id string
+	err := s.db.QueryRow(ctx, `INSERT INTO visitors(email, display_name, password_hash, staff_id)
+		SELECT 'staff:' || id::text, display_name, '!', id FROM staff_accounts WHERE id=$1
+		ON CONFLICT (staff_id) DO UPDATE SET display_name=EXCLUDED.display_name
+		RETURNING id::text`, staffID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", fiber.NewError(401, "this staff account no longer exists")
+	}
+	return id, err
 }
 
 // requireStaff re-reads the staff account so deleted or reassigned accounts lose access immediately.
@@ -144,23 +149,24 @@ func (s *Server) requireSuperadmin(c *fiber.Ctx) error {
 	return c.Next()
 }
 
-// warehouseScope lets owners act on their own warehouse only; the main admin may act on any.
+// warehouseScope lets owners act on their own warehouses only; the main admin may act on any.
 func (s *Server) warehouseScope(c *fiber.Ctx) error {
 	wid := c.Params("wid")
 	if !isUUID(wid) {
 		return fiber.NewError(404, "warehouse not found")
 	}
 	st := currentStaff(c)
-	if st.Role == roleOwner && (st.WarehouseID == nil || *st.WarehouseID != wid) {
-		return fiber.NewError(403, "you can only manage your own warehouse")
-	}
-	var active bool
-	err := s.db.QueryRow(c.UserContext(), `SELECT active FROM warehouses WHERE id=$1`, wid).Scan(&active)
+	var active, own bool
+	err := s.db.QueryRow(c.UserContext(), `SELECT active, EXISTS(SELECT 1 FROM staff_warehouses WHERE staff_id=$2 AND warehouse_id=w.id)
+		FROM warehouses w WHERE id=$1`, wid, st.ID).Scan(&active, &own)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fiber.NewError(404, "warehouse not found")
 	}
 	if err != nil {
 		return err
+	}
+	if st.Role == roleOwner && !own {
+		return fiber.NewError(403, "you can only manage your own warehouse")
 	}
 	// A disabled warehouse is read-only for its owner; the main admin can still change it.
 	if !active && st.Role == roleOwner && c.Method() != fiber.MethodGet {
@@ -267,6 +273,17 @@ type userJSON struct {
 	// WarehouseActive: false when the main admin disabled the owner's warehouse.
 	WarehouseActive *bool  `json:"warehouse_active,omitempty"`
 	AvatarURL       string `json:"avatar_url"`
+	// Warehouses: every warehouse an owner runs; warehouse_id is the one they work on now.
+	Warehouses []ownedWarehouse `json:"warehouses,omitempty"`
+	// MaxWarehouses: how many warehouses the owner may run in all.
+	MaxWarehouses int `json:"max_warehouses,omitempty"`
+}
+
+type ownedWarehouse struct {
+	ID     string `json:"id"`
+	Slug   string `json:"slug"`
+	Name   string `json:"name"`
+	Active bool   `json:"active"`
 }
 
 func (s *Server) staffUser(ctx context.Context, where string, arg any) (userJSON, string, error) {
@@ -275,7 +292,41 @@ func (s *Server) staffUser(ctx context.Context, where string, arg any) (userJSON
 	err := s.db.QueryRow(ctx, `SELECT s.id::text, s.display_name, s.role, s.username, s.warehouse_id::text, w.slug, w.active, s.password_hash, s.avatar_url
 		FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id WHERE `+where, arg).
 		Scan(&u.ID, &u.Name, &u.Role, &u.Email, &u.WarehouseID, &u.WarehouseSlug, &u.WarehouseActive, &hash, &u.AvatarURL)
+	if err == nil && u.Role == roleOwner {
+		u.Warehouses, err = many(ctx, s, pgx.RowToStructByPos[ownedWarehouse], `SELECT w.id::text, w.slug, w.name, w.active
+			FROM staff_warehouses sw JOIN warehouses w ON w.id=sw.warehouse_id WHERE sw.staff_id=$1 ORDER BY sw.created_at, w.name`, u.ID)
+		if err == nil {
+			_, u.MaxWarehouses, err = s.ownerAllowance(ctx, u.ID)
+		}
+	}
 	return u, hash, err
+}
+
+// switchWarehouse: an owner of several warehouses picks the one to work on.
+func (s *Server) switchWarehouse(c *fiber.Ctx) error {
+	var in struct {
+		WarehouseID string `json:"warehouse_id"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	st := currentStaff(c)
+	if !isUUID(in.WarehouseID) {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	tag, err := s.db.Exec(c.UserContext(), `UPDATE staff_accounts SET warehouse_id=$2 WHERE id=$1 AND role='owner'
+		AND EXISTS(SELECT 1 FROM staff_warehouses WHERE staff_id=$1 AND warehouse_id=$2)`, st.ID, in.WarehouseID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fiber.NewError(403, "you can only manage your own warehouse")
+	}
+	u, _, err := s.staffUser(c.UserContext(), `s.id=$1`, st.ID)
+	if err != nil {
+		return err
+	}
+	return c.JSON(u)
 }
 
 func (s *Server) me(c *fiber.Ctx) error {

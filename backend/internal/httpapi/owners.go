@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"log"
 	"time"
@@ -24,11 +25,39 @@ type OwnerApplication struct {
 const applicationSelect = `SELECT a.id::text, a.store_name, a.note, a.status, a.created_at, a.decided_at, v.display_name, v.email
 	FROM owner_applications a JOIN visitors v ON v.id=a.visitor_id `
 
-// applyForStore: a signed-in visitor asks to become a store owner. One open request at a time.
+// ownerAllowance: how many warehouses the owner runs and how many they may run in all
+// (the highest limit among their warehouses; a trusted warehouse lifts it to the maximum).
+func (s *Server) ownerAllowance(ctx context.Context, staffID string) (have, allowed int, err error) {
+	var trusted bool
+	err = s.db.QueryRow(ctx, `SELECT count(*), COALESCE(bool_or(w.trusted), false), COALESCE(max(COALESCE(w.max_warehouses, p.max_warehouses)), 1)
+		FROM staff_warehouses sw JOIN warehouses w ON w.id=sw.warehouse_id CROSS JOIN platform_limits p WHERE sw.staff_id=$1`, staffID).
+		Scan(&have, &trusted, &allowed)
+	if trusted {
+		allowed = maxWarehouses
+	}
+	return have, allowed, err
+}
+
+// applyForStore: a signed-in visitor asks to become a warehouse owner, or an owner asks for one more
+// warehouse within their limit. One open request at a time.
 func (s *Server) applyForStore(c *fiber.Ctx) error {
 	cl := currentClaims(c)
-	if cl.Role != roleVisitor {
-		return fiber.NewError(403, "you already manage a warehouse")
+	ctx := c.UserContext()
+	applicant := cl.Subject
+	switch cl.Role {
+	case roleSuperadmin:
+		return fiber.NewError(403, "the main admin opens warehouses directly")
+	case roleOwner:
+		have, allowed, err := s.ownerAllowance(ctx, cl.Subject)
+		if err != nil {
+			return err
+		}
+		if have >= allowed {
+			return fiber.NewError(403, "your plan allows no more warehouses")
+		}
+		if applicant, err = s.staffVisitor(ctx, cl.Subject); err != nil {
+			return err
+		}
 	}
 	var in struct {
 		StoreName string `json:"store_name"`
@@ -45,9 +74,8 @@ func (s *Server) applyForStore(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	ctx := c.UserContext()
 	var id string
-	err = s.db.QueryRow(ctx, `INSERT INTO owner_applications(visitor_id, store_name, note) VALUES($1,$2,$3) RETURNING id::text`, cl.Subject, name, note).Scan(&id)
+	err = s.db.QueryRow(ctx, `INSERT INTO owner_applications(visitor_id, store_name, note) VALUES($1,$2,$3) RETURNING id::text`, applicant, name, note).Scan(&id)
 	if isUniqueViolation(err) {
 		return fiber.NewError(409, "you already have a warehouse request waiting")
 	}
@@ -71,13 +99,17 @@ func (s *Server) applyForStore(c *fiber.Ctx) error {
 	return c.Status(201).JSON(a)
 }
 
-// myStoreApplication returns the visitor's latest store request, or null.
+// myStoreApplication returns the signed-in person's latest warehouse request, or null.
 func (s *Server) myStoreApplication(c *fiber.Ctx) error {
 	cl := currentClaims(c)
-	if cl.Role != roleVisitor {
+	if cl.Role == roleSuperadmin {
 		return c.JSON(nil)
 	}
-	a, err := one(c.UserContext(), s, "none", pgx.RowToStructByPos[OwnerApplication], applicationSelect+`WHERE a.visitor_id=$1 ORDER BY a.created_at DESC LIMIT 1`, cl.Subject)
+	where := `WHERE a.visitor_id=$1`
+	if cl.Role == roleOwner {
+		where = `WHERE a.visitor_id=(SELECT id FROM visitors WHERE staff_id=$1)`
+	}
+	a, err := one(c.UserContext(), s, "none", pgx.RowToStructByPos[OwnerApplication], applicationSelect+where+` ORDER BY a.created_at DESC LIMIT 1`, cl.Subject)
 	var fe *fiber.Error
 	if errors.As(err, &fe) && fe.Code == 404 {
 		return c.JSON(nil)
@@ -98,6 +130,7 @@ func (s *Server) storeApplications(c *fiber.Ctx) error {
 
 // approveStoreApplication creates the warehouse and turns the visitor into its owner, keeping their
 // email and password. Their questions and interest marks stay, on the owner's linked visitor profile.
+// An owner who applied gets the new warehouse added to the ones they already run.
 func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 	id := c.Params("id")
 	if !isUUID(id) {
@@ -126,14 +159,18 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 	defer tx.Rollback(ctx)
 
 	var visitorID, email, display, hash, avatar, note string
-	err = tx.QueryRow(ctx, `SELECT v.id::text, v.email, v.display_name, v.password_hash, v.avatar_url, a.note
+	var ownerID *string
+	err = tx.QueryRow(ctx, `SELECT v.id::text, v.email, v.display_name, v.password_hash, v.avatar_url, a.note, v.staff_id::text
 		FROM owner_applications a JOIN visitors v ON v.id=a.visitor_id WHERE a.id=$1 AND a.status='pending' FOR UPDATE OF a`, id).
-		Scan(&visitorID, &email, &display, &hash, &avatar, &note)
+		Scan(&visitorID, &email, &display, &hash, &avatar, &note, &ownerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fiber.NewError(404, "this request was already handled")
 	}
 	if err != nil {
 		return err
+	}
+	if ownerID != nil {
+		return s.addOwnerWarehouse(c, tx, id, *ownerID, slug, name, note)
 	}
 	var exists bool
 	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM staff_accounts WHERE lower(username)=lower($1))`, email).Scan(&exists); err != nil {
@@ -156,6 +193,9 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 		return err
 	}
 	// The visitor row becomes the owner's hidden visitor profile: sign-in now finds the owner account.
+	if _, err = tx.Exec(ctx, `INSERT INTO staff_warehouses(staff_id, warehouse_id) VALUES($1,$2)`, staffID, warehouseID); err != nil {
+		return err
+	}
 	if _, err = tx.Exec(ctx, `UPDATE visitors SET email=$3, password_hash='!', staff_id=$2 WHERE id=$1`, visitorID, staffID, "staff:"+staffID); err != nil {
 		return err
 	}
@@ -170,6 +210,35 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 		"he": {Title: "המחסן שלך נפתח", Body: name + " — היכנסו שוב כדי לנהל אותה"},
 	}}); err != nil {
 		log.Printf("store request %s: notify owner: %v", id, err)
+	}
+	return c.Status(201).JSON(fiber.Map{"warehouse_id": warehouseID, "slug": slug})
+}
+
+// addOwnerWarehouse approves an owner's request for one more warehouse.
+func (s *Server) addOwnerWarehouse(c *fiber.Ctx, tx pgx.Tx, appID, ownerID, slug, name, note string) error {
+	ctx := c.UserContext()
+	var warehouseID string
+	err := tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name, description) VALUES($1,$2,$3) RETURNING id::text`, slug, name, note).Scan(&warehouseID)
+	if isUniqueViolation(err) {
+		return fiber.NewError(409, "this web address is already used by another warehouse")
+	}
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO staff_warehouses(staff_id, warehouse_id) VALUES($1,$2)`, ownerID, warehouseID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE owner_applications SET status='approved', warehouse_id=$2, decided_at=now() WHERE id=$1`, appID, warehouseID); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	if err = s.enqueueStaff(ctx, []string{ownerID}, pushPayload{URL: "/#/admin", Text: map[string]pushText{
+		"en": {Title: "Your new warehouse is open", Body: name},
+		"he": {Title: "המחסן החדש שלך נפתח", Body: name},
+	}}); err != nil {
+		log.Printf("store request %s: notify owner: %v", appID, err)
 	}
 	return c.Status(201).JSON(fiber.Map{"warehouse_id": warehouseID, "slug": slug})
 }

@@ -50,7 +50,7 @@ func (s *Server) createRequest(c *fiber.Ctx) error {
 	if warehouseID != nil {
 		if cl := currentClaims(c); cl.Role == roleOwner {
 			var own bool
-			if err = s.db.QueryRow(c.UserContext(), `SELECT warehouse_id=$2::uuid FROM staff_accounts WHERE id=$1`, cl.Subject, *warehouseID).Scan(&own); err != nil {
+			if err = s.db.QueryRow(c.UserContext(), `SELECT EXISTS(SELECT 1 FROM staff_warehouses WHERE staff_id=$1 AND warehouse_id=$2::uuid)`, cl.Subject, *warehouseID).Scan(&own); err != nil {
 				return err
 			}
 			if own {
@@ -98,13 +98,13 @@ func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
 	var rows pgx.Rows
 	var err error
 	if r.Item != nil || r.Sale != nil {
-		rows, err = s.db.Query(ctx, `SELECT st.id::text FROM staff_accounts st JOIN item_requests r ON r.warehouse_id=st.warehouse_id
-			JOIN warehouses w ON w.id=st.warehouse_id
-			WHERE r.id=$1 AND st.role='owner' AND (w.allow_notify OR w.trusted)`, r.ID)
+		rows, err = s.db.Query(ctx, `SELECT sw.staff_id::text FROM staff_warehouses sw JOIN item_requests r ON r.warehouse_id=sw.warehouse_id
+			JOIN warehouses w ON w.id=sw.warehouse_id
+			WHERE r.id=$1 AND (w.allow_notify OR w.trusted)`, r.ID)
 	} else {
-		rows, err = s.db.Query(ctx, `SELECT st.id::text FROM staff_accounts st JOIN warehouses w ON w.id=st.warehouse_id
-			WHERE st.role='owner' AND w.active AND w.notify_requests AND (w.allow_notify OR w.trusted)
-			AND NOT EXISTS (SELECT 1 FROM item_requests r JOIN visitors v ON v.id=r.visitor_id WHERE r.id=$1 AND v.staff_id=st.id)`, r.ID)
+		rows, err = s.db.Query(ctx, `SELECT DISTINCT sw.staff_id::text FROM staff_warehouses sw JOIN warehouses w ON w.id=sw.warehouse_id
+			WHERE w.active AND w.notify_requests AND (w.allow_notify OR w.trusted)
+			AND NOT EXISTS (SELECT 1 FROM item_requests r JOIN visitors v ON v.id=r.visitor_id WHERE r.id=$1 AND v.staff_id=sw.staff_id)`, r.ID)
 	}
 	if err == nil {
 		var ids []string

@@ -6,8 +6,8 @@ import type { StoreApplication } from '../types'
 import { useAction, useAsync } from '../util'
 import { Field, Msg } from './Feedback'
 
-/** Account page: a visitor asks to open a store, then sees whether it is waiting or was declined. */
-export function StoreApply() {
+/** Account page: a visitor asks to open a warehouse (an owner: one more, up to `more`), then sees whether it is waiting or was declined. */
+export function StoreApply({ more }: { more?: number }) {
   const { t } = useI18n()
   const { data, reload } = useAsync(() => api.get<StoreApplication | null>('/me/store-application'), [])
   const [open, setOpen] = useState(false)
@@ -47,7 +47,7 @@ export function StoreApply() {
           <span className="store-apply-ic" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16l-1-4H5z" /><path d="M5 9v11h14V9" /><path d="M10 20v-5h4v5" /></svg>
           </span>
-          <span><strong>{t('storeApply.open')}</strong><span className="muted small">{t('storeApply.openHint')}</span></span>
+          <span><strong>{t(more ? 'storeApply.openMore' : 'storeApply.open')}</strong><span className="muted small">{more ? t('storeApply.openMoreHint', { n: more }) : t('storeApply.openHint')}</span></span>
         </button>
       )}
     </div>

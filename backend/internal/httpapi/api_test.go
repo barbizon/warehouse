@@ -994,7 +994,7 @@ func TestPlanDefsCopyOnMove(t *testing.T) {
 	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 403, nil)
 
 	// Raising the plan raises the warehouse; lowering it or a new price does not touch the warehouse.
-	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"price": 9, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "hours": true, "notify": false}, 200, nil)
+	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"price": 9, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "max_warehouses": 1, "hours": true, "notify": false}, 200, nil)
 	e.do("GET", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, nil, 200, &l)
 	if l.Limits.ItemsPerMonth != 9 || l.Limits.MaxActiveItems != 5 || l.Limits.PhotosPerPost != 2 || !l.AllowHours || l.AllowNotify || l.Price == nil || *l.Price != 0 {
 		t.Fatalf("plan edit: %+v", l)
@@ -1036,5 +1036,69 @@ func TestPlanWithoutNotifications(t *testing.T) {
 	}
 	if n != 1 {
 		t.Fatalf("basic-plan owner notices = %d, want 1", n)
+	}
+}
+
+func TestOwnerManyWarehouses(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	admin := e.staffLogin("admin", "admin-password-123")
+	w1, owner := e.warehouse(admin, "alpha")
+	other, _ := e.warehouse(admin, "beta")
+
+	// One warehouse per owner by default.
+	e.do("POST", "/api/v1/me/store-application", owner, map[string]string{"store_name": "Second"}, 403, nil)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w1.ID+"/plan", admin, map[string]any{"plan": "basic"}, 200, nil)
+	var l warehouseLimits
+	e.do("GET", "/api/v1/platform/warehouses/"+w1.ID+"/limits", admin, nil, 200, &l)
+	if l.Limits.MaxWarehouses != 2 || l.Used.Warehouses != 1 {
+		t.Fatalf("basic plan limits: %+v used %+v", l.Limits, l.Used)
+	}
+
+	var app OwnerApplication
+	e.do("POST", "/api/v1/me/store-application", owner, map[string]string{"store_name": "Second", "note": "old lamps"}, 201, &app)
+	var mine OwnerApplication
+	e.do("GET", "/api/v1/me/store-application", owner, nil, 200, &mine)
+	if mine.ID != app.ID {
+		t.Fatalf("owner's request: %+v", mine)
+	}
+	var made struct {
+		WarehouseID string `json:"warehouse_id"`
+	}
+	e.do("POST", "/api/v1/platform/store-applications/"+app.ID+"/approve", admin, map[string]string{"name": "Second"}, 201, &made)
+
+	var me userJSON
+	e.do("GET", "/api/v1/auth/me", owner, nil, 200, &me)
+	if len(me.Warehouses) != 2 || me.MaxWarehouses != 2 || *me.WarehouseID != w1.ID {
+		t.Fatalf("owner after approval: %+v", me)
+	}
+	// The owner manages both, switches between them, and still cannot touch someone else's.
+	e.do("GET", "/api/v1/admin/warehouses/"+made.WarehouseID+"/items", owner, nil, 200, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+other.ID+"/items", owner, nil, 403, nil)
+	e.do("PUT", "/api/v1/me/warehouse", owner, map[string]string{"warehouse_id": made.WarehouseID}, 200, &me)
+	if *me.WarehouseID != made.WarehouseID {
+		t.Fatalf("switch: %+v", me)
+	}
+	e.do("PUT", "/api/v1/me/warehouse", owner, map[string]string{"warehouse_id": other.ID}, 403, nil)
+	// At the limit now.
+	e.do("POST", "/api/v1/me/store-application", owner, map[string]string{"store_name": "Third"}, 403, nil)
+
+	// Questions about the first warehouse still reach the owner.
+	var item Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w1.ID+"/items", owner, map[string]any{"name": "Blue cups", "category": "tableware"}, 201, &item)
+	e.do("POST", "/api/v1/requests", e.visitor("anna@example.com"), map[string]any{"item_id": item.ID, "description": "Still there?"}, 201, nil)
+	var n int
+	if err := e.pool.QueryRow(ctx, `SELECT count(*) FROM notification_jobs WHERE staff_id=$1`, me.ID).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n < 1 {
+		t.Fatal("owner was not told about a question on their first warehouse")
+	}
+
+	// A plan's warehouse limit is configurable.
+	var defs []PlanDef
+	e.do("GET", "/api/v1/platform/plan-defs", admin, nil, 200, &defs)
+	if defs[0].Key != "free" || defs[0].MaxWarehouses != 1 || defs[2].MaxWarehouses != 5 {
+		t.Fatalf("plan defs: %+v", defs)
 	}
 }

@@ -92,6 +92,7 @@ export default function Account() {
       </form>
 
       {user.role === 'visitor' && <StoreApply />}
+      {user.role === 'owner' && (user.warehouses?.length ?? 1) < (user.max_warehouses ?? 1) && <StoreApply more={user.max_warehouses} />}
 
       {user.role === 'visitor' && (deleting ? (
         <form className="form delete-account" onSubmit={removeAccount} noValidate>
