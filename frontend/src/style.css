@@ -993,3 +993,4 @@ main h2.home-label, h2.home-label { font-size: 1rem; letter-spacing: 0; margin-b
 /* Item cards: warehouse rating as a badge, bottom corner opposite the asked tag. */
 .card-rating { position: absolute; bottom: 8px; inset-inline-end: 8px; z-index: 1; background: #fff; padding: 3px 8px; border-radius: 99px; box-shadow: 0 1px 4px rgba(0,0,0,.15); line-height: 1; }
 .card-rating .rating-sum { font-size: .72rem; }
+.main > .home-sec:first-child { margin-top: -12px; }
