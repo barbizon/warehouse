@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { api, imageSrc } from '../api'
 import { Badge, Empty, ErrorBox, Field, Loading, Msg } from '../components/Feedback'
 import { ImageField } from '../components/ImageFields'
@@ -50,7 +50,7 @@ function ReplyForm({ req, onSaved, onCancel }: { req: AdminRequest; onSaved: (r:
   )
 }
 
-export default function StaffRequests({ embedded = false }: { embedded?: boolean }) {
+export default function StaffRequests({ embedded = false, mine = null }: { embedded?: boolean; mine?: ReactNode }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
   if (!user || !isStaff(user)) {
@@ -61,11 +61,11 @@ export default function StaffRequests({ embedded = false }: { embedded?: boolean
       </>
     )
   }
-  return <List user={user} embedded={embedded} />
+  return <List user={user} embedded={embedded} mine={mine} />
 }
 
 // General requests and questions about this owner's items. Owners answer; the main admin sees every answer and closes requests.
-function List({ user, embedded }: { user: User; embedded: boolean }) {
+function List({ user, embedded, mine }: { user: User; embedded: boolean; mine: ReactNode }) {
   const { t, rich } = useI18n()
   const owner = user.role === 'owner'
   const { data, error, loading, reload, mutate } = useAsync(() => api.get<AdminRequest[]>('/admin/requests'), [])
@@ -97,6 +97,7 @@ function List({ user, embedded }: { user: User; embedded: boolean }) {
         </div>
       </header>
       {owner && <PushPanel hint={t('staffReq.pushHint')} />}
+      {mine && <><h2 className="req-sub">{t('requests.mine')}</h2>{mine}<h2 className="req-sub">{t('requests.toAnswer')}</h2></>}
       <Msg error={act.error} />
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}

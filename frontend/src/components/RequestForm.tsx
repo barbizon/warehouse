@@ -33,6 +33,7 @@ export function RequestForm({
   placeholder,
   bare = false,
   initial = '',
+  warehouseId,
 }: {
   itemId?: string
   /** A question about a garage sale. */
@@ -43,6 +44,8 @@ export function RequestForm({
   bare?: boolean
   /** Text to start with, e.g. what the visitor searched for. */
   initial?: string
+  /** The warehouse the item or sale belongs to: its own owner does not ask about it. */
+  warehouseId?: string
 }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
@@ -76,8 +79,8 @@ export function RequestForm({
       </>)
     )
   }
-  // Staff answer questions; they do not ask them.
-  if (user.role !== 'visitor') return null
+  // Anyone signed in may ask, except an owner about their own warehouse.
+  if (user.role === 'owner' && warehouseId && user.warehouse_id === warehouseId) return null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()

@@ -14,7 +14,7 @@ const STATUS_LABEL = { pending: 'rstatus.pending', answered: 'rstatus.answered',
 export default function Requests() {
   const { user } = useSession()
   const { t, rich } = useI18n()
-  const { data, error, loading, reload } = useAsync(() => (user?.role === 'visitor' ? api.get<VisitorRequest[]>('/me/requests') : Promise.resolve([])), [user?.id])
+  const { data, error, loading, reload } = useAsync(() => (user ? api.get<VisitorRequest[]>('/me/requests') : Promise.resolve([])), [user?.id])
 
   if (!user) {
     return (
@@ -24,8 +24,8 @@ export default function Requests() {
       </>
     )
   }
-  // Staff see the requests they answer, right here.
-  if (user.role !== 'visitor') return <StaffRequests embedded />
+  // Staff see the questions they asked, then the requests they answer.
+  if (user.role !== 'visitor') return <StaffRequests embedded mine={data && data.length > 0 ? <MyList list={data} /> : null} />
 
   return (
     <>
@@ -34,8 +34,16 @@ export default function Requests() {
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && <Empty>{t('requests.empty')}</Empty>}
-      <div className="req-list">
-        {data?.map(r => (
+      {data && <MyList list={data} />}
+    </>
+  )
+}
+
+function MyList({ list }: { list: VisitorRequest[] }) {
+  const { t } = useI18n()
+  return (
+    <div className="req-list">
+        {list.map(r => (
           <article key={r.id} className="req">
             <div className="req-top">
               <span className="req-meta muted small">
@@ -58,7 +66,6 @@ export default function Requests() {
             ))}
           </article>
         ))}
-      </div>
-    </>
+    </div>
   )
 }

@@ -198,6 +198,8 @@ export const he: Dict = {
   'reqForm.sent': 'נשלח! התשובה תגיע ל"מה אני מחפש/ת".',
 
   // My requests
+  'requests.mine': 'השאלות שלי',
+  'requests.toAnswer': 'לענות',
   'requests.title': 'מה אני מחפש/ת',
   'requests.signInPrompt': '<0>היכנסו</0> כדי לראות מה ביקשתם ואת התשובות מהמחסנים.',
   'requests.staff': 'הצוות רואה מה המבקרים מחפשים ב<0>מבוקשים</0>.',

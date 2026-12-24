@@ -152,7 +152,7 @@ function MeMenu({ unseen }: { unseen: number }) {
             )}
             {isStaff(user) && (
               <>
-                <a role="menuitem" href="#/admin/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.staffRequests')}{unseen > 0 && <span className="me-count">{unseen}</span>}</a>
+                <a role="menuitem" href="#/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.staffRequests')}{unseen > 0 && <span className="me-count">{unseen}</span>}</a>
                 <a role="menuitem" href="#/admin"><span className="me-ic"><GridIcon /></span>{t('nav.admin')}</a>
               </>
             )}

@@ -117,10 +117,12 @@ type ItemRequest struct {
 }
 
 const requestSelect = `SELECT r.id::text, COALESCE(w.slug, ''), COALESCE(w.name, ''), i.id::text, i.name, ev.id::text, ev.title, r.description, r.status, r.created_at,
-	v.display_name, v.email
+	CASE WHEN sa.id IS NULL THEN v.display_name ELSE sa.display_name || COALESCE(' · ' || sw.name, '') END, COALESCE(sa.username, v.email)
 	FROM item_requests r
 	LEFT JOIN warehouses w ON w.id=r.warehouse_id
 	JOIN visitors v ON v.id=r.visitor_id
+	LEFT JOIN staff_accounts sa ON sa.id=v.staff_id
+	LEFT JOIN warehouses sw ON sw.id=sa.warehouse_id
 	LEFT JOIN inventory_items i ON i.id=r.item_id
 	LEFT JOIN opening_events ev ON ev.id=r.event_id `
 

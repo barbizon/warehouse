@@ -7,10 +7,13 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// visitorID returns the signed-in visitor's id, or nil for anonymous and staff callers.
+// visitorID returns the signed-in visitor's id, or a staff member's visitor profile id, or nil.
 func visitorID(c *fiber.Ctx) *string {
 	if cl := currentClaims(c); cl != nil && cl.Role == roleVisitor {
 		return &cl.Subject
+	}
+	if id, ok := c.Locals("visitorID").(string); ok {
+		return &id
 	}
 	return nil
 }

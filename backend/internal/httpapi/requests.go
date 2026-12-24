@@ -47,6 +47,17 @@ func (s *Server) createRequest(c *fiber.Ctx) error {
 			return err
 		}
 	}
+	if warehouseID != nil {
+		if cl := currentClaims(c); cl.Role == roleOwner {
+			var own bool
+			if err = s.db.QueryRow(c.UserContext(), `SELECT warehouse_id=$2::uuid FROM staff_accounts WHERE id=$1`, cl.Subject, *warehouseID).Scan(&own); err != nil {
+				return err
+			}
+			if own {
+				return fiber.NewError(403, "this is your own warehouse")
+			}
+		}
+	}
 	var id string
 	err = s.db.QueryRow(c.UserContext(), `INSERT INTO item_requests(warehouse_id, visitor_id, item_id, event_id, description)
 		VALUES($1,$2,$3,$4,$5) RETURNING id::text`, warehouseID, *visitorID(c), in.ItemID, in.EventID, desc).Scan(&id)
@@ -91,7 +102,8 @@ func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
 			WHERE r.id=$1 AND st.role='owner'`, r.ID)
 	} else {
 		rows, err = s.db.Query(ctx, `SELECT st.id::text FROM staff_accounts st JOIN warehouses w ON w.id=st.warehouse_id
-			WHERE st.role='owner' AND w.active AND w.notify_requests`)
+			WHERE st.role='owner' AND w.active AND w.notify_requests
+			AND NOT EXISTS (SELECT 1 FROM item_requests r JOIN visitors v ON v.id=r.visitor_id WHERE r.id=$1 AND v.staff_id=st.id)`, r.ID)
 	}
 	if err == nil {
 		var ids []string
@@ -135,7 +147,8 @@ func staffView(st staffInfo) requestView {
 func (s *Server) staffRequests(c *fiber.Ctx) error {
 	st := currentStaff(c)
 	list, err := s.loadRequests(c.UserContext(), staffView(st), `WHERE (r.warehouse_id IS NULL OR $1::uuid IS NULL OR r.warehouse_id=$1::uuid)
-		ORDER BY (r.status='pending') DESC, r.created_at DESC LIMIT 500`, st.WarehouseID)
+		AND r.visitor_id IS DISTINCT FROM (SELECT id FROM visitors WHERE staff_id=$2)
+		ORDER BY (r.status='pending') DESC, r.created_at DESC LIMIT 500`, st.WarehouseID, st.ID)
 	if err != nil {
 		return err
 	}
@@ -147,7 +160,8 @@ func (s *Server) unseenRequests(c *fiber.Ctx) error {
 	st := currentStaff(c)
 	var n int
 	err := s.db.QueryRow(c.UserContext(), `SELECT count(*) FROM item_requests r, staff_accounts st
-		WHERE st.id=$1 AND r.created_at > st.requests_seen_at AND (r.warehouse_id IS NULL OR $2::uuid IS NULL OR r.warehouse_id=$2::uuid)`,
+		WHERE st.id=$1 AND r.created_at > st.requests_seen_at AND (r.warehouse_id IS NULL OR $2::uuid IS NULL OR r.warehouse_id=$2::uuid)
+		AND r.visitor_id IS DISTINCT FROM (SELECT id FROM visitors WHERE staff_id=$1)`,
 		st.ID, st.WarehouseID).Scan(&n)
 	if err != nil {
 		return err

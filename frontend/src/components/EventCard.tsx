@@ -26,7 +26,7 @@ export function EventCard({ event, showWarehouse = false, compact = false }: { e
 
   const cancelled = ev.status === 'cancelled'
 
-  const rsvp = !cancelled && user?.role === 'visitor' ? (
+  const rsvp = !cancelled && user ? (
     <button type="button" className={interested ? 'btn btn-sm is-selected' : 'btn btn-sm btn-ghost'} aria-pressed={interested} disabled={act.busy} onClick={toggle}>
       {interested && <span aria-hidden="true">✓ </span>}{t('event.imComing')}
     </button>

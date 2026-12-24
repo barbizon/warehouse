@@ -142,7 +142,8 @@ func (s *Server) ProcessNotifications(ctx context.Context) {
 type pushSub struct{ endpoint, p256dh, auth, lang string }
 
 func (s *Server) deliver(ctx context.Context, j pushJob) {
-	rows, err := s.db.Query(ctx, `SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE visitor_id=$1 OR staff_id=$2`, j.visitorID, j.staffID)
+	rows, err := s.db.Query(ctx, `SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE visitor_id=$1 OR staff_id=$2
+		OR staff_id=(SELECT staff_id FROM visitors WHERE id=$1)`, j.visitorID, j.staffID)
 	if err != nil {
 		s.finishJob(ctx, j, "pending", err.Error())
 		return

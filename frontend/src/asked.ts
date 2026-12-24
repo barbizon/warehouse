@@ -18,7 +18,7 @@ export function markAsked(id: string) {
 
 export function useAsked(): Map<string, AskState> {
   const { user } = useSession()
-  const visitor = user?.role === 'visitor' ? user.id : ''
+  const visitor = user?.id ?? ''
   useEffect(() => {
     if (!visitor) {
       if (loadedFor) {

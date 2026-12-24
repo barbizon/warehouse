@@ -201,6 +201,8 @@ export const en = {
   'reqForm.sent': 'Sent! The answer will come to “Looking for”.',
 
   // My requests
+  'requests.mine': 'My questions',
+  'requests.toAnswer': 'To answer',
   'requests.title': "What I'm looking for",
   'requests.signInPrompt': "<0>Sign in</0> to see what you asked for and the warehouses' answers.",
   'requests.staff': 'Staff see what visitors are looking for under <0>Wanted</0>.',

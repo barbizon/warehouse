@@ -38,6 +38,7 @@ export default function ItemPage({ id }: { id: string }) {
       </div>
       {item.questions_allowed && <RequestForm
         itemId={item.id}
+        warehouseId={item.warehouse_id}
         title={t('itemPage.askTitle')}
         placeholder={sold ? t('itemPage.askPlaceholderSold') : t('itemPage.askPlaceholder')}
       />}

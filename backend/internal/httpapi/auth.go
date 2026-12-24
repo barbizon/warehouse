@@ -54,6 +54,13 @@ func (s *Server) optionalAuth(c *fiber.Ctx) error {
 	if raw, ok := strings.CutPrefix(header, "Bearer "); ok && raw != "" {
 		if cl, err := s.parseToken(raw); err == nil {
 			c.Locals("claims", cl)
+			// Staff who already asked or marked interest see their own marks on public pages.
+			if cl.Role != roleVisitor {
+				var id string
+				if err := s.db.QueryRow(c.UserContext(), `SELECT id::text FROM visitors WHERE staff_id=$1`, cl.Subject).Scan(&id); err == nil {
+					c.Locals("visitorID", id)
+				}
+			}
 		} else {
 			c.Locals("badToken", true)
 		}
@@ -85,9 +92,22 @@ func (s *Server) requireVisitor(c *fiber.Ctx) error {
 	if cl == nil {
 		return unauthenticated(c)
 	}
-	if cl.Role != roleVisitor {
-		return fiber.NewError(403, "this action is for visitor accounts")
+	if cl.Role == roleVisitor {
+		return c.Next()
 	}
+	// Staff act as visitors through their hidden visitor profile, made here the first time.
+	var id string
+	err := s.db.QueryRow(c.UserContext(), `INSERT INTO visitors(email, display_name, password_hash, staff_id)
+		SELECT 'staff:' || id::text, display_name, '!', id FROM staff_accounts WHERE id=$1
+		ON CONFLICT (staff_id) DO UPDATE SET display_name=EXCLUDED.display_name
+		RETURNING id::text`, cl.Subject).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(401, "this staff account no longer exists")
+	}
+	if err != nil {
+		return err
+	}
+	c.Locals("visitorID", id)
 	return c.Next()
 }
 

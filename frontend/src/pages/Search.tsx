@@ -7,7 +7,6 @@ import { ItemCard } from '../components/ItemCard'
 import { RequestForm } from '../components/RequestForm'
 import { useI18n } from '../i18n'
 import { navigate, useRoute } from '../router'
-import { isStaff, useSession } from '../session'
 import type { Item, WarehouseEvent } from '../types'
 import { useAsync } from '../util'
 
@@ -37,7 +36,6 @@ export default function Search() {
   const { query } = useRoute()
   const q = (query.get('q') ?? '').trim()
   const { t } = useI18n()
-  const { user } = useSession()
   const { data, error, loading, reload } = useAsync(
     () => (q.length >= 2 ? api.get<Result>(`/search?q=${encodeURIComponent(q)}`) : Promise.resolve({ items: [], events: [] })),
     [q],
@@ -55,12 +53,10 @@ export default function Search() {
             <div className="stack search-sales">{data.events.map(e => <EventCard key={e.id} event={e} showWarehouse compact />)}</div>
           )}
           {data.items.length > 0 && <div className="grid grid-items">{data.items.map(i => <ItemCard key={i.id} item={i} />)}</div>}
-          {!isStaff(user) && (
-            <section className="ask-warehouses" aria-labelledby="sr-ask">
-              <h2 id="sr-ask">{found === 0 ? t('search.askNone') : t('search.askMore')}</h2>
-              <RequestForm key={q} bare title="" placeholder={t('home.askPlaceholder')} initial={q} />
-            </section>
-          )}
+          <section className="ask-warehouses" aria-labelledby="sr-ask">
+            <h2 id="sr-ask">{found === 0 ? t('search.askNone') : t('search.askMore')}</h2>
+            <RequestForm key={q} bare title="" placeholder={t('home.askPlaceholder')} initial={q} />
+          </section>
         </>
       )}
     </>

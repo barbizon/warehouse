@@ -166,7 +166,6 @@ func TestAccessControl(t *testing.T) {
 	e.do("GET", "/api/v1/admin/warehouses/"+b.ID+"/items", admin, nil, 200, nil)
 	e.do("GET", "/api/v1/platform/staff", ownerA, nil, 403, nil)
 	e.do("POST", "/api/v1/platform/warehouses", ownerA, map[string]string{"slug": "gamma", "name": "G"}, 403, nil)
-	e.do("PUT", "/api/v1/events/"+a.ID+"/rsvp", ownerA, map[string]string{"status": "coming"}, 403, nil)
 
 	// An item of warehouse A cannot be changed through warehouse B's scope by B's admin path.
 	var item Item
@@ -720,4 +719,54 @@ func TestQuestionsOnItemsAndSales(t *testing.T) {
 		t.Fatal("sale questions still on")
 	}
 	e.do("POST", "/api/v1/requests", vis, map[string]any{"event_id": sale.ID, "description": "again"}, 403, nil)
+}
+
+func TestStaffActAsVisitors(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	a, ownerA := e.warehouse(admin, "alpha")
+	b, ownerB := e.warehouse(admin, "beta")
+
+	var mine, theirs Item
+	e.do("POST", "/api/v1/admin/warehouses/"+a.ID+"/items", ownerA, map[string]any{"name": "Lamp"}, 201, &mine)
+	e.do("POST", "/api/v1/admin/warehouses/"+b.ID+"/items", ownerB, map[string]any{"name": "Clock"}, 201, &theirs)
+
+	// An owner asks about another warehouse's item, never about their own.
+	e.do("POST", "/api/v1/requests", ownerA, map[string]any{"item_id": mine.ID, "description": "mine?"}, 403, nil)
+	var q ItemRequest
+	e.do("POST", "/api/v1/requests", ownerA, map[string]any{"item_id": theirs.ID, "description": "does it tick?"}, 201, &q)
+
+	// The answering owner sees who asked, with the asker's warehouse.
+	var forB []ItemRequest
+	e.do("GET", "/api/v1/admin/requests", ownerB, nil, 200, &forB)
+	if len(forB) != 1 || forB[0].VisitorName != "Owner · WH alpha" {
+		t.Fatalf("owner B's list: %+v", forB)
+	}
+	e.do("PUT", "/api/v1/admin/requests/"+q.ID+"/reply", ownerB, map[string]any{"message": "yes"}, 200, nil)
+
+	// The asker sees the answer on their own list, and not as a request to answer.
+	var asked []ItemRequest
+	e.do("GET", "/api/v1/me/requests", ownerA, nil, 200, &asked)
+	if len(asked) != 1 || len(asked[0].Replies) != 1 {
+		t.Fatalf("owner A's questions: %+v", asked)
+	}
+	var general ItemRequest
+	e.do("POST", "/api/v1/requests", ownerA, map[string]any{"description": "a round table"}, 201, &general)
+	var forA []ItemRequest
+	e.do("GET", "/api/v1/admin/requests", ownerA, nil, 200, &forA)
+	for i := range forA {
+		if forA[i].ID == general.ID {
+			t.Fatal("owner A is asked to answer their own request")
+		}
+	}
+
+	// The main admin asks and marks interest too.
+	var sale Event
+	e.do("POST", "/api/v1/admin/warehouses/"+b.ID+"/events", ownerB, map[string]any{"title": "Garage sale", "starts_at": future(24), "status": "published"}, 201, &sale)
+	e.do("PUT", "/api/v1/events/"+sale.ID+"/rsvp", admin, map[string]string{"status": "coming"}, 200, nil)
+	e.do("POST", "/api/v1/requests", admin, map[string]any{"event_id": sale.ID, "description": "parking?"}, 201, nil)
+	e.do("GET", "/api/v1/me/requests", admin, nil, 200, &asked)
+	if len(asked) != 1 {
+		t.Fatalf("admin's questions: %+v", asked)
+	}
 }
