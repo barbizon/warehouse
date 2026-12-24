@@ -82,7 +82,7 @@ function Shell({ user }: { user: User }) {
     <>
       <header className="page-head">
         <h1>{t('nav.admin')}</h1>
-        {superadmin && warehouses.length > 0 && (
+        {superadmin && warehouses.length > 0 && active !== 'platform' && active !== 'plans' && (
           <label className="field wh-select">
             <span className="field-label">{t('common.warehouse')}</span>
             <select value={wid} onChange={e => setPicked(e.target.value)}>

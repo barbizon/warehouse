@@ -48,7 +48,7 @@ export default function PlansTab({ warehouses }: { warehouses: Warehouse[] }) {
           <article key={p.key} className={`card plan ${p.tone}`}>
             <header className="plan-head">
               <h3>{t(p.name)}</h3>
-              <p className="plan-price">{p.price === 0 ? t('plans.freePrice') : <><bdi dir="ltr">₪{p.price}</bdi> <span className="muted small">{t('plans.perMonth')}</span></>}</p>
+              <p className="plan-price"><bdi dir="ltr">₪{p.price}</bdi> <span className="muted small">{t('plans.perMonth')}</span></p>
             </header>
             <ul className="plan-list">
               <li><b><bdi dir="ltr">{p.itemsMonth}</bdi></b> {t('plans.itemsMonth')}</li>
