@@ -115,6 +115,7 @@ export const he: Dict = {
   'hours.today': "היום",
   'hours.tomorrow': "מחר",
   'hours.openNow': "פתוח עכשיו",
+  'home.salesLabel': "מכירות קרובות",
   'item.sold': 'נמכר',
   'item.soldSr': 'נמכר.',
   'item.noPhoto': 'אין תמונה',

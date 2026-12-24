@@ -39,6 +39,7 @@ export default function Home() {
     <>
       {openNow.length > 0 && (
         <section aria-label={t('hours.openNow')} className="stack open-list">
+          <p className="home-label is-open">{t('hours.openNow')}</p>
           {openNow.map(w => (
             <a key={w.id} className="card open-row" href={`#/w/${w.slug}`}>
               <span className="open-row-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg></span>
@@ -53,6 +54,7 @@ export default function Home() {
       )}
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })}>
+          {openNow.length > 0 && <p className="home-label is-sale">{t('home.salesLabel')}</p>}
           <div className="stack">
             {events.slice(0, 3).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} compact />)}
           </div>

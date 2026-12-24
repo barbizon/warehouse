@@ -118,6 +118,7 @@ export const en = {
   'hours.today': "today",
   'hours.tomorrow': "tomorrow",
   'hours.openNow': "Open now",
+  'home.salesLabel': "Coming sales",
   'item.sold': 'Sold',
   'item.soldSr': 'Sold.',
   'item.noPhoto': 'No photo',
