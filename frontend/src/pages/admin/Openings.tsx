@@ -6,7 +6,7 @@ import { PhotoListField } from '../../components/ImageFields'
 import { MapPicker } from '../../components/MapPicker'
 import type { Place } from '../../components/MapPicker'
 import { useI18n } from '../../i18n'
-import { PencilIcon, PeopleIcon, TrashIcon } from '../../components/Icons'
+import { PencilIcon, TrashIcon } from '../../components/Icons'
 import type { Attendee, EventStatus, WarehouseEvent } from '../../types'
 import { fmtDateTime, fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
 
@@ -156,7 +156,11 @@ export default function Openings({ wid }: { wid: string }) {
               <span className="muted small inv-meta">
                 <span className={`inv-status is-${ev.status}`}>{t(STATUS_LABEL[ev.status])}</span>
                 <span>{fmtRange(ev.starts_at, ev.ends_at)}</span>
-                {ev.coming_count > 0 && <span>{t('event.coming', { count: ev.coming_count })}</span>}
+                {ev.coming_count > 0 && (
+                  <button type="button" className="link-btn" aria-expanded={openAtt === ev.id} onClick={() => setOpenAtt(openAtt === ev.id ? '' : ev.id)}>
+                    {t('event.coming', { count: ev.coming_count })}
+                  </button>
+                )}
               </span>
             </div>
             {confirmId === ev.id ? (
@@ -166,8 +170,6 @@ export default function Openings({ wid }: { wid: string }) {
               </div>
             ) : (
               <div className="inv-actions">
-                <button type="button" className={openAtt === ev.id ? 'icon-btn is-on' : 'icon-btn'} aria-expanded={openAtt === ev.id} onClick={() => setOpenAtt(openAtt === ev.id ? '' : ev.id)}
-                  aria-label={`${t('openings.attendance')}: ${ev.title}`} title={t('openings.attendance')}><PeopleIcon /></button>
                 <button type="button" className="icon-btn" onClick={() => setEditing(ev)} aria-label={`${t('common.edit')}: ${ev.title}`} title={t('common.edit')}><PencilIcon /></button>
                 <button type="button" className="icon-btn" onClick={() => setConfirmId(ev.id)} aria-label={`${t('common.delete')}: ${ev.title}`} title={t('common.delete')}><TrashIcon /></button>
               </div>

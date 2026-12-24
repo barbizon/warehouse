@@ -746,3 +746,5 @@ span.inv-status { cursor: default; }
   .inv-actions { gap: 0; }
   .icon-btn { width: 32px; height: 32px; }
 }
+.inv-meta > span:nth-child(2) { white-space: nowrap; }
+.inv-meta .link-btn { font-size: inherit; }
