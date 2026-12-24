@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Creates three starter accounts on the live site: a main admin, a warehouse owner and a visitor.
 # It signs in with the main admin from ~/Documents/warehouse-admin-credentials.txt and asks you for
-# the password the three new accounts should share. Change them later under Account.
+# the password the three new accounts should share (or takes it as the first argument). Change them later under Account.
 set -euo pipefail
 API="${API:-https://warehouse-api-ez9z.onrender.com/api/v1}"
 CREDS="${CREDS:-$HOME/Documents/warehouse-admin-credentials.txt}"
 ADMIN_USERNAME=$(grep '^ADMIN_USERNAME=' "$CREDS" | cut -d= -f2-)
 ADMIN_PASSWORD=$(grep '^ADMIN_PASSWORD=' "$CREDS" | cut -d= -f2-)
 
-read -r -s -p "Password for the 3 new accounts (at least 10 characters): " PW; echo
-[ ${#PW} -ge 10 ] || { echo "Too short."; exit 1; }
+# The password comes as the first argument, or is asked for when run in a terminal.
+PW="${1:-}"
+if [ -z "$PW" ] && [ -t 0 ]; then read -r -s -p "Password for the 3 new accounts (at least 10 characters): " PW; echo; fi
+[ -n "$PW" ] || { echo "Give the password for the 3 accounts: bash $0 'your-password'"; exit 1; }
+[ ${#PW} -ge 10 ] || { echo "The password must be at least 10 characters."; exit 1; }
 
 json() { python3 -c 'import json,sys; print(json.dumps(dict(zip(sys.argv[1::2], sys.argv[2::2]))))' "$@"; }
 field() { python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get(sys.argv[1]) or d.get("error",""))' "$1"; }
