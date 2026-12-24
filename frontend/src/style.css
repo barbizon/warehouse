@@ -914,3 +914,4 @@ span.inv-status { cursor: default; }
 .badge { white-space: nowrap; }
 .photo-badges { flex-wrap: nowrap; max-width: calc(100% - 90px); overflow: hidden; }
 .req-state { display: grid; justify-items: end; gap: 3px; } .req-state .small { font-size: .72rem; white-space: nowrap; }
+.wh-box .rate { margin: 6px 0 2px; }

@@ -2,6 +2,7 @@ import { api } from '../api'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { Gallery } from '../components/Gallery'
+import { WarehouseBox } from '../components/WarehouseBox'
 import { SaleMap } from '../components/MapPicker'
 import { RequestForm } from '../components/RequestForm'
 import { useI18n } from '../i18n'
@@ -23,6 +24,7 @@ export default function SalePage({ id }: { id: string }) {
         <div>
           <div className="sale-info"><EventCard event={ev} noImage /></div>
           {ev.lat != null && ev.lng != null ? <SaleMap lat={ev.lat} lng={ev.lng} address={ev.address} /> : ev.address && <p className="sale-address">{ev.address}</p>}
+          <WarehouseBox slug={ev.warehouse_slug} name={ev.warehouse_name} />
         </div>
       </div>
       {ev.questions_allowed && ev.status !== 'cancelled' && <RequestForm eventId={ev.id} warehouseId={ev.warehouse_id} title={t('sale.askTitle')} placeholder={t('sale.askPlaceholder')} />}
