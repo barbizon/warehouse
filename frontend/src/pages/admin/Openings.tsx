@@ -13,17 +13,31 @@ import { fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../
 
 const STATUS_LABEL = { draft: 'estatus.draft', published: 'estatus.published', cancelled: 'estatus.cancelled' } as const
 
-function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: WarehouseEvent | null; onDone: () => void; onCancel: () => void }) {
+// Next week at the same time, as many weeks ahead as needed to land in the future.
+function nextWeek(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  const week = 7 * 24 * 3600 * 1000
+  do d.setTime(d.getTime() + week)
+  while (d.getTime() < Date.now())
+  return d.toISOString()
+}
+
+/** `copyOf`: a new sale with the same details as an earlier one; the times move a week ahead. */
+function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; event: WarehouseEvent | null; copyOf?: WarehouseEvent; onDone: () => void; onCancel: () => void }) {
   const { t } = useI18n()
-  const [title, setTitle] = useState(event?.title ?? '')
-  const [description, setDescription] = useState(event?.description ?? '')
+  const src = event ?? copyOf ?? null
+  const startsCopy = copyOf ? nextWeek(copyOf.starts_at) : null
+  const endsCopy = copyOf && copyOf.ends_at && startsCopy ? new Date(new Date(startsCopy).getTime() + (new Date(copyOf.ends_at).getTime() - new Date(copyOf.starts_at).getTime())).toISOString() : null
+  const [title, setTitle] = useState(src?.title ?? '')
+  const [description, setDescription] = useState(src?.description ?? '')
   const maxPhotos = usePhotoLimit(wid)
-  const [photos, setPhotos] = useState<string[]>(event?.photo_urls ?? [])
-  const [questions, setQuestions] = useState(event?.questions_allowed ?? true)
-  const [starts, setStarts] = useState(toLocalInput(event?.starts_at))
-  const [ends, setEnds] = useState(toLocalInput(event?.ends_at))
-  const [status, setStatus] = useState<EventStatus>(event?.status ?? 'draft')
-  const [place, setPlace] = useState<Place>({ address: event?.address ?? '', lat: event?.lat ?? null, lng: event?.lng ?? null })
+  const [photos, setPhotos] = useState<string[]>(src?.photo_urls ?? [])
+  const [questions, setQuestions] = useState(src?.questions_allowed ?? true)
+  const [starts, setStarts] = useState(toLocalInput(copyOf ? startsCopy : event?.starts_at))
+  const [ends, setEnds] = useState(toLocalInput(copyOf ? endsCopy : event?.ends_at))
+  const [status, setStatus] = useState<EventStatus>(copyOf ? 'published' : event?.status ?? 'draft')
+  const [place, setPlace] = useState<Place>({ address: src?.address ?? '', lat: src?.lat ?? null, lng: src?.lng ?? null })
   const act = useAction()
 
   const submit = (e: FormEvent) => {
@@ -52,7 +66,8 @@ function EventForm({ wid, event, onDone, onCancel }: { wid: string; event: Wareh
 
   return (
     <form className="form panel" onSubmit={submit} noValidate>
-      <h3>{event ? t('openings.edit') : t('openings.new')}</h3>
+      <h3>{event ? t('openings.edit') : copyOf ? t('openings.repeatTitle') : t('openings.new')}</h3>
+      {copyOf && <p className="muted small">{t('openings.repeatHint')}</p>}
       <Field label={t('common.title')}><input value={title} onChange={e => setTitle(e.target.value)} /></Field>
       <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
       <div className="two">
@@ -106,6 +121,7 @@ export default function Openings({ wid }: { wid: string }) {
   const { t } = useI18n()
   const { data, error, loading, reload } = useAsync(() => api.get<WarehouseEvent[]>(`/admin/warehouses/${wid}/events`), [wid])
   const [editing, setEditing] = useState<WarehouseEvent | 'new' | null>(null)
+  const [repeating, setRepeating] = useState<WarehouseEvent | null>(null)
   const [openAtt, setOpenAtt] = useState('')
   const [confirmId, setConfirmId] = useState('')
   const del = useAction()
@@ -117,6 +133,20 @@ export default function Openings({ wid }: { wid: string }) {
       reload()
     })
 
+  if (repeating) {
+    return (
+      <EventForm
+        wid={wid}
+        event={null}
+        copyOf={repeating}
+        onCancel={() => setRepeating(null)}
+        onDone={() => {
+          setRepeating(null)
+          reload()
+        }}
+      />
+    )
+  }
   if (editing) {
     return (
       <EventForm
@@ -166,6 +196,9 @@ export default function Openings({ wid }: { wid: string }) {
             ) : (
               <div className="inv-actions">
                 <button type="button" className="icon-btn" onClick={() => setEditing(ev)} aria-label={`${t('common.edit')}: ${ev.title}`} title={t('common.edit')}><PencilIcon /></button>
+                <button type="button" className="icon-btn" onClick={() => setRepeating(ev)} aria-label={`${t('openings.repeat')}: ${ev.title}`} title={t('openings.repeat')}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></svg>
+                </button>
                 <button type="button" className="icon-btn" onClick={() => setConfirmId(ev.id)} aria-label={`${t('common.delete')}: ${ev.title}`} title={t('common.delete')}><TrashIcon /></button>
               </div>
             )}
