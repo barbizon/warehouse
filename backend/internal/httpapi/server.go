@@ -142,6 +142,8 @@ func (s *Server) App() *fiber.App {
 	platform.Get("/warehouses/:id/limits", s.platformWarehouseLimits)
 	platform.Put("/warehouses/:id/limits", s.setWarehouseLimits)
 	platform.Patch("/warehouses/:id/trusted", s.setWarehouseTrusted)
+	platform.Get("/plans", s.warehousePlans)
+	platform.Patch("/warehouses/:id/plan", s.setWarehousePlan)
 	platform.Post("/store-applications/:id/approve", s.approveStoreApplication)
 	platform.Post("/store-applications/:id/decline", s.declineStoreApplication)
 	return app

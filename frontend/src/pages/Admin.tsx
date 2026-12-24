@@ -113,7 +113,7 @@ function Shell({ user }: { user: User }) {
         {wid && active === 'news' && <NewsTab key={wid} wid={wid} />}
         {wid && active === 'profile' && <Profile key={wid} wid={wid} onSaved={superadmin ? list.reload : undefined} />}
         {superadmin && active === 'platform' && <Platform warehouses={warehouses} onChanged={list.reload} />}
-        {superadmin && active === 'plans' && <PlansTab />}
+        {superadmin && active === 'plans' && <PlansTab warehouses={warehouses} />}
       </div>
     </>
   )

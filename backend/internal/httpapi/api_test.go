@@ -969,3 +969,19 @@ func TestOpeningHours(t *testing.T) {
 		t.Fatalf("cleared warehouse still listed: %+v", all)
 	}
 }
+
+func TestWarehousePlans(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	url := "/api/v1/platform/warehouses/" + w.ID + "/plan"
+	e.do("PATCH", url, admin, map[string]any{"plan": "gold"}, 400, nil)
+	e.do("PATCH", url, owner, map[string]any{"plan": "pro"}, 403, nil)
+	e.do("PATCH", url, admin, map[string]any{"plan": "basic"}, 200, nil)
+	var list []warehousePlan
+	e.do("GET", "/api/v1/platform/plans", admin, nil, 200, &list)
+	if len(list) != 1 || list[0].Plan == nil || *list[0].Plan != "basic" {
+		t.Fatalf("plans: %+v", list)
+	}
+	e.do("PATCH", url, admin, map[string]any{"plan": nil}, 200, nil)
+}

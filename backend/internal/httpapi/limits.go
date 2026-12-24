@@ -320,3 +320,46 @@ func (s *Server) checkPhotos(c *fiber.Ctx, n int) error {
 	}
 	return nil
 }
+
+// Plans (draft for future billing): the main admin moves any warehouse to a plan. Not enforced yet.
+var planNames = map[string]bool{"free": true, "basic": true, "pro": true}
+
+type warehousePlan struct {
+	WarehouseID string  `json:"warehouse_id"`
+	Plan        *string `json:"plan"`
+}
+
+// GET /platform/plans
+func (s *Server) warehousePlans(c *fiber.Ctx) error {
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[warehousePlan], `SELECT id::text, plan FROM warehouses`)
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+// PATCH /platform/warehouses/:id/plan  {"plan": "basic"} or {"plan": null}
+func (s *Server) setWarehousePlan(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	var in struct {
+		Plan *string `json:"plan"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	if in.Plan != nil && !planNames[*in.Plan] {
+		return badRequest("choose a plan")
+	}
+	var out warehousePlan
+	err := s.db.QueryRow(c.UserContext(), `UPDATE warehouses SET plan=$2 WHERE id=$1 RETURNING id::text, plan`, id, in.Plan).Scan(&out.WarehouseID, &out.Plan)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(404, "warehouse not found")
+	}
+	if err != nil {
+		return err
+	}
+	return c.JSON(out)
+}

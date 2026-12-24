@@ -1025,3 +1025,5 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .plan-list li::before { content: "✓"; color: #2f8a57; font-weight: 800; }
 .plan-list li.is-off { color: var(--ink-soft); text-decoration: line-through; }
 .plan-list li.is-off::before { content: "–"; color: var(--ink-soft); }
+.plans-who { margin-top: 24px; }
+.plan-pick { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: .88rem; background: var(--card); }

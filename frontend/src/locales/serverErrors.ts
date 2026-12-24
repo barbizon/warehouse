@@ -19,6 +19,7 @@ const EXACT: Record<string, Key> = {
   'wrong username or password': 'srv.wrongUsernamePassword',
   'this account no longer exists': 'srv.accountGone',
   'the current password is wrong': 'srv.currentPasswordWrong',
+  'choose a plan': 'srv.choosePlan',
   "opening times on the same day overlap": 'srv.hoursOverlap',
   "at most 3 opening times a day": 'srv.hoursMax',
   "closing time must be after opening time": 'srv.hoursOrder',

@@ -1,5 +1,10 @@
+import { useState } from 'react'
+import { api } from '../../api'
+import { Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
 import type { Key } from '../../i18n'
+import type { Warehouse } from '../../types'
+import { useAction, useAsync } from '../../util'
 
 // Draft of future paid plans. Shown to the main admin only; nothing is charged or enforced yet.
 type Plan = {
@@ -22,8 +27,19 @@ const PLANS: Plan[] = [
   { key: 'pro', name: 'plans.pro', price: 79, itemsMonth: 150, activeItems: 200, salesMonth: 12, activeSales: 5, photos: 12, hours: true, news: true, tone: 'is-pro' },
 ]
 
-export default function PlansTab() {
+type WarehousePlan = { warehouse_id: string; plan: string | null }
+
+export default function PlansTab({ warehouses }: { warehouses: Warehouse[] }) {
   const { t } = useI18n()
+  const { data } = useAsync(() => api.get<WarehousePlan[]>('/platform/plans'), [])
+  const [changed, setChanged] = useState<Record<string, string | null>>({})
+  const act = useAction()
+  const planOf = (id: string) => (id in changed ? changed[id] : data?.find(x => x.warehouse_id === id)?.plan ?? null)
+  const move = (id: string, plan: string | null) =>
+    act.run(async () => {
+      const r = await api.patch<WarehousePlan>(`/platform/warehouses/${id}/plan`, { plan })
+      setChanged(c => ({ ...c, [id]: r.plan }))
+    })
   return (
     <section>
       <p className="msg plans-note">{t('plans.future')}</p>
@@ -46,6 +62,20 @@ export default function PlansTab() {
           </article>
         ))}
       </div>
+
+      <h2 className="home-label is-items plans-who">{t('plans.who')}</h2>
+      <Msg error={act.error} />
+      <ul className="inv-list">
+        {warehouses.map(w => (
+          <li key={w.id} className="inv-row">
+            <div className="inv-main"><strong><bdi>{w.name}</bdi></strong></div>
+            <select className="plan-pick" value={planOf(w.id) ?? ''} disabled={!data || act.busy} aria-label={`${t('plans.who')}: ${w.name}`} onChange={e => move(w.id, e.target.value || null)}>
+              <option value="">{t('plans.none')}</option>
+              {PLANS.map(p => <option key={p.key} value={p.key}>{t(p.name)}</option>)}
+            </select>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
