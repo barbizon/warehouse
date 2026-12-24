@@ -4,11 +4,12 @@ import { Gallery } from '../components/Gallery'
 import { categoryKey } from '../categories'
 import { useI18n } from '../i18n'
 import { RequestForm } from '../components/RequestForm'
+import { WarehouseBox } from '../components/WarehouseBox'
 import type { Item } from '../types'
 import { fmtDate, fmtPrice, useAsync } from '../util'
 
 export default function ItemPage({ id }: { id: string }) {
-  const { t, rich } = useI18n()
+  const { t } = useI18n()
   const { data: item, error, loading, reload } = useAsync(() => api.get<Item>(`/items/${id}`), [id])
 
   if (loading && !item) return <Loading />
@@ -29,9 +30,7 @@ export default function ItemPage({ id }: { id: string }) {
             {item.category && <> <Badge tone="muted">{t(categoryKey(item.category))}</Badge></>}
           </p>
           {item.description && <p className="prewrap" dir="auto">{item.description}</p>}
-          <p className="muted small">
-            {rich('itemPage.at', [c => <a href={`#/w/${item.warehouse_slug}`}><bdi>{c}</bdi></a>], { warehouse: item.warehouse_name })}
-          </p>
+          <WarehouseBox slug={item.warehouse_slug} name={item.warehouse_name} />
         </div>
       </div>
       {item.questions_allowed && <RequestForm

@@ -554,3 +554,19 @@ html { scroll-behavior: auto; }
 .float-search .search-bar { pointer-events: auto; border-radius: 14px; padding: 6px !important; padding-inline-start: 14px !important; background: #fff6f1; border: 1px solid #f3c9b4; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
 .float-search .search-bar input { padding: 8px 0; font-size: .95rem; }
 .float-search .search-bar .btn { border-radius: 10px; min-height: 36px; padding: 4px 18px; margin: 0; }
+
+/* Item page: the item's warehouse, details open on tap. */
+.wh-box { margin-top: 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.wh-box-head { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.wh-box-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: start; }
+.wh-box-toggle:disabled { cursor: default; opacity: 1; }
+.wh-box-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft, #fdece3); color: var(--accent); }
+.wh-box-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wh-box-chev { flex: none; color: var(--ink-soft); }
+.wh-box.is-open .wh-box-chev { transform: rotate(180deg); }
+.wh-box-more { flex: none; font-size: .85rem; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; }
+.wh-box-body { padding: 0 44px 12px 0; animation: wh-open .18s ease-out; }
+[dir="ltr"] .wh-box-body { padding: 0 0 12px 44px; }
+.wh-box-body p { margin: 0 0 6px; }
+.wh-box-tag { font-weight: 500; }
+@keyframes wh-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

@@ -125,6 +125,7 @@ export const he: Dict = {
   // Item page
   'itemPage.notFound': 'הפריט לא נמצא.',
   'itemPage.back': 'האוסף של {warehouse}',
+  'itemPage.moreItems': 'עוד פריטים',
   'itemPage.at': 'במחסן <0>{warehouse}</0>',
   'itemPage.askTitle': 'שאלו על הפריט',
   'itemPage.askPlaceholder': 'הפריט עדיין כאן? אפשר לשמור אותו בשבילי? מה המידות?',
