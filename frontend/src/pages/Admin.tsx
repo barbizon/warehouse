@@ -13,9 +13,10 @@ import NewsTab from './admin/NewsTab'
 import Openings from './admin/Openings'
 import Overview from './admin/Overview'
 import Platform from './admin/Platform'
+import PlansTab from './admin/PlansTab'
 import Profile from './admin/Profile'
 
-type TabKey = 'overview' | 'openings' | 'inventory' | 'hours' | 'news' | 'profile' | 'platform'
+type TabKey = 'overview' | 'openings' | 'inventory' | 'hours' | 'news' | 'profile' | 'platform' | 'plans'
 
 const sv = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
 const TAB_ICON: Record<TabKey, JSX.Element> = {
@@ -25,6 +26,7 @@ const TAB_ICON: Record<TabKey, JSX.Element> = {
   hours: <svg {...sv}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>,
   news: <svg {...sv}><path d="M3 11v2a2 2 0 0 0 2 2h2l6 4V5L7 9H5a2 2 0 0 0-2 2z" /><path d="M17 9a4 4 0 0 1 0 6" /></svg>,
   profile: <svg {...sv}><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg>,
+  plans: <svg {...sv}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>,
   platform: <svg {...sv}><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17.5" cy="9" r="2.5" /><path d="M16 14.3A5 5 0 0 1 21 19" /></svg>,
 }
 
@@ -71,10 +73,10 @@ function Shell({ user }: { user: User }) {
 
   const warehouses = list.data ?? []
   const wid = superadmin ? (warehouses.find(w => w.id === picked) ?? warehouses[0])?.id ?? '' : user.warehouse_id ?? ''
-  const tabs = superadmin ? [...TABS, { key: 'platform' as TabKey, label: 'tab.platform' as Key }] : TABS
+  const tabs = superadmin ? [...TABS, { key: 'platform' as TabKey, label: 'tab.platform' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }] : TABS
   // A disabled warehouse: its owner sees only the overview, with a notice.
   const disabled = !superadmin && user.warehouse_active === false
-  const active: TabKey = !wid ? 'platform' : disabled ? 'overview' : tab
+  const active: TabKey = !wid && tab !== 'plans' ? 'platform' : disabled ? 'overview' : tab
 
   return (
     <>
@@ -93,7 +95,7 @@ function Shell({ user }: { user: User }) {
       </header>
 
       <div className="tiles" role="tablist" aria-label={t('admin.sections')}>
-        {tabs.filter(x => wid || x.key === 'platform').map(x => (
+        {tabs.filter(x => wid || x.key === 'platform' || x.key === 'plans').map(x => (
           <button key={x.key} type="button" role="tab" aria-selected={active === x.key} className={active === x.key ? 'tile is-active' : 'tile'} disabled={disabled && x.key !== 'overview'} onClick={() => setTab(x.key)}>
             {TAB_ICON[x.key]}
             <span>{t(x.label)}</span>
@@ -111,6 +113,7 @@ function Shell({ user }: { user: User }) {
         {wid && active === 'news' && <NewsTab key={wid} wid={wid} />}
         {wid && active === 'profile' && <Profile key={wid} wid={wid} onSaved={superadmin ? list.reload : undefined} />}
         {superadmin && active === 'platform' && <Platform warehouses={warehouses} onChanged={list.reload} />}
+        {superadmin && active === 'plans' && <PlansTab />}
       </div>
     </>
   )
