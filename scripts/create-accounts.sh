@@ -4,7 +4,7 @@
 # the password the three new accounts should share. Change them later under Account.
 set -euo pipefail
 API="${API:-https://warehouse-api-ez9z.onrender.com/api/v1}"
-CREDS="$HOME/Documents/warehouse-admin-credentials.txt"
+CREDS="${CREDS:-$HOME/Documents/warehouse-admin-credentials.txt}"
 ADMIN_USERNAME=$(grep '^ADMIN_USERNAME=' "$CREDS" | cut -d= -f2-)
 ADMIN_PASSWORD=$(grep '^ADMIN_PASSWORD=' "$CREDS" | cut -d= -f2-)
 
