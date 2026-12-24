@@ -102,8 +102,8 @@ function List({ user, embedded, mine }: { user: User; embedded: boolean; mine: R
       {view === 'mine' && mine}
       {view === 'in' && <>
       <div className="chips req-filter" role="group" aria-label={t('adminReq.filter')}>
-        {(['all', 'pending', 'answered', 'closed'] as const).map(f => (
-          <button key={f} type="button" className={filter === f ? 'chip is-active' : 'chip'} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+        {(['pending', 'answered', 'closed'] as const).map(f => (
+          <button key={f} type="button" className={filter === f ? 'chip is-active' : 'chip'} aria-pressed={filter === f} onClick={() => setFilter(filter === f ? 'all' : f)}>
             {t(STATUS_LABEL[f])}
           </button>
         ))}
