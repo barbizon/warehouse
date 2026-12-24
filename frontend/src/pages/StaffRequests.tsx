@@ -122,10 +122,13 @@ function List({ user, embedded, mine }: { user: User; embedded: boolean; mine: R
                 <strong><bdi>{r.visitor_name}</bdi></strong>
                 <span className="muted small">
                   {r.item ? <a href={`#/item/${r.item.id}`}><bdi>{r.item.name}</bdi></a>
-                    : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a> : t('staffReq.general')} · {fmtDate(r.created_at)}
+                    : r.sale ? <a href={`#/sale/${r.sale.id}`}><bdi>{r.sale.name}</bdi></a> : t('staffReq.general')}
                 </span>
               </span>
-              <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+              <span className="req-state">
+                <Badge tone={TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
+                <span className="muted small">{fmtDate(r.created_at)}</span>
+              </span>
             </div>
             <p className="req-text req-bubble prewrap" dir="auto">{r.description}</p>
             {r.replies.map(rp => (

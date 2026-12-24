@@ -25,7 +25,7 @@ export default function Requests() {
     )
   }
   // Staff see the questions they asked, then the requests they answer.
-  if (user.role !== 'visitor') return <StaffRequests embedded mine={data && data.length > 0 ? <MyList list={data} /> : null} />
+  if (user.role !== 'visitor') return <StaffRequests embedded mine={data ? (data.length > 0 ? <MyList list={data} /> : <Empty>{t('requests.empty')}</Empty>) : <Loading />} />
 
   return (
     <>
