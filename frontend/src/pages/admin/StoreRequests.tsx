@@ -25,11 +25,12 @@ function RequestRow({ app, onDone }: { app: StoreApplication; onDone: () => void
     onDone()
   })
   return (
-    <li className="inv-row inv-wrap">
-      <span className="inv-initial" aria-hidden="true">{app.visitor_name.trim()[0]?.toUpperCase()}</span>
-      <div className="inv-text">
+    <li className="inv-row inv-wrap store-req-row">
+      <span className="inv-thumb inv-ic inv-initial" aria-hidden="true">{app.visitor_name.trim().charAt(0).toUpperCase()}</span>
+      <div className="inv-main">
         <strong>{app.store_name}</strong>
-        <span className="muted small">{app.visitor_name} · <bdi dir="ltr">{app.visitor_email}</bdi> · {fmtDate(app.created_at)}</span>
+        <span className="muted small">{app.visitor_name} · <bdi dir="ltr">{app.visitor_email}</bdi></span>
+        <span className="muted small">{fmtDate(app.created_at)}</span>
       </div>
       <div className="inv-more store-req">
         {app.note && <p className="prewrap small" dir="auto">{app.note}</p>}
