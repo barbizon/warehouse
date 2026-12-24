@@ -20,12 +20,17 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   })
 }
 
-/** Downscale to MAX_EDGE on the long edge and re-encode as JPEG. */
-export async function prepareImage(file: File): Promise<Blob> {
+/** Downscale to MAX_EDGE on the long edge and re-encode as JPEG. With square, crop the centre square first (profile photos). */
+export async function prepareImage(file: File, square?: number): Promise<Blob> {
   const img = await loadImage(file)
-  const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight))
-  const w = Math.max(1, Math.round(img.naturalWidth * scale))
-  const h = Math.max(1, Math.round(img.naturalHeight * scale))
+  const side = Math.min(img.naturalWidth, img.naturalHeight)
+  const sw = square ? side : img.naturalWidth
+  const sh = square ? side : img.naturalHeight
+  const sx = (img.naturalWidth - sw) / 2
+  const sy = (img.naturalHeight - sh) / 2
+  const scale = Math.min(1, (square ?? MAX_EDGE) / Math.max(sw, sh))
+  const w = Math.max(1, Math.round(sw * scale))
+  const h = Math.max(1, Math.round(sh * scale))
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -33,7 +38,7 @@ export async function prepareImage(file: File): Promise<Blob> {
   if (!ctx) throw new Error(translate('err.imageUnsupported'))
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, w, h)
-  ctx.drawImage(img, 0, 0, w, h)
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
   const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, 'image/jpeg', QUALITY))
   if (!blob) throw new Error(translate('err.imageProcess'))
   return blob
@@ -41,7 +46,7 @@ export async function prepareImage(file: File): Promise<Blob> {
 
 /** Shrinks the photo and saves it as the signed-in user's profile photo. */
 export async function uploadAvatar(file: File): Promise<string> {
-  const res = await api.avatar(await prepareImage(file))
+  const res = await api.avatar(await prepareImage(file, 400))
   return res.avatar_url
 }
 
