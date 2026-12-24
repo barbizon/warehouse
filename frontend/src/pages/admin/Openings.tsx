@@ -153,7 +153,11 @@ export default function Openings({ wid }: { wid: string }) {
             </span>
             <div className="inv-main">
               <strong>{ev.title}</strong>
-              <span className="muted small">{fmtRange(ev.starts_at, ev.ends_at)}{ev.coming_count > 0 && <> · {t('event.coming', { count: ev.coming_count })}</>}</span>
+              <span className="muted small inv-meta">
+                <span className={`inv-status is-${ev.status}`}>{t(STATUS_LABEL[ev.status])}</span>
+                <span>{fmtRange(ev.starts_at, ev.ends_at)}</span>
+                {ev.coming_count > 0 && <span>{t('event.coming', { count: ev.coming_count })}</span>}
+              </span>
             </div>
             {confirmId === ev.id ? (
               <div className="inv-confirm">
@@ -162,7 +166,6 @@ export default function Openings({ wid }: { wid: string }) {
               </div>
             ) : (
               <div className="inv-actions">
-                <span className={`inv-status is-${ev.status}`}>{t(STATUS_LABEL[ev.status])}</span>
                 <button type="button" className={openAtt === ev.id ? 'icon-btn is-on' : 'icon-btn'} aria-expanded={openAtt === ev.id} onClick={() => setOpenAtt(openAtt === ev.id ? '' : ev.id)}
                   aria-label={`${t('openings.attendance')}: ${ev.title}`} title={t('openings.attendance')}><PeopleIcon /></button>
                 <button type="button" className="icon-btn" onClick={() => setEditing(ev)} aria-label={`${t('common.edit')}: ${ev.title}`} title={t('common.edit')}><PencilIcon /></button>

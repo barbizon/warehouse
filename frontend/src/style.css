@@ -739,3 +739,10 @@ span.inv-status { cursor: default; }
 .inv-ic { display: grid; place-items: center; background: #fff4ee; color: var(--accent); }
 .inv-ic svg { width: 24px; height: 24px; }
 .inv-initial { border-radius: 50%; font-weight: 700; font-size: 1.2rem; }
+.inv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.inv-meta .inv-status { margin: 0; padding: 2px 8px; font-size: .7rem; }
+@media (max-width: 520px) {
+  .inv-row { gap: 10px; }
+  .inv-actions { gap: 0; }
+  .icon-btn { width: 32px; height: 32px; }
+}
