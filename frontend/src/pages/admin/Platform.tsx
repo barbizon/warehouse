@@ -17,6 +17,7 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
   const [address, setAddress] = useState('')
   const create = useAction()
   const toggle = useAction()
+  const [adding, setAdding] = useState(false)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -31,6 +32,7 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
       setTagline('')
       setDescription('')
       setAddress('')
+      setAdding(false)
       onChanged()
       return t('platform.created')
     })
@@ -47,8 +49,21 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
     })
 
   return (
-    <section aria-labelledby="pw-h">
-      <h2 id="pw-h">{t('platform.warehouses')}</h2>
+    <section aria-label={t('platform.warehouses')}>
+      {!adding && <button type="button" className="btn btn-sm platform-add" onClick={() => setAdding(true)}>{t('platform.newWarehouse')}</button>}
+      {!adding && <Msg ok={create.ok} />}
+      {adding && <form className="form panel" onSubmit={submit} noValidate>
+        <Field label={t('platform.slug')} hint={rich('platform.slugHint', [c => <bdi dir="ltr">{c}</bdi>])}><input dir="ltr" autoCapitalize="none" value={slug} onChange={e => setSlug(e.target.value)} /></Field>
+        <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
+        <Field label={t('common.tagline')}><input value={tagline} onChange={e => setTagline(e.target.value)} /></Field>
+        <Field label={t('common.address')}><input value={address} onChange={e => setAddress(e.target.value)} /></Field>
+        <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
+        <Msg error={create.error} />
+        <div className="row">
+          <button className="btn" type="submit" disabled={create.busy}>{create.busy ? t('common.creating') : t('platform.createWarehouse')}</button>
+          <button className="btn btn-ghost" type="button" onClick={() => { setAdding(false); create.reset() }}>{t('common.cancel')}</button>
+        </div>
+      </form>}
       {warehouses.length === 0 && <Empty>{t('platform.noWarehouses')}</Empty>}
       <Msg error={toggle.error} />
       <div className="stack">
@@ -67,16 +82,6 @@ function WarehousesSection({ warehouses, onChanged }: { warehouses: Warehouse[];
           </article>
         ))}
       </div>
-      <form className="form panel" onSubmit={submit} noValidate>
-        <h3>{t('platform.newWarehouse')}</h3>
-        <Field label={t('platform.slug')} hint={rich('platform.slugHint', [c => <bdi dir="ltr">{c}</bdi>])}><input dir="ltr" autoCapitalize="none" value={slug} onChange={e => setSlug(e.target.value)} /></Field>
-        <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
-        <Field label={t('common.tagline')}><input value={tagline} onChange={e => setTagline(e.target.value)} /></Field>
-        <Field label={t('common.address')}><input value={address} onChange={e => setAddress(e.target.value)} /></Field>
-        <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
-        <button className="btn" type="submit" disabled={create.busy}>{create.busy ? t('common.creating') : t('platform.createWarehouse')}</button>
-        <Msg error={create.error} ok={create.ok} />
-      </form>
     </section>
   )
 }
@@ -146,6 +151,7 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
   const [wid, setWid] = useState('')
   const [role, setRole] = useState<'owner' | 'superadmin'>('owner')
   const create = useAction()
+  const [adding, setAdding] = useState(false)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -159,22 +165,17 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
       setEmail('')
       setName('')
       setPassword('')
+      setAdding(false)
       reload()
       return t('platform.ownerCreated')
     })
   }
 
   return (
-    <section aria-labelledby="ps-h">
-      <h2 id="ps-h">{t('platform.staff')}</h2>
-      {loading && !data && <Loading />}
-      {error && <ErrorBox message={error} onRetry={reload} />}
-      {data && data.length === 0 && <Empty>{t('platform.noStaff')}</Empty>}
-      <div className="stack">
-        {data?.map(s => <StaffRow key={s.id} s={s} onChanged={reload} />)}
-      </div>
-      <form className="form panel" onSubmit={submit} noValidate>
-        <h3>{t('platform.newOwner')}</h3>
+    <section aria-label={t('platform.staff')}>
+      {!adding && <button type="button" className="btn btn-sm platform-add" onClick={() => setAdding(true)}>{t('platform.newOwner')}</button>}
+      {!adding && <Msg ok={create.ok} />}
+      {adding && <form className="form panel" onSubmit={submit} noValidate>
         <Field label={t('common.email')}><input type="email" dir="ltr" autoCapitalize="none" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></Field>
         <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
         <Field label={t('common.password')} hint={t('account.atLeast', { min: 10 })}><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
@@ -191,18 +192,37 @@ function StaffSection({ warehouses }: { warehouses: Warehouse[] }) {
             </select>
           </Field>
         )}
-        <button className="btn" type="submit" disabled={create.busy}>{create.busy ? t('common.creating') : t('platform.createOwner')}</button>
-        <Msg error={create.error} ok={create.ok} />
-      </form>
+        <Msg error={create.error} />
+        <div className="row">
+          <button className="btn" type="submit" disabled={create.busy}>{create.busy ? t('common.creating') : t('platform.createOwner')}</button>
+          <button className="btn btn-ghost" type="button" onClick={() => { setAdding(false); create.reset() }}>{t('common.cancel')}</button>
+        </div>
+      </form>}
+      {loading && !data && <Loading />}
+      {error && <ErrorBox message={error} onRetry={reload} />}
+      {data && data.length === 0 && <Empty>{t('platform.noStaff')}</Empty>}
+      <div className="stack">
+        {data?.map(s => <StaffRow key={s.id} s={s} onChanged={reload} />)}
+      </div>
     </section>
   )
 }
 
 export default function Platform({ warehouses, onChanged }: { warehouses: Warehouse[]; onChanged: () => void }) {
+  const { t } = useI18n()
+  const [view, setView] = useState<'warehouses' | 'staff'>('warehouses')
   return (
     <>
-      <WarehousesSection warehouses={warehouses} onChanged={onChanged} />
-      <StaffSection warehouses={warehouses} />
+      <div className="section-head tab-head">
+        <div className="seg" role="group">
+          {(['warehouses', 'staff'] as const).map(v => (
+            <button key={v} type="button" className={view === v ? 'is-active' : ''} aria-pressed={view === v} onClick={() => setView(v)}>
+              {t(v === 'warehouses' ? 'platform.warehouses' : 'platform.staff')}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === 'warehouses' ? <WarehousesSection warehouses={warehouses} onChanged={onChanged} /> : <StaffSection warehouses={warehouses} />}
     </>
   )
 }

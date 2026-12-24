@@ -633,3 +633,4 @@ html { scroll-behavior: auto; }
 @keyframes sent-in { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes sent-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sent-overlay, .sent-card, .sent-circle, .sent-tick { animation: none; stroke-dashoffset: 0; } }
+.platform-add { margin-bottom: 14px; }
