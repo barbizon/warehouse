@@ -1286,3 +1286,5 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .me-box .me .me-dot { inset: -2px auto auto -2px; }
 /* Admin: warehouse picker sits close to the tabs. */
 .page-head:has(+ .tiles) { margin-bottom: 16px; }
+/* Page content starts closer to the dotted line. */
+.top { margin-bottom: 14px; }
