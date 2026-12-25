@@ -1282,3 +1282,7 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .title-row .tab-desc { margin-top: 4px !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* Header row a little closer to the dotted line under it. */
 .top { padding-top: calc(14px + env(safe-area-inset-top)) !important; padding-bottom: 12px !important; }
+/* Dot on the avatar's outer top corner (physical sides; the logical rule above flips in RTL). */
+.me-box .me .me-dot { inset: -2px auto auto -2px; }
+/* Admin: warehouse picker sits close to the tabs. */
+.page-head:has(+ .tiles) { margin-bottom: 16px; }
