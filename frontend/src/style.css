@@ -1172,3 +1172,6 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 @media (min-width: 720px) {
   .tile-strip > :only-child { grid-column: span 2; }
 }
+/* Sections are split by space and their coloured heading pills only. */
+.home-sec + .home-sec { padding-top: 0; border-top: 0; }
+.home-sec { margin-bottom: 30px; }
