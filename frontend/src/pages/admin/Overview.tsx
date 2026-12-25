@@ -22,7 +22,6 @@ export default function Overview({ wid, onNavigate }: Props) {
   ] as const
   return (
     <>
-      <h2>{data.name}{!data.active && ` ${t('common.inactive')}`}</h2>
       {data.trusted && <p><TrustedBadge /></p>}
       <div className="stats">
         {cards.map(c => (
