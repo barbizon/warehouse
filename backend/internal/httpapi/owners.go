@@ -84,7 +84,7 @@ func (s *Server) applyForStore(c *fiber.Ctx) error {
 	}
 	admins, err := many(ctx, s, pgx.RowTo[string], `SELECT id::text FROM staff_accounts WHERE role='superadmin'`)
 	if err == nil {
-		err = s.enqueueStaff(ctx, admins, pushPayload{URL: "/#/admin", Text: map[string]pushText{
+		err = s.enqueueStaff(ctx, admins, pushPayload{URL: "/#/admin?tab=warehouses", Text: map[string]pushText{
 			"en": {Title: "New warehouse request", Body: name},
 			"he": {Title: "בקשה חדשה לפתיחת מחסן", Body: name},
 		}})
