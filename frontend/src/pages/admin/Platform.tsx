@@ -274,24 +274,10 @@ function StaffSection({ warehouses, adding, setAdding }: { warehouses: Warehouse
   )
 }
 
-/** Admin tab: every warehouse, with its owners, plan, limits and switches. */
+/** Admin tab: every warehouse (owners, plan, limits, switches) and the requests to open one. */
 export function WarehousesTab({ warehouses, onChanged }: { warehouses: Warehouse[]; onChanged: () => void }) {
   const { t } = useI18n()
-  const [adding, setAdding] = useState(false)
-  return (
-    <>
-      <div className="section-head tab-head tab-head-split">
-        <h2 className="tab-title">{t('platform.warehouses')}</h2>
-        {!adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newWarehouse')}</button>}
-      </div>
-      <WarehousesSection warehouses={warehouses} onChanged={onChanged} adding={adding} setAdding={setAdding} />
-    </>
-  )
-}
-
-export default function Platform({ warehouses, onChanged }: { warehouses: Warehouse[]; onChanged: () => void }) {
-  const { t } = useI18n()
-  const [view, setView] = useState<'staff' | 'requests'>('staff')
+  const [view, setView] = useState<'warehouses' | 'requests'>('warehouses')
   const [adding, setAdding] = useState(false)
   const pending = useAsync(() => api.get<StoreApplication[]>('/platform/store-applications'), [view])
   const count = pending.data?.length ?? 0
@@ -299,17 +285,32 @@ export default function Platform({ warehouses, onChanged }: { warehouses: Wareho
     <>
       <div className="section-head tab-head tab-head-split">
         <div className="seg" role="group">
-          {(['staff', 'requests'] as const).map(v => (
+          {(['warehouses', 'requests'] as const).map(v => (
             <button key={v} type="button" className={view === v ? 'is-active' : ''} aria-pressed={view === v} onClick={() => { setView(v); setAdding(false) }}>
-              {t(v === 'staff' ? 'platform.staff' : 'storeReq.tab')}
+              {t(v === 'warehouses' ? 'platform.warehouses' : 'storeReq.tab')}
               {v === 'requests' && count > 0 && <span className="seg-count">{count}</span>}
             </button>
           ))}
         </div>
-        {view === 'staff' && !adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newOwner')}</button>}
+        {view === 'warehouses' && !adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newWarehouse')}</button>}
       </div>
-      {view === 'staff' && <StaffSection warehouses={warehouses} adding={adding} setAdding={setAdding} />}
+      {view === 'warehouses' && <WarehousesSection warehouses={warehouses} onChanged={onChanged} adding={adding} setAdding={setAdding} />}
       {view === 'requests' && <StoreRequests onChanged={() => { onChanged(); pending.reload() }} />}
+    </>
+  )
+}
+
+/** Admin tab: the people with admin access (owners and main admins). */
+export default function Platform({ warehouses }: { warehouses: Warehouse[] }) {
+  const { t } = useI18n()
+  const [adding, setAdding] = useState(false)
+  return (
+    <>
+      <div className="section-head tab-head tab-head-split">
+        <h2 className="tab-title">{t('platform.staff')}</h2>
+        {!adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newOwner')}</button>}
+      </div>
+      <StaffSection warehouses={warehouses} adding={adding} setAdding={setAdding} />
     </>
   )
 }

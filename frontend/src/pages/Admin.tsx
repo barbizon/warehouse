@@ -93,7 +93,7 @@ function Shell({ user }: { user: User }) {
 
   const warehouses = list.data ?? []
   const wid = superadmin ? (warehouses.find(w => w.id === picked) ?? warehouses[0])?.id ?? '' : user.warehouse_id ?? ''
-  const tabs = superadmin ? [...TABS, { key: 'warehouses' as TabKey, label: 'platform.warehouses' as Key }, { key: 'platform' as TabKey, label: 'tab.platform' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }] : TABS
+  const tabs = superadmin ? [...TABS, { key: 'warehouses' as TabKey, label: 'platform.warehouses' as Key }, { key: 'platform' as TabKey, label: 'platform.staff' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }] : TABS
   // A disabled warehouse: its owner sees only the overview, with a notice.
   const disabled = !superadmin && user.warehouse_active === false
   const sysTab = (k: TabKey) => k === 'platform' || k === 'plans' || k === 'warehouses'
@@ -144,7 +144,7 @@ function Shell({ user }: { user: User }) {
         {wid && active === 'hours' && <HoursTab key={wid} wid={wid} />}
         {wid && active === 'profile' && <Profile key={wid} wid={wid} onSaved={superadmin ? list.reload : undefined} />}
         {superadmin && active === 'warehouses' && <WarehousesTab warehouses={warehouses} onChanged={list.reload} />}
-        {superadmin && active === 'platform' && <Platform warehouses={warehouses} onChanged={list.reload} />}
+        {superadmin && active === 'platform' && <Platform warehouses={warehouses} />}
         {superadmin && active === 'plans' && <PlansTab />}
       </div>
     </>
