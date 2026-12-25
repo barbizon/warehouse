@@ -6,10 +6,10 @@ import { useSession } from '../session'
 import { useAsked } from '../asked'
 import { RatingSummary, TrustedBadge } from './Trust'
 import type { WarehouseEvent } from '../types'
-import { fmtRange, useAction } from '../util'
+import { fmtRange, fmtSaleDay, fmtSaleHours, useAction } from '../util'
 import { Badge, Msg } from './Feedback'
 
-export function EventCard({ event, showWarehouse = false, compact = false, noImage = false }: { event: WarehouseEvent; showWarehouse?: boolean; compact?: boolean; noImage?: boolean }) {
+export function EventCard({ event, showWarehouse = false, compact = false, tile = false, noImage = false }: { event: WarehouseEvent; showWarehouse?: boolean; compact?: boolean; tile?: boolean; noImage?: boolean }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
   const [ev, setEv] = useState(event)
@@ -51,6 +51,37 @@ export function EventCard({ event, showWarehouse = false, compact = false, noIma
     <a className="int-btn int-solo" href={loginHref(currentPath())} aria-label={t('event.imComing')} title={t('event.imComing')}>{star}</a>
   ))
   const photo = !noImage && ev.image_url
+
+  // Home-page tile (two per row, like items): photo with the interested button and rating on it, then title,
+  // warehouse and the date on two lines, so no text is cut.
+  if (tile) {
+    return (
+      <article className={cancelled ? 'sale-tile is-cancelled' : 'sale-tile'}>
+        <div className="sale-tile-photo">
+          <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true">
+            {ev.image_url ? <img src={imageSrc(ev.image_url)} alt="" loading="lazy" /> : (
+              <span className="sale-tile-noimg"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg></span>
+            )}
+          </a>
+          {iconOnly}
+          {ev.warehouse_rating_count > 0 && <span className="card-rating"><RatingSummary avg={ev.warehouse_rating_avg} count={ev.warehouse_rating_count} /></span>}
+          {asked && <span className={`asked-tag is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>}
+        </div>
+        <div className="sale-tile-info">
+          <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
+          {showWarehouse && <p className="sale-tile-wh"><bdi>{ev.warehouse_name}</bdi>{ev.warehouse_trusted && <TrustedBadge />}</p>}
+          <p className="sale-tile-when">
+            {cancelled ? <Badge tone="warn">{t('event.cancelled')}</Badge> : <>
+              <span>{fmtSaleDay(ev.starts_at)}</span>
+              <span className="sale-tile-hours"><bdi dir="ltr">{fmtSaleHours(ev.starts_at, ev.ends_at)}</bdi></span>
+            </>}
+          </p>
+          {ev.coming_count > 0 && <p className="sale-tile-count">{t('event.coming', { count: ev.coming_count })}</p>}
+        </div>
+        <Msg error={act.error} />
+      </article>
+    )
+  }
 
   // Home-page row: poster, title and the button on top; date and interest on one line underneath, so the height never changes.
   if (compact) {

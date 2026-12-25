@@ -6,6 +6,18 @@ export function fmtDateTime(iso: string) {
   return new Date(iso).toLocaleString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
+/** Two-line sale date: the day ("Fri, 25 Dec") and the hours ("09:00 – 14:00"; a later end day is written out). */
+export function fmtSaleDay(start: string) {
+  return new Date(start).toLocaleDateString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+}
+export function fmtSaleHours(start: string, end: string | null) {
+  const time = (d: Date) => d.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })
+  const s = new Date(start)
+  if (!end) return time(s)
+  const e = new Date(end)
+  return s.toDateString() === e.toDateString() ? `${time(s)} – ${time(e)}` : `${time(s)} – ${fmtDateTime(end)}`
+}
+
 export function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' })
 }

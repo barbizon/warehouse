@@ -10,6 +10,10 @@
   --accent: #d4441a; /* 4.6:1 on white */
   --accent-soft: #fde8df;
   --accent-ink: #a8320f;
+  /* Sales: calm indigo (red reads as an alert); open now: green; the orange stays the brand colour. */
+  --sale: #3b55c4;
+  --sale-bg: #eef1fc;
+  --sale-ink: #2c429e;
   --dark: #16181d;
   --ok: #11734f;
   --ok-bg: #dcf3e8;
@@ -1110,11 +1114,40 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
   .tiles .tile span { overflow: visible; }
 }
 .link-label { font-size: .75rem; font-weight: 600; color: var(--ink-soft); }
-/* Home & warehouse page: open warehouses and sales sit on soft tinted panels (green / warm peach, matching their
-   headings), so the top of the page has the same visual weight as the photo grid below. Cards inside stay white. */
-.home-sec.tint-open, .home-sec.tint-sale { border-radius: 22px; padding: 12px 12px 14px; margin-inline: -8px; margin-bottom: 14px; }
-.home-sec.tint-open { background: linear-gradient(180deg, #e9f5ee 0%, #f4faf6 100%); }
-.home-sec.tint-sale { background: linear-gradient(180deg, #fcede4 0%, #fdf6f1 100%); }
-.home-sec.tint-open h2.home-label, .home-sec.tint-sale h2.home-label { background: #fff; }
-.home-sec.tint-open .card, .home-sec.tint-sale .card { border-color: transparent; box-shadow: 0 1px 2px rgba(30, 20, 10, .05), 0 6px 16px -10px rgba(30, 20, 10, .18); }
-.home-sec.tint-sale + .home-sec:not([class*='tint-']) { margin-top: 22px; }
+
+/* ---- Home: two-column tiles for open warehouses and sales, in the item grid's rhythm ---- */
+.home-sec { margin-bottom: 26px; }
+.home-sec + .home-sec { padding-top: 18px; border-top: 1px solid var(--line); }
+.home-label.is-sale { color: var(--sale); background: var(--sale-bg); }
+.home-label.is-sale::before { background: var(--sale); }
+
+/* Sale tile: photo like an item, interested button on it, date on two lines underneath. */
+.sale-tile { position: relative; min-width: 0; }
+.sale-tile-photo { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--sale-bg); }
+.sale-tile-photo > a, .sale-tile-photo img { display: block; width: 100%; height: 100%; }
+.sale-tile-photo img { object-fit: cover; }
+.sale-tile-noimg { width: 100%; height: 100%; display: grid; place-items: center; color: var(--sale); }
+.sale-tile .int-solo { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 2; }
+.sale-tile .int-solo .int-ic { width: 32px; height: 32px; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.14); }
+.sale-tile.is-cancelled .sale-tile-photo img { filter: grayscale(1); opacity: .6; }
+.sale-tile-info { padding: 8px 2px 0; display: grid; gap: 2px; }
+.sale-tile-info h3 { margin: 0; font-size: .88rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.sale-tile-info h3 a { color: inherit; text-decoration: none; }
+.sale-tile-wh { margin: 0; font-size: .76rem; color: var(--ink-soft); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sale-tile-when { margin: 4px 0 0; display: grid; font-size: .76rem; font-weight: 600; color: var(--sale-ink); line-height: 1.35; }
+.sale-tile-hours { font-weight: 500; color: var(--sale); }
+.sale-tile-count { margin: 2px 0 0; font-size: .72rem; color: var(--ink-soft); }
+
+/* Open-now tile: compact card on a whisper of green; status on the icon's line. */
+.open-tile { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 12px; border-radius: 14px; background: #f4faf6; border: 1px solid #e1efe6; color: inherit; text-decoration: none; }
+.open-tile:hover { border-color: #c8e3d2; }
+.open-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.open-tile-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: #fff; color: #2f8a57; flex: none; }
+.open-tile .open-st { font-size: .74rem; }
+.open-tile-name { font-size: .9rem; line-height: 1.3; overflow-wrap: anywhere; }
+.open-tile-addr { font-size: .76rem; color: var(--ink-soft); line-height: 1.3; }
+
+/* Sale colour on the sale page and in rows. */
+.event .eyebrow { background: var(--sale-bg); color: var(--sale-ink); }
+.sale-row-when { color: var(--sale); }
+.int-ic { color: var(--sale); }
