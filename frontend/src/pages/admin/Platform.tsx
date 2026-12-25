@@ -6,7 +6,7 @@ import { BellIcon, GaugeIcon, HomeIcon, KeyIcon, ShieldIcon, TrashIcon } from '.
 import { useI18n } from '../../i18n'
 import type { StaffAccount, StoreApplication, Warehouse } from '../../types'
 import { StoreRequests } from './StoreRequests'
-import { DefaultLimitsEditor, WarehouseLimitsEditor } from './LimitsEditor'
+import { WarehouseLimitsEditor } from './LimitsEditor'
 import { PlanPicker, usePlans } from './PlansTab'
 import { EMAIL_RE, useAction, useAsync } from '../../util'
 
@@ -92,7 +92,6 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
       onChanged()
     })
   const [limitsFor, setLimitsFor] = useState('')
-  const [editDefaults, setEditDefaults] = useState(false)
 
   return (
     <section aria-label={t('platform.warehouses')}>
@@ -110,9 +109,6 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
       </form>}
       {warehouses.length === 0 && <Empty>{t('platform.noWarehouses')}</Empty>}
       <Msg error={toggle.error || links.act.error} />
-      {editDefaults ? <DefaultLimitsEditor onDone={() => setEditDefaults(false)} /> : (
-        <button type="button" className="link-btn small limits-link" onClick={() => setEditDefaults(true)}><GaugeIcon /> {t('limits.defaults')}</button>
-      )}
       <ul className="inv-list">
         {warehouses.map(w => (
           <li key={w.id} className="inv-row inv-wrap">
@@ -175,7 +171,9 @@ function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: W
       <span className="inv-thumb inv-ic inv-initial" aria-hidden="true">{s.name.trim().charAt(0).toUpperCase()}</span>
       <div className="inv-main">
         <strong>{s.name}</strong>
-        <span className="muted small"><bdi dir="ltr">{s.email}</bdi></span>
+        <span className="muted small"><bdi dir="ltr">{s.email}</bdi>
+          {owner && <> · <span className={s.warehouses.length > s.max_warehouses ? 'wh-count is-over' : 'wh-count'}>{t('links.whCount', { n: s.warehouses.length, max: s.max_warehouses })}</span></>}
+        </span>
       </div>
       {mode === 'delete' ? (
         <div className="inv-confirm">

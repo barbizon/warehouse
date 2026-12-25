@@ -72,43 +72,6 @@ function usedOf(l: WarehouseLimits, k: keyof Limits): number {
   return { max_active_items: l.used.active_items, max_active_sales: l.used.active_sales, items_per_month: l.used.items_month, sales_per_month: l.used.sales_month, photos_per_post: 0, max_warehouses: l.used.warehouses }[k]
 }
 
-/** Platform defaults for every warehouse without its own numbers. */
-export function DefaultLimitsEditor({ onDone }: { onDone: () => void }) {
-  const { t } = useI18n()
-  const { data } = useAsync(() => api.get<Limits>('/platform/limits'), [])
-  const [vals, setVals] = useState<Record<string, string> | null>(null)
-  const act = useAction()
-  if (!data) return null
-  const v = vals ?? Object.fromEntries(KEYS.map(k => [k, String(data[k])]))
-  const save = (e: FormEvent) => {
-    e.preventDefault()
-    if (KEYS.some(k => v[k].trim() === '')) return act.fail(t('limits.invalid'))
-    const n = Number(v.max_warehouses)
-    if (n < 1 || n > 50) return act.fail(t('srv.warehousesRange'))
-    return act.run(async () => {
-      await api.put('/platform/limits', Object.fromEntries(KEYS.map(k => [k, Number(v[k])])))
-      onDone()
-    })
-  }
-  return (
-    <form className="form panel limits-form" onSubmit={save} noValidate>
-      <strong>{t('limits.defaults')}</strong>
-      <div className="limits-grid">
-        {KEYS.map(k => (
-          <Field key={k} label={t(`limits.${k}`)}>
-            <input inputMode="numeric" value={v[k]} onChange={e => setVals({ ...v, [k]: e.target.value.replace(/\D/g, '') })} />
-          </Field>
-        ))}
-      </div>
-      <div className="form-actions">
-        <button className="btn btn-sm" type="submit" disabled={act.busy}>{t('common.save')}</button>
-        <button className="btn btn-sm btn-ghost" type="button" onClick={onDone}>{t('common.cancel')}</button>
-      </div>
-      <Msg error={act.error} />
-    </form>
-  )
-}
-
 /** Owner's overview: what is left of each limit. */
 export function UsageLines({ wid }: { wid: string }) {
   const { t } = useI18n()

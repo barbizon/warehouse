@@ -1100,3 +1100,12 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 [dir='ltr'] .link-chips select.link-add { padding: 3px 10px 3px 22px; background-position: right 8px center; }
 .tab-title { font-size: 1rem; margin: 0; }
 .photo-count.is-over { color: var(--danger, #b42318); font-size: .8rem; font-weight: 700; }
+.wh-count { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.wh-count.is-over { color: var(--danger, #b42318); }
+/* Admin tiles: one row that scrolls sideways when there are more than fit (main admin has 8). */
+@media (max-width: 639px) {
+  .tiles { display: flex; overflow-x: auto; scrollbar-width: none; gap: 6px; margin-inline: -18px; padding-inline: 18px; }
+  .tiles::-webkit-scrollbar { display: none; }
+  .tiles .tile { flex: 1 0 auto; min-width: 64px; padding: 9px 8px 7px; font-size: .7rem; }
+  .tiles .tile span { overflow: visible; }
+}

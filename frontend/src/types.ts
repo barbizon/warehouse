@@ -126,6 +126,7 @@ export type StaffAccount = {
   role: 'owner' | 'superadmin'
   warehouse_id: string | null
   warehouses: { id: string; name: string }[]
+  max_warehouses: number
   created_at: string
 }
 

@@ -134,8 +134,6 @@ func (s *Server) App() *fiber.App {
 	platform.Delete("/staff/:id/warehouses/:wid", s.removeStaffWarehouse)
 	platform.Delete("/staff/:id", s.deleteStaff)
 	platform.Get("/store-applications", s.storeApplications)
-	platform.Get("/limits", s.getDefaultLimits)
-	platform.Put("/limits", s.setDefaultLimits)
 	platform.Get("/warehouses/:id/limits", s.platformWarehouseLimits)
 	platform.Put("/warehouses/:id/limits", s.setWarehouseLimits)
 	platform.Patch("/warehouses/:id/trusted", s.setWarehouseTrusted)

@@ -106,9 +106,11 @@ func (e *env) visitor(email string) string {
 }
 
 // warehouse creates a warehouse plus its owner and returns the warehouse and an owner token.
+// New warehouses start on Free; tests that do not test plans run on Pro.
 func (e *env) warehouse(admin, slug string) (Warehouse, string) {
 	var w Warehouse
 	e.do("POST", "/api/v1/platform/warehouses", admin, map[string]string{"slug": slug, "name": "WH " + slug}, 201, &w)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "pro"}, 200, nil)
 	e.do("POST", "/api/v1/platform/staff", admin, map[string]string{"email": slug + "-owner@example.com", "name": "Owner", "password": "owner-password", "warehouse_id": w.ID}, 201, nil)
 	return w, e.staffLogin(slug+"-owner@example.com", "owner-password")
 }
@@ -1046,7 +1048,15 @@ func TestOwnerManyWarehouses(t *testing.T) {
 	w1, owner := e.warehouse(admin, "alpha")
 	other, _ := e.warehouse(admin, "beta")
 
-	// One warehouse per owner by default.
+	// A new warehouse starts on Free: one warehouse per owner.
+	var fresh Warehouse
+	e.do("POST", "/api/v1/platform/warehouses", admin, map[string]string{"name": "Fresh"}, 201, &fresh)
+	var fl warehouseLimits
+	e.do("GET", "/api/v1/platform/warehouses/"+fresh.ID+"/limits", admin, nil, 200, &fl)
+	if fl.Plan == nil || *fl.Plan != "free" || fl.Limits.PhotosPerPost != 1 || fl.AllowHours {
+		t.Fatalf("new warehouse: plan %v limits %+v hours %v", fl.Plan, fl.Limits, fl.AllowHours)
+	}
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w1.ID+"/plan", admin, map[string]any{"plan": "free"}, 200, nil)
 	e.do("POST", "/api/v1/me/store-application", owner, map[string]string{"store_name": "Second"}, 403, nil)
 	e.do("PATCH", "/api/v1/platform/warehouses/"+w1.ID+"/plan", admin, map[string]any{"plan": "basic"}, 200, nil)
 	var l warehouseLimits

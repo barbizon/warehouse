@@ -180,7 +180,7 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 		return fiber.NewError(409, "this email is already used by a staff account")
 	}
 	var warehouseID string
-	err = tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name, description) VALUES($1,$2,$3) RETURNING id::text`, slug, name, note).Scan(&warehouseID)
+	err = tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name, description, `+freePlanCols+`) SELECT $1,$2,$3, `+freePlanVals+` RETURNING id::text`, slug, name, note).Scan(&warehouseID)
 	if isUniqueViolation(err) {
 		return fiber.NewError(409, "this web address is already used by another warehouse")
 	}
@@ -218,7 +218,7 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 func (s *Server) addOwnerWarehouse(c *fiber.Ctx, tx pgx.Tx, appID, ownerID, slug, name, note string) error {
 	ctx := c.UserContext()
 	var warehouseID string
-	err := tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name, description) VALUES($1,$2,$3) RETURNING id::text`, slug, name, note).Scan(&warehouseID)
+	err := tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name, description, `+freePlanCols+`) SELECT $1,$2,$3, `+freePlanVals+` RETURNING id::text`, slug, name, note).Scan(&warehouseID)
 	if isUniqueViolation(err) {
 		return fiber.NewError(409, "this web address is already used by another warehouse")
 	}

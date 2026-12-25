@@ -151,30 +151,6 @@ func validLimits(l Limits) error {
 // maxWarehouses is the most warehouses a limit can allow one owner.
 const maxWarehouses = 50
 
-func (s *Server) setDefaultLimits(c *fiber.Ctx) error {
-	var in Limits
-	if err := parseBody(c, &in); err != nil {
-		return err
-	}
-	if err := validLimits(in); err != nil {
-		return err
-	}
-	if _, err := s.db.Exec(c.UserContext(), `UPDATE platform_limits SET max_active_items=$1, max_active_sales=$2, items_per_month=$3, sales_per_month=$4, photos_per_post=$5, max_warehouses=$6`,
-		in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.MaxWarehouses); err != nil {
-		return err
-	}
-	return c.JSON(in)
-}
-
-func (s *Server) getDefaultLimits(c *fiber.Ctx) error {
-	var l Limits
-	if err := s.db.QueryRow(c.UserContext(), `SELECT max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, max_warehouses FROM platform_limits`).
-		Scan(&l.MaxActiveItems, &l.MaxActiveSales, &l.ItemsPerMonth, &l.SalesPerMonth, &l.PhotosPerPost, &l.MaxWarehouses); err != nil {
-		return err
-	}
-	return c.JSON(l)
-}
-
 // platformWarehouseLimits / setWarehouseLimits: the main admin's per-warehouse view and overrides.
 func (s *Server) platformWarehouseLimits(c *fiber.Ctx) error {
 	id := c.Params("id")
@@ -354,6 +330,13 @@ func (s *Server) checkPhotos(c *fiber.Ctx, n int) error {
 	}
 	return nil
 }
+
+// A new warehouse starts on the Free plan, with the plan's values copied onto it.
+const (
+	freePlanCols = `plan, price, max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, allow_hours, allow_notify, max_warehouses`
+	freePlanVals = `'free', p.price, p.max_active_items, p.max_active_sales, p.items_per_month, p.sales_per_month, p.photos_per_post, p.hours, p.notify, p.max_warehouses
+		FROM plans p WHERE p.key='free'`
+)
 
 // Plans (draft for future billing): the main admin moves any warehouse to a plan. Not enforced yet.
 var planNames = map[string]bool{"free": true, "basic": true, "pro": true, "custom": true}

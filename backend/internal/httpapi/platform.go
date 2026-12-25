@@ -42,7 +42,7 @@ func (s *Server) createWarehouse(c *fiber.Ctx) error {
 	}
 	in.Slug = slug
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
-		`INSERT INTO warehouses(slug, name, tagline, description, address) VALUES($1,$2,$3,$4,$5)
+		`INSERT INTO warehouses(slug, name, tagline, description, address, `+freePlanCols+`) SELECT $1,$2,$3,$4,$5, `+freePlanVals+`
 		RETURNING `+warehouseCols, in.Slug, in.Name, in.Tagline, in.Description, in.Address)
 	if isUniqueViolation(err) {
 		return fiber.NewError(409, "this web address is already used by another warehouse")
@@ -80,7 +80,9 @@ type staffAccount struct {
 	WarehouseID *string `json:"warehouse_id"`
 	// Warehouses: every warehouse an owner runs.
 	Warehouses []staffWarehouse `json:"warehouses"`
-	CreatedAt  time.Time        `json:"created_at"`
+	// MaxWarehouses: how many warehouses an owner may run (see ownerAllowance).
+	MaxWarehouses int       `json:"max_warehouses"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 type staffWarehouse struct {
@@ -90,7 +92,9 @@ type staffWarehouse struct {
 
 const staffSelect = `SELECT s.id::text, s.username, s.display_name, s.role, s.warehouse_id::text,
 	COALESCE((SELECT json_agg(json_build_object('id', w2.id::text, 'name', w2.name) ORDER BY sw.created_at)
-		FROM staff_warehouses sw JOIN warehouses w2 ON w2.id=sw.warehouse_id WHERE sw.staff_id=s.id), '[]'::json), s.created_at
+		FROM staff_warehouses sw JOIN warehouses w2 ON w2.id=sw.warehouse_id WHERE sw.staff_id=s.id), '[]'::json),
+	(SELECT CASE WHEN bool_or(w3.trusted) THEN 50 ELSE COALESCE(max(COALESCE(w3.max_warehouses, p.max_warehouses)), 1) END
+		FROM staff_warehouses sw JOIN warehouses w3 ON w3.id=sw.warehouse_id CROSS JOIN platform_limits p WHERE sw.staff_id=s.id), s.created_at
 	FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id `
 
 func (s *Server) listStaff(c *fiber.Ctx) error {
