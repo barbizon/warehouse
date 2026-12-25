@@ -37,7 +37,7 @@ export default function Home() {
   return (
     <>
       {openNow.length > 0 && (
-        <section aria-label={t('hours.openNow')} className="home-sec">
+        <section aria-label={t('hours.openNow')} className="home-sec tint-open">
           <h2 className="home-label is-open">{t('hours.openNow')}</h2>
           <div className="stack">
           {openNow.map(w => (
@@ -54,7 +54,7 @@ export default function Home() {
         </section>
       )}
       {events.length > 0 && (
-        <section aria-label={t('home.nextSale', { count: events.length })} className="home-sec">
+        <section aria-label={t('home.nextSale', { count: events.length })} className="home-sec tint-sale">
           <h2 className="home-label is-sale">{t('home.salesLabel')}</h2>
           <div className="stack">
             {events.slice(0, 3).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} compact />)}
