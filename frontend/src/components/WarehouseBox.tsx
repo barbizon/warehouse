@@ -24,9 +24,13 @@ export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
           <span className="wh-box-ic" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg>
           </span>
-          <span className="wh-box-name"><bdi>{name}</bdi></span>
-          {w?.trusted && <TrustedBadge />}
-          {hours && <OpenStatus hours={hours} />}
+          <span className="wh-box-text">
+            <span className="wh-box-line">
+              <span className="wh-box-name"><bdi>{name}</bdi></span>
+              {w?.trusted && <TrustedBadge />}
+            </span>
+            {hours && <OpenStatus hours={hours} />}
+          </span>
           {hasDetails && <span className="wh-box-chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span>}
         </button>
       </div>
