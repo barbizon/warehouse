@@ -133,7 +133,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
                 aria-label={`${t('limits.title')}: ${w.name}`} title={t('limits.title')}><GaugeIcon /></button>
             </div>
             <div className="inv-more">
-              <LinkChips label={t('links.owners')} items={owners.filter(o => o.warehouses.some(x => x.id === w.id))} options={owners} addLabel={t('links.addOwner')} busy={links.act.busy}
+              <LinkChips label={t('links.owners')} items={owners.filter(o => o.warehouses.some(x => x.id === w.id))} options={owners.filter(o => o.warehouses.length < o.max_warehouses)} addLabel={t('links.addOwner')} busy={links.act.busy}
                 onAdd={id => links.add(id, w.id)} onRemove={id => links.remove(id, w.id)} />
             </div>
             {limitsFor === w.id && <div className="inv-more"><WarehouseLimitsEditor wid={w.id} onDone={() => { setLimitsFor(''); plans.reload() }} /></div>}
@@ -174,7 +174,7 @@ function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: W
       <div className="inv-main">
         <strong>{s.name}</strong>
         <span className="muted small"><bdi dir="ltr">{s.email}</bdi>
-          {owner && <> · <span className={s.warehouses.length > s.max_warehouses ? 'wh-count is-over' : 'wh-count'}>{t('links.whCount', { n: s.warehouses.length, max: s.max_warehouses })}</span></>}
+          {owner && <> · <span className={s.warehouses.length > s.max_warehouses ? 'wh-count is-over' : 'wh-count'} title={s.warehouses.length >= s.max_warehouses ? t('links.atLimit') : undefined}>{t('links.whCount', { n: s.warehouses.length, max: s.max_warehouses })}</span></>}
         </span>
       </div>
       {mode === 'delete' ? (
@@ -203,7 +203,7 @@ function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: W
       )}
       {owner && (
         <div className="inv-more">
-          <LinkChips label={t('links.manages')} items={s.warehouses} options={warehouses} addLabel={t('links.addWarehouse')} busy={links.act.busy}
+          <LinkChips label={t('links.manages')} items={s.warehouses} options={s.warehouses.length < s.max_warehouses ? warehouses : []} addLabel={t('links.addWarehouse')} busy={links.act.busy}
             onAdd={id => links.add(s.id, id)} onRemove={id => links.remove(s.id, id)} />
         </div>
       )}

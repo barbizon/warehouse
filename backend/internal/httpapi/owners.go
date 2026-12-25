@@ -217,8 +217,15 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 // addOwnerWarehouse approves an owner's request for one more warehouse.
 func (s *Server) addOwnerWarehouse(c *fiber.Ctx, tx pgx.Tx, appID, ownerID, slug, name, note string) error {
 	ctx := c.UserContext()
+	have, allowed, err := s.ownerAllowance(ctx, ownerID)
+	if err != nil {
+		return err
+	}
+	if have >= allowed {
+		return fiber.NewError(403, "this owner reached their warehouse limit")
+	}
 	var warehouseID string
-	err := tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name, description, `+freePlanCols+`) SELECT $1,$2,$3, `+freePlanVals+` RETURNING id::text`, slug, name, note).Scan(&warehouseID)
+	err = tx.QueryRow(ctx, `INSERT INTO warehouses(slug, name, description, `+freePlanCols+`) SELECT $1,$2,$3, `+freePlanVals+` RETURNING id::text`, slug, name, note).Scan(&warehouseID)
 	if isUniqueViolation(err) {
 		return fiber.NewError(409, "this web address is already used by another warehouse")
 	}

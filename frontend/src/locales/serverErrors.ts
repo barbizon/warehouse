@@ -31,6 +31,7 @@ const EXACT: Record<string, Key> = {
   'photos per item or sale must be from 1 to 12': 'srv.photosRange',
   'warehouses per owner must be from 1 to 50': 'srv.warehousesRange',
   'an owner needs at least one warehouse': 'srv.ownerNeedsOne',
+  'this owner reached their warehouse limit': 'srv.ownerAtLimit',
   'owner or warehouse not found': 'srv.ownerOrWarehouseNotFound',
   'your plan allows no more warehouses': 'srv.noMoreWarehouses',
   'the main admin opens warehouses directly': 'srv.adminOpensDirectly',

@@ -1123,6 +1123,9 @@ func TestAdminLinksOwnerWarehouses(t *testing.T) {
 
 	var acc staffAccount
 	e.do("DELETE", "/api/v1/platform/staff/"+me.ID+"/warehouses/"+w1.ID, admin, nil, 400, nil) // keeps at least one
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w1.ID+"/plan", admin, map[string]any{"plan": "free"}, 200, nil)
+	e.do("POST", "/api/v1/platform/staff/"+me.ID+"/warehouses", admin, map[string]string{"warehouse_id": w2.ID}, 403, nil) // free: one warehouse
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w1.ID+"/plan", admin, map[string]any{"plan": "pro"}, 200, nil)
 	e.do("POST", "/api/v1/platform/staff/"+me.ID+"/warehouses", admin, map[string]string{"warehouse_id": w2.ID}, 200, &acc)
 	if len(acc.Warehouses) != 2 {
 		t.Fatalf("after add: %+v", acc)

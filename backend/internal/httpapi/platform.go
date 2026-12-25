@@ -171,7 +171,7 @@ func (s *Server) createStaff(c *fiber.Ctx) error {
 	return c.Status(201).JSON(acc)
 }
 
-// addStaffWarehouse: the main admin gives an owner one more warehouse (no limit applies to the main admin).
+// addStaffWarehouse: the main admin gives an owner one more warehouse, within the owner's warehouse limit.
 func (s *Server) addStaffWarehouse(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var in struct {
@@ -182,6 +182,13 @@ func (s *Server) addStaffWarehouse(c *fiber.Ctx) error {
 	}
 	if !isUUID(id) || !isUUID(in.WarehouseID) {
 		return fiber.NewError(404, "owner or warehouse not found")
+	}
+	have, allowed, err := s.ownerAllowance(c.UserContext(), id)
+	if err != nil {
+		return err
+	}
+	if have >= allowed {
+		return fiber.NewError(403, "this owner reached their warehouse limit")
 	}
 	tag, err := s.db.Exec(c.UserContext(), `INSERT INTO staff_warehouses(staff_id, warehouse_id)
 		SELECT s.id, w.id FROM staff_accounts s, warehouses w WHERE s.id=$1 AND s.role='owner' AND w.id=$2
