@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../api'
+import { api, imageSrc } from '../api'
 import { WarehouseLogo } from '../components/WarehouseLogo'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
@@ -13,7 +13,7 @@ import { RatingSummary, TrustedBadge } from '../components/Trust'
 
 const PAGE = 12
 
-type OpenWarehouse = { id: string; slug: string; name: string; address: string; trusted: boolean; logo_url: string; rating_avg: number; rating_count: number; hours: OpenRange[] }
+type OpenWarehouse = { id: string; slug: string; name: string; address: string; trusted: boolean; logo_url: string; rating_avg: number; rating_count: number; hours: OpenRange[]; photos: string[] }
 
 // One page with what a visitor comes for: a way to ask, the next sale, and what is for sale.
 export default function Home() {
@@ -52,6 +52,11 @@ export default function Home() {
                   {w.rating_count > 0 && <RatingSummary avg={w.rating_avg} count={w.rating_count} />}
                 </span>
               </span>
+              {w.photos.length > 0 && (
+                <span className="open-card-pics" aria-hidden="true">
+                  {w.photos.map(p => <img key={p} src={imageSrc(p)} alt="" loading="lazy" />)}
+                </span>
+              )}
             </a>
           ))}
           </div>
@@ -60,8 +65,8 @@ export default function Home() {
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })} className="home-sec">
           <h2 className="home-label is-sale">{t('home.salesLabel')}</h2>
-          <div className="stack">
-            {events.slice(0, 3).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} compact />)}
+          <div className="sale-grid">
+            {events.slice(0, 4).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} tile />)}
           </div>
         </section>
       )}

@@ -1203,3 +1203,19 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .sale-row-text { min-width: 0; }
 .sale-row-wh { display: block; }
 .sale-row-wh .trusted { display: inline-flex; vertical-align: middle; }
+
+/* Sales: two per row on phones (no swiping), short wide photo, so two sales take one row. */
+.sale-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sale-grid .sale-tile-photo { aspect-ratio: 16 / 10; }
+.sale-grid .sale-tile-info h3, .sale-grid .sale-tile-wh { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.sale-grid .sale-tile-wh .trusted { display: inline-flex; vertical-align: middle; }
+.sale-grid > .sale-tile:only-child { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+@media (min-width: 720px) { .sale-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } .sale-grid > .sale-tile:only-child { grid-column: span 2; } }
+@media (min-width: 1000px) { .sale-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Open-now card: its newest items as small photos. Alone in the row they sit at the end; in a half-width card, underneath. */
+.open-card { flex-wrap: wrap; }
+.open-card-pics { display: flex; gap: 6px; flex: none; }
+.open-card-pics img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #fff; }
+.tile-strip:has(> :nth-child(2)) .open-card-pics { flex-basis: 100%; }
+.tile-strip:has(> :nth-child(2)) .open-card-pics img { width: calc((100% - 12px) / 3); height: auto; aspect-ratio: 1; }
