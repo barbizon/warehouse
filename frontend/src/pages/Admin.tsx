@@ -3,7 +3,7 @@ import { api } from '../api'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import type { Key } from '../i18n'
-import { loginHref, navigate } from '../router'
+import { loginHref, navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
 import type { User, Warehouse } from '../types'
 import { useAsync } from '../util'
@@ -28,6 +28,8 @@ const TAB_ICON: Record<TabKey, JSX.Element> = {
   plans: <svg {...sv}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>,
   platform: <svg {...sv}><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17.5" cy="9" r="2.5" /><path d="M16 14.3A5 5 0 0 1 21 19" /></svg>,
 }
+
+const TAB_KEYS: TabKey[] = ['overview', 'openings', 'inventory', 'hours', 'profile', 'warehouses', 'platform', 'plans']
 
 const TABS: { key: TabKey; label: Key }[] = [
   { key: 'overview', label: 'tab.overview' },
@@ -74,8 +76,17 @@ function Shell({ user }: { user: User }) {
     api.put<User>('/me/warehouse', { warehouse_id: id }).then(updateUser, (e: Error) => setSwitchErr(e.message))
   }
   const list = useAsync(() => (superadmin ? api.get<Warehouse[]>('/platform/warehouses') : Promise.resolve([] as Warehouse[])), [superadmin])
-  const [picked, setPicked] = useState('')
-  const [tab, setTab] = useState<TabKey>('overview')
+  // The open tab and the main admin's chosen warehouse live in the address (#/admin?tab=…&w=…), so a refresh keeps them.
+  const { query } = useRoute()
+  const [picked, setPickedState] = useState(query.get('w') ?? '')
+  const [tab, setTabState] = useState<TabKey>(() => (TAB_KEYS.includes(query.get('tab') as TabKey) ? (query.get('tab') as TabKey) : 'overview'))
+  const remember = (k: TabKey, w: string) => {
+    const q = new URLSearchParams({ tab: k })
+    if (w) q.set('w', w)
+    history.replaceState(null, '', `#/admin?${q}`)
+  }
+  const setTab = (k: TabKey) => { setTabState(k); remember(k, picked) }
+  const setPicked = (w: string) => { setPickedState(w); remember(tab, w) }
 
   if (list.loading && !list.data) return <Loading />
   if (list.error) return <ErrorBox message={list.error} onRetry={list.reload} />
