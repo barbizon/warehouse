@@ -1249,3 +1249,11 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 
 /* Warehouse page: the owner's pencil next to the name. */
 .wh-title .wh-edit { margin-inline-start: auto; flex: none; }
+/* Open-now card: logo as tall as the three text lines; the newest items in a 2×2 square at the end. */
+.open-card .wh-logo { width: 64px; height: 64px; border-radius: 14px; }
+.tile-strip > .open-card:only-child { flex-wrap: nowrap; align-items: center; }
+.tile-strip > .open-card:only-child .open-card-pics { display: grid; grid-template-columns: repeat(2, 30px); grid-template-rows: repeat(2, 30px); gap: 4px; flex: none; align-self: center; }
+.tile-strip > .open-card:only-child .open-card-pics img,
+.tile-strip > .open-card:only-child .open-card-pics img:nth-child(3) { display: block; width: 30px; height: 30px; border-radius: 7px; }
+.tile-strip:has(> :nth-child(2)) .open-card .wh-logo { width: 48px; height: 48px; }
+.tile-strip:has(> :nth-child(2)) .open-card-pics img { width: calc((100% - 18px) / 4); }

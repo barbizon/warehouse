@@ -26,7 +26,7 @@ type WarehouseHours struct {
 	RatingAvg   float64     `json:"rating_avg"`
 	RatingCount int         `json:"rating_count"`
 	Hours       []OpenRange `json:"hours"`
-	// Photos: covers of its three newest items for sale, shown on the "open now" card.
+	// Photos: covers of its four newest items for sale, shown on the "open now" card.
 	Photos []string `json:"photos"`
 }
 
@@ -63,7 +63,7 @@ func (s *Server) allHours(c *fiber.Ctx) error {
 		(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 		(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 		ARRAY(SELECT i.photo_urls[1] FROM inventory_items i WHERE i.warehouse_id=w.id AND i.status='available' AND cardinality(i.photo_urls) > 0
-			ORDER BY i.created_at DESC LIMIT 3),
+			ORDER BY i.created_at DESC LIMIT 4),
 		h.weekday, to_char(h.opens, 'HH24:MI'), to_char(h.closes, 'HH24:MI')
 		FROM warehouse_hours h JOIN warehouses w ON w.id=h.warehouse_id
 		WHERE w.active AND (w.allow_hours OR w.trusted) ORDER BY w.name, w.id, h.weekday, h.opens`)
