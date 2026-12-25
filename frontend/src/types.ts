@@ -10,7 +10,7 @@ export type User = {
   warehouse_active?: boolean
   avatar_url?: string
   /** Owners: every warehouse they run (warehouse_id is the one they work on now) and how many they may run. */
-  warehouses?: { id: string; slug: string; name: string; active: boolean }[]
+  warehouses?: { id: string; slug: string; name: string; active: boolean; logo_url: string }[]
   max_warehouses?: number
 }
 

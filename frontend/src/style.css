@@ -1225,3 +1225,27 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
   .tile-strip > .open-card:only-child .open-card-pics img { width: 48px; height: 48px; }
 }
 .open-card-text { min-width: 110px; }
+
+/* Logo picker: the logo itself is the button, with a small camera badge. */
+.logo-upload { display: inline-grid; gap: 4px; flex: none; }
+.logo-upload-btn { position: relative; display: inline-block; cursor: pointer; border-radius: 14px; }
+.logo-upload-btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.logo-upload-btn.is-busy { opacity: .55; cursor: progress; }
+.logo-upload-badge { position: absolute; bottom: -4px; inset-inline-end: -4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; border: 2px solid #fff; }
+.logo-upload .wh-logo.is-lg { background: var(--bg-soft); }
+
+/* Admin profile: which warehouse is being edited, the owner's other warehouses, the logo row. */
+.wh-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+@media (min-width: 720px) { .wh-pick { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.wh-pick-card { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: .82rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: start; }
+.wh-pick-card bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wh-pick-card.is-on { border-color: #f3c9b4; background: #fff4ee; color: var(--accent-ink); }
+.wh-pick .msg { grid-column: 1 / -1; }
+.profile-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.profile-head > span:last-child { display: grid; }
+.profile-head strong { font-size: 1.05rem; }
+.profile-logo { display: flex; align-items: center; gap: 14px; }
+.profile-logo-text { display: grid; gap: 2px; justify-items: start; }
+
+/* Warehouse page: the owner's pencil next to the name. */
+.wh-title .wh-edit { margin-inline-start: auto; flex: none; }

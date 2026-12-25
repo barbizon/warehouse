@@ -4,7 +4,10 @@ import { api } from '../../api'
 import { ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
 import type { Warehouse } from '../../types'
-import { ImageField } from '../../components/ImageFields'
+import { LogoUpload } from '../../components/LogoUpload'
+import { WarehouseLogo } from '../../components/WarehouseLogo'
+import { useSession } from '../../session'
+import type { User } from '../../types'
 import { useAction, useAsync } from '../../util'
 
 function ProfileForm({ w, wid, onSaved }: { w: Warehouse; wid: string; onSaved?: () => void }) {
@@ -28,7 +31,14 @@ function ProfileForm({ w, wid, onSaved }: { w: Warehouse; wid: string; onSaved?:
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <ImageField label={t('profile.logo')} value={logo} onChange={setLogo} />
+      <div className="profile-logo">
+        <LogoUpload url={logo} onPicked={setLogo} />
+        <span className="profile-logo-text">
+          <strong>{t('profile.logo')}</strong>
+          <span className="muted small">{t('profile.logoHint')}</span>
+          {logo && <button type="button" className="link-btn small" onClick={() => setLogo('')}>{t('common.remove')}</button>}
+        </span>
+      </div>
       <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
       <Field label={t('common.tagline')}><input value={tagline} onChange={e => setTagline(e.target.value)} /></Field>
       <Field label={t('common.address')}><input value={address} onChange={e => setAddress(e.target.value)} /></Field>
@@ -46,7 +56,33 @@ export default function Profile({ wid, onSaved }: { wid: string; onSaved?: () =>
   if (error || !data) return <ErrorBox message={error || t('common.notFound')} onRetry={reload} />
   return (
     <>
-      <ProfileForm w={data} wid={wid} onSaved={onSaved} />
+      <OwnerWarehouses current={wid} />
+      <header className="profile-head">
+        <WarehouseLogo url={data.logo_url} />
+        <span><span className="muted small">{t('profile.editing')}</span><strong><bdi>{data.name}</bdi></strong></span>
+      </header>
+      <ProfileForm key={data.id + data.logo_url} w={data} wid={wid} onSaved={() => { reload(); onSaved?.() }} />
     </>
+  )
+}
+
+/** An owner of several warehouses picks which one to edit (it becomes the one they work on). */
+function OwnerWarehouses({ current }: { current: string }) {
+  const { t } = useI18n()
+  const { user, updateUser } = useSession()
+  const act = useAction()
+  const list = user?.role === 'owner' ? user.warehouses ?? [] : []
+  if (list.length < 2) return null
+  return (
+    <div className="wh-pick" role="group" aria-label={t('common.warehouse')}>
+      {list.map(w => (
+        <button key={w.id} type="button" className={w.id === current ? 'wh-pick-card is-on' : 'wh-pick-card'} aria-pressed={w.id === current} disabled={act.busy}
+          onClick={() => w.id !== current && act.run(async () => { updateUser(await api.put<User>('/me/warehouse', { warehouse_id: w.id })) })}>
+          <WarehouseLogo url={w.logo_url} className="is-sm" />
+          <bdi>{w.name}</bdi>
+        </button>
+      ))}
+      <Msg error={act.error} />
+    </div>
   )
 }

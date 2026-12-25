@@ -1,6 +1,9 @@
 import { api, imageSrc } from '../api'
 import { EventCard } from '../components/EventCard'
 import { WarehouseLogo } from '../components/WarehouseLogo'
+import { LogoUpload } from '../components/LogoUpload'
+import { navigate } from '../router'
+import type { User } from '../types'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import { ItemCard } from '../components/ItemCard'
@@ -16,7 +19,7 @@ type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; hours: Open
 
 export default function WarehousePage({ slug }: { slug: string }) {
   const { t } = useI18n()
-  const { user } = useSession()
+  const { user, updateUser } = useSession()
   const { data, error, loading, reload } = useAsync<Data>(async () => {
     const [w, events, items, hours] = await Promise.all([
       api.get<Warehouse>(`/warehouses/${slug}`),
@@ -30,13 +33,25 @@ export default function WarehousePage({ slug }: { slug: string }) {
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error || t('wh.notFound')} onRetry={reload} />
   const { w, events, items, hours } = data
+  // The warehouse's owner (or the main admin) edits it from here: logo straight away, the rest in the admin profile.
+  const mine = user?.role === 'superadmin' || (user?.role === 'owner' && !!user.warehouses?.some(x => x.id === w.id))
+  const editProfile = async () => {
+    if (user?.role === 'owner' && user.warehouse_id !== w.id) updateUser(await api.put<User>('/me/warehouse', { warehouse_id: w.id }))
+    navigate(user?.role === 'superadmin' ? `/admin?tab=profile&w=${w.id}` : '/admin?tab=profile')
+  }
 
   return (
     <>
       <header className="page-head">
         <div className="wh-title">
-          {w.logo_url && <WarehouseLogo url={w.logo_url} className="is-lg" />}
+          {mine ? <LogoUpload url={w.logo_url} onPicked={async url => {
+            await api.put(`/admin/warehouses/${w.id}`, { name: w.name, tagline: w.tagline, description: w.description, address: w.address, logo_url: url })
+            reload()
+          }} /> : w.logo_url && <WarehouseLogo url={w.logo_url} className="is-lg" />}
           <h1>{w.name}</h1>
+          {mine && <button type="button" className="icon-btn wh-edit" aria-label={t('profile.edit')} title={t('profile.edit')} onClick={editProfile}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m14 6 4 4" /></svg>
+          </button>}
         </div>
         {w.trusted && <TrustedBadge />}
         {w.tagline && <p className="tagline"><bdi>{w.tagline}</bdi></p>}

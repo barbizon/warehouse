@@ -284,6 +284,7 @@ type ownedWarehouse struct {
 	Slug   string `json:"slug"`
 	Name   string `json:"name"`
 	Active bool   `json:"active"`
+	Logo   string `json:"logo_url"`
 }
 
 func (s *Server) staffUser(ctx context.Context, where string, arg any) (userJSON, string, error) {
@@ -293,7 +294,7 @@ func (s *Server) staffUser(ctx context.Context, where string, arg any) (userJSON
 		FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id WHERE `+where, arg).
 		Scan(&u.ID, &u.Name, &u.Role, &u.Email, &u.WarehouseID, &u.WarehouseSlug, &u.WarehouseActive, &hash, &u.AvatarURL)
 	if err == nil && u.Role == roleOwner {
-		u.Warehouses, err = many(ctx, s, pgx.RowToStructByPos[ownedWarehouse], `SELECT w.id::text, w.slug, w.name, w.active
+		u.Warehouses, err = many(ctx, s, pgx.RowToStructByPos[ownedWarehouse], `SELECT w.id::text, w.slug, w.name, w.active, w.logo_url
 			FROM staff_warehouses sw JOIN warehouses w ON w.id=sw.warehouse_id WHERE sw.staff_id=$1 ORDER BY sw.created_at, w.name`, u.ID)
 		if err == nil {
 			_, u.MaxWarehouses, err = s.ownerAllowance(ctx, u.ID)
