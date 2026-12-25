@@ -6,7 +6,7 @@ import { REQUESTS_SEEN } from '../pages/StaffRequests'
 import { navigate, useRoute } from '../router'
 import { isStaff, useSession } from '../session'
 import { Avatar } from './Avatar'
-import { GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, InfoIcon, LogoutIcon, ShieldIcon, PlusIcon, SearchIcon, UserIcon } from './Icons'
+import { BellIcon, GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, InfoIcon, LogoutIcon, ShieldIcon, PlusIcon, SearchIcon, UserIcon } from './Icons'
 import { setFavoritesUser, useFavorites } from '../favorites'
 import { PostWizard } from './PostWizard'
 import { SearchBar } from '../pages/Search'
@@ -160,6 +160,7 @@ function MeMenu({ unseen }: { unseen: number }) {
               </>
             )}
             {user?.role === 'visitor' && <a role="menuitem" href="#/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.requests')}</a>}
+            {user && <a role="menuitem" href="#/notifications"><span className="me-ic"><BellIcon /></span>{t('push.title')}</a>}
             {user && <a role="menuitem" href="#/account"><span className="me-ic"><GearIcon /></span>{t('nav.account')}</a>}
 {user &&             <a role="menuitem" href="#/favorites"><span className="me-ic"><HeartIcon /></span>{t('fav.title')}{favCount > 0 && <span className="me-count me-count-soft">{favCount}</span>}</a>}
             <a role="menuitem" href="#/about"><span className="me-ic"><InfoIcon /></span>{t('nav.about')}</a>

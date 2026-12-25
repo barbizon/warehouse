@@ -119,10 +119,10 @@ func (s *Server) testPush(c *fiber.Ctx) error {
 	}}
 	var err error
 	if vid != nil {
-		err = s.enqueue(c.UserContext(), []string{*vid}, p)
+		err = s.enqueue(c.UserContext(), "", []string{*vid}, p)
 	} else {
 		p.URL = "/#/admin/requests"
-		err = s.enqueueStaff(c.UserContext(), []string{*sid}, p)
+		err = s.enqueueStaff(c.UserContext(), "", []string{*sid}, p)
 	}
 	if err != nil {
 		return err

@@ -265,7 +265,7 @@ func (s *Server) notifyNewOpening(ctx context.Context, ev Event) {
 	ids, err := s.warehouseFollowers(ctx, ev.WarehouseID)
 	if err == nil {
 		at := ev.StartsAt.In(israelTime)
-		err = s.enqueue(ctx, ids, pushPayload{URL: "/#/w/" + ev.WarehouseSlug, Text: map[string]pushText{
+		err = s.enqueue(ctx, "new_sale", ids, pushPayload{URL: "/#/w/" + ev.WarehouseSlug, Text: map[string]pushText{
 			"en": {Title: ev.WarehouseName + ": new opening day", Body: ev.Title + " — " + at.Format("Mon 2 Jan, 15:04")},
 			"he": {Title: ev.WarehouseName + ": יום פתיחה חדש", Body: ev.Title + " — " + at.Format("02.01 בשעה 15:04")},
 		}})

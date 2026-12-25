@@ -1348,3 +1348,9 @@ main.main > .home-sec:first-child { margin-top: 12px !important; }
 .open-stack .open-card-pics { display: grid; grid-template-columns: repeat(2, 30px); grid-template-rows: repeat(2, 30px); gap: 4px; flex: none; }
 .open-stack .open-card-pics img { display: block; width: 30px; height: 30px; border-radius: 7px; }
 @media (max-width: 480px) { .open-stack .open-card-pics img:nth-child(3) { display: block; } }
+
+/* My notifications: device status line, and the "turned off by the site" note. */
+.notif-device { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: #f5faf7; border: 1px solid #e1efe6; font-size: .85rem; font-weight: 600; color: #22603d; }
+.notif-device-dot { width: 8px; height: 8px; border-radius: 50%; background: #2f8a57; }
+.notif-device .link-btn { margin-inline-start: auto; font-size: .8rem; }
+.notif-site-off { color: var(--danger, #b42318) !important; font-weight: 600; }

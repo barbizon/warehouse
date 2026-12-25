@@ -97,6 +97,8 @@ func (s *Server) App() *fiber.App {
 	api.Post("/push/subscriptions", s.requireAny, s.subscribePush)
 	api.Delete("/push/subscriptions", s.requireAny, s.unsubscribePush)
 	api.Post("/push/test", s.requireAny, s.testPush)
+	api.Get("/me/notifications", s.requireAny, s.myNotifyPrefs)
+	api.Put("/me/notifications/:kind", s.requireAny, s.setMyNotifyPref)
 
 	staff := api.Group("/admin", s.requireStaff)
 	staff.Post("/images", s.uploadImage)

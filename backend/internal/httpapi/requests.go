@@ -125,7 +125,7 @@ func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
 			if about != nil {
 				title = map[string]string{"en": "Question about " + about.Name, "he": "שאלה על " + about.Name}
 			}
-			err = s.enqueueStaff(ctx, ids, pushPayload{URL: "/#/admin/requests", Text: map[string]pushText{
+			err = s.enqueueStaff(ctx, kind, ids, pushPayload{URL: "/#/admin/requests", Text: map[string]pushText{
 				"en": {Title: title["en"], Body: truncate(r.Description, 140)},
 				"he": {Title: title["he"], Body: truncate(r.Description, 140)},
 			}})
@@ -249,7 +249,7 @@ func (s *Server) replyRequest(c *fiber.Ctx) error {
 	}
 	if !s.notifyOn(c.UserContext(), "request_reply") {
 		// switched off by the main admin
-	} else if err = s.enqueue(c.UserContext(), []string{visitor}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
+	} else if err = s.enqueue(c.UserContext(), "request_reply", []string{visitor}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
 		"en": {Title: warehouseName + " has an answer for you", Body: truncate(in.Message, 140)},
 		"he": {Title: "תשובה חדשה מ" + warehouseName, Body: truncate(in.Message, 140)},
 	}}); err != nil {

@@ -51,16 +51,17 @@ func (p pushPayload) forDevice(lang string) ([]byte, error) {
 const maxPushAttempts = 5
 
 // enqueue stores one notification job per visitor; delivery happens in the background worker.
-func (s *Server) enqueue(ctx context.Context, visitorIDs []string, p pushPayload) error {
-	return s.queueJobs(ctx, "visitor_id", visitorIDs, p)
+// kind is the notification kind: people who switched it off for themselves are skipped ("" = always sent, e.g. the device test).
+func (s *Server) enqueue(ctx context.Context, kind string, visitorIDs []string, p pushPayload) error {
+	return s.queueJobs(ctx, kind, "visitor_id", visitorIDs, p)
 }
 
 // enqueueStaff stores one notification job per staff account.
-func (s *Server) enqueueStaff(ctx context.Context, staffIDs []string, p pushPayload) error {
-	return s.queueJobs(ctx, "staff_id", staffIDs, p)
+func (s *Server) enqueueStaff(ctx context.Context, kind string, staffIDs []string, p pushPayload) error {
+	return s.queueJobs(ctx, kind, "staff_id", staffIDs, p)
 }
 
-func (s *Server) queueJobs(ctx context.Context, column string, ids []string, p pushPayload) error {
+func (s *Server) queueJobs(ctx context.Context, kind, column string, ids []string, p pushPayload) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -68,7 +69,8 @@ func (s *Server) queueJobs(ctx context.Context, column string, ids []string, p p
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(ctx, `INSERT INTO notification_jobs(`+column+`, payload) SELECT unnest($1::uuid[]), $2::jsonb`, ids, payload)
+	_, err = s.db.Exec(ctx, `INSERT INTO notification_jobs(`+column+`, payload) SELECT id, $2::jsonb FROM unnest($1::uuid[]) AS id
+		WHERE NOT EXISTS (SELECT 1 FROM notification_prefs n WHERE n.`+column+`=id AND n.kind=$3 AND NOT n.enabled)`, ids, payload, kind)
 	if err != nil {
 		return err
 	}

@@ -509,7 +509,7 @@ func TestPushWorkerDropsExpiredSubscriptions(t *testing.T) {
 	}
 	var vid string
 	_ = e.pool.QueryRow(ctx, `SELECT id::text FROM visitors`).Scan(&vid)
-	if err = e.srv.enqueue(ctx, []string{vid}, pushPayload{URL: "/", Text: map[string]pushText{"en": {Title: "t", Body: "b"}}}); err != nil {
+	if err = e.srv.enqueue(ctx, "", []string{vid}, pushPayload{URL: "/", Text: map[string]pushText{"en": {Title: "t", Body: "b"}}}); err != nil {
 		t.Fatal(err)
 	}
 	e.srv.ProcessNotifications(ctx)
@@ -1183,4 +1183,43 @@ func TestNotificationSettings(t *testing.T) {
 	}
 	_, owner := e.warehouse(admin, "alpha")
 	e.do("GET", "/api/v1/platform/notifications", owner, nil, 403, nil)
+}
+
+func TestMyNotificationPrefs(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	v := e.visitor("v@example.com")
+	var mine []myNotifySetting
+	e.do("GET", "/api/v1/me/notifications", v, nil, 200, &mine)
+	if len(mine) != 3 || mine[0].Kind != "new_sale" || !mine[0].Enabled || mine[1].SiteEnabled {
+		t.Fatalf("visitor defaults: %+v", mine)
+	}
+	e.do("PUT", "/api/v1/me/notifications/new_request", v, map[string]any{"enabled": false}, 404, nil) // not a visitor kind
+	e.do("PUT", "/api/v1/me/notifications/request_reply", v, map[string]any{"enabled": false}, 204, nil)
+	e.do("GET", "/api/v1/me/notifications", v, nil, 200, &mine)
+	if mine[2].Enabled {
+		t.Fatalf("not saved: %+v", mine)
+	}
+	// The switched-off kind is not queued for that visitor; the device test still is.
+	var vid string
+	if err := e.pool.QueryRow(context.Background(), `SELECT id::text FROM visitors WHERE email='v@example.com'`).Scan(&vid); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := e.srv.enqueue(ctx, "request_reply", []string{vid}, pushPayload{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.srv.enqueue(ctx, "", []string{vid}, pushPayload{}); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := e.pool.QueryRow(ctx, `SELECT count(*) FROM notification_jobs WHERE visitor_id=$1`, vid).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("jobs %d %v", n, err)
+	}
+	var staff []myNotifySetting
+	e.do("GET", "/api/v1/me/notifications", admin, nil, 200, &staff)
+	if len(staff) != 1 || staff[0].Kind != "warehouse_request" {
+		t.Fatalf("admin kinds: %+v", staff)
+	}
+	e.do("PUT", "/api/v1/me/notifications/warehouse_request", admin, map[string]any{"enabled": false}, 204, nil)
 }

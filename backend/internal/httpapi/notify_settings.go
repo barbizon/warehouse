@@ -62,7 +62,7 @@ func (s *Server) notifyNewItem(ctx context.Context, it Item) {
 	}
 	ids, err := s.warehouseFollowers(ctx, it.WarehouseID)
 	if err == nil {
-		err = s.enqueue(ctx, ids, pushPayload{URL: "/#/item/" + it.ID, Text: map[string]pushText{
+		err = s.enqueue(ctx, "new_item", ids, pushPayload{URL: "/#/item/" + it.ID, Text: map[string]pushText{
 			"en": {Title: it.WarehouseName + ": new item", Body: it.Name},
 			"he": {Title: it.WarehouseName + ": פריט חדש", Body: it.Name},
 		}})
@@ -77,4 +77,60 @@ func (s *Server) warehouseFollowers(ctx context.Context, warehouseID string) ([]
 	return many(ctx, s, pgx.RowTo[string], `SELECT DISTINCT p.visitor_id::text FROM push_subscriptions p WHERE p.visitor_id IN (
 		SELECT a.visitor_id FROM attendance a JOIN opening_events e ON e.id=a.event_id WHERE e.warehouse_id=$1
 		UNION SELECT visitor_id FROM item_requests WHERE warehouse_id=$1)`, warehouseID)
+}
+
+// The kinds each role can receive, so each person sees only switches that matter to them.
+var kindsByRole = map[string][]string{
+	roleVisitor:    {"new_sale", "new_item", "request_reply"},
+	roleOwner:      {"new_request", "item_question"},
+	roleSuperadmin: {"warehouse_request"},
+}
+
+type myNotifySetting struct {
+	Kind        string `json:"kind"`
+	Enabled     bool   `json:"enabled"`
+	SiteEnabled bool   `json:"site_enabled"`
+}
+
+// myNotifyPrefs: the signed-in person's switches; site_enabled false means the main admin turned that kind off for everyone.
+func (s *Server) myNotifyPrefs(c *fiber.Ctx) error {
+	vid, sid := pushOwner(c)
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[myNotifySetting], `SELECT k.kind,
+		COALESCE((SELECT p.enabled FROM notification_prefs p WHERE p.kind=k.kind AND (p.visitor_id=$2 OR p.staff_id=$3)), true),
+		COALESCE((SELECT n.enabled FROM notification_settings n WHERE n.kind=k.kind), true)
+		FROM unnest($1::text[]) WITH ORDINALITY AS k(kind, pos) ORDER BY k.pos`, kindsByRole[currentClaims(c).Role], vid, sid)
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+func (s *Server) setMyNotifyPref(c *fiber.Ctx) error {
+	kind := c.Params("kind")
+	known := false
+	for _, k := range kindsByRole[currentClaims(c).Role] {
+		known = known || k == kind
+	}
+	if !known {
+		return fiber.NewError(404, "unknown notification")
+	}
+	var in struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if err := c.BodyParser(&in); err != nil || in.Enabled == nil {
+		return fiber.NewError(400, "enabled is required")
+	}
+	vid, sid := pushOwner(c)
+	q := `INSERT INTO notification_prefs(visitor_id, kind, enabled) VALUES($1,$2,$3)
+		ON CONFLICT (visitor_id, kind) WHERE visitor_id IS NOT NULL DO UPDATE SET enabled=EXCLUDED.enabled`
+	id := vid
+	if sid != nil {
+		q = `INSERT INTO notification_prefs(staff_id, kind, enabled) VALUES($1,$2,$3)
+		ON CONFLICT (staff_id, kind) WHERE staff_id IS NOT NULL DO UPDATE SET enabled=EXCLUDED.enabled`
+		id = sid
+	}
+	if _, err := s.db.Exec(c.UserContext(), q, *id, kind, *in.Enabled); err != nil {
+		return err
+	}
+	return c.SendStatus(204)
 }

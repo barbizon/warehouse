@@ -22,9 +22,14 @@ export async function getPushState(): Promise<PushState> {
   if (!supported()) return 'unsupported'
   if (!VAPID) return 'unconfigured'
   if (Notification.permission === 'denied') return 'blocked'
-  const reg = await navigator.serviceWorker.getRegistration()
-  const sub = await reg?.pushManager.getSubscription()
-  return sub && Notification.permission === 'granted' ? 'enabled' : 'disabled'
+  if (Notification.permission !== 'granted') return 'disabled'
+  // Already allowed: make sure this device is subscribed and tied to whoever is signed in now, without asking again.
+  try {
+    await enablePush()
+    return 'enabled'
+  } catch {
+    return 'disabled'
+  }
 }
 
 export async function enablePush(): Promise<void> {

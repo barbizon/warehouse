@@ -1,3 +1,4 @@
+import Notifications from './pages/Notifications'
 import { useEffect, useRef } from 'react'
 import { Layout } from './components/Layout'
 import { Loading } from './components/Feedback'
@@ -45,6 +46,7 @@ function Routes() {
   if (a === 'login' && p.length === 1) return <Login />
   if (a === 'register' && p.length === 1) return <Register />
   if (a === 'account' && p.length === 1) return <Account />
+  if (a === 'notifications' && p.length === 1) return <Notifications />
   if (a === 'admin' && p.length === 1) return <Admin />
 
   return (
