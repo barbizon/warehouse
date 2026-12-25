@@ -1167,3 +1167,20 @@ func TestWarehouseLogo(t *testing.T) {
 		t.Fatalf("logo not removed: %+v", got)
 	}
 }
+
+func TestNotificationSettings(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	var list []notifySetting
+	e.do("GET", "/api/v1/platform/notifications", admin, nil, 200, &list)
+	if len(list) != len(notifyKinds) || list[0].Kind != "new_sale" || !list[0].Enabled || list[1].Kind != "new_item" || list[1].Enabled {
+		t.Fatalf("defaults: %+v", list)
+	}
+	e.do("PUT", "/api/v1/platform/notifications/new_sale", admin, map[string]any{"enabled": false}, 200, nil)
+	e.do("PUT", "/api/v1/platform/notifications/nope", admin, map[string]any{"enabled": false}, 404, nil)
+	if e.srv.notifyOn(context.Background(), "new_sale") {
+		t.Fatal("new_sale still on")
+	}
+	_, owner := e.warehouse(admin, "alpha")
+	e.do("GET", "/api/v1/platform/notifications", owner, nil, 403, nil)
+}

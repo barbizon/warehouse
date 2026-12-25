@@ -259,12 +259,10 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 
 // notifyNewOpening pushes to visitors who already RSVP'd to or asked this warehouse something.
 func (s *Server) notifyNewOpening(ctx context.Context, ev Event) {
-	if ev.StartsAt.Before(time.Now()) {
+	if ev.StartsAt.Before(time.Now()) || !s.notifyOn(ctx, "new_sale") {
 		return
 	}
-	ids, err := many(ctx, s, pgx.RowTo[string], `SELECT DISTINCT p.visitor_id::text FROM push_subscriptions p WHERE p.visitor_id IN (
-		SELECT a.visitor_id FROM attendance a JOIN opening_events e ON e.id=a.event_id WHERE e.warehouse_id=$1
-		UNION SELECT visitor_id FROM item_requests WHERE warehouse_id=$1)`, ev.WarehouseID)
+	ids, err := s.warehouseFollowers(ctx, ev.WarehouseID)
 	if err == nil {
 		at := ev.StartsAt.In(israelTime)
 		err = s.enqueue(ctx, ids, pushPayload{URL: "/#/w/" + ev.WarehouseSlug, Text: map[string]pushText{
@@ -413,6 +411,7 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	s.notifyNewItem(c.UserContext(), item)
 	return c.Status(201).JSON(item)
 }
 

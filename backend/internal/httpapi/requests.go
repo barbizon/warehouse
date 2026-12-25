@@ -95,6 +95,13 @@ func (s *Server) askTarget(c *fiber.Ctx, id, notFound, query string) (*string, e
 // notifyStaff tells owners about a new request (only warehouses whose plan includes notifications): the item's warehouse for an item question,
 // the warehouses the main admin chose for a general request.
 func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
+	kind := "new_request"
+	if r.Item != nil || r.Sale != nil {
+		kind = "item_question"
+	}
+	if !s.notifyOn(ctx, kind) {
+		return
+	}
 	var rows pgx.Rows
 	var err error
 	if r.Item != nil || r.Sale != nil {
@@ -240,7 +247,9 @@ func (s *Server) replyRequest(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if err = s.enqueue(c.UserContext(), []string{visitor}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
+	if !s.notifyOn(c.UserContext(), "request_reply") {
+		// switched off by the main admin
+	} else if err = s.enqueue(c.UserContext(), []string{visitor}, pushPayload{URL: "/#/requests", Text: map[string]pushText{
 		"en": {Title: warehouseName + " has an answer for you", Body: truncate(in.Message, 140)},
 		"he": {Title: "תשובה חדשה מ" + warehouseName, Body: truncate(in.Message, 140)},
 	}}); err != nil {

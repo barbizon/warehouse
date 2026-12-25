@@ -83,7 +83,7 @@ func (s *Server) applyForStore(c *fiber.Ctx) error {
 		return err
 	}
 	admins, err := many(ctx, s, pgx.RowTo[string], `SELECT id::text FROM staff_accounts WHERE role='superadmin'`)
-	if err == nil {
+	if err == nil && s.notifyOn(ctx, "warehouse_request") {
 		err = s.enqueueStaff(ctx, admins, pushPayload{URL: "/#/admin?tab=warehouses", Text: map[string]pushText{
 			"en": {Title: "New warehouse request", Body: name},
 			"he": {Title: "בקשה חדשה לפתיחת מחסן", Body: name},
@@ -205,7 +205,9 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 	if err = tx.Commit(ctx); err != nil {
 		return err
 	}
-	if err = s.enqueue(ctx, []string{visitorID}, pushPayload{URL: "/#/login", Text: map[string]pushText{
+	if !s.notifyOn(ctx, "warehouse_approved") {
+		// switched off by the main admin
+	} else if err = s.enqueue(ctx, []string{visitorID}, pushPayload{URL: "/#/login", Text: map[string]pushText{
 		"en": {Title: "Your warehouse is open", Body: name + " — sign in again to manage it"},
 		"he": {Title: "המחסן שלך נפתח", Body: name + " — היכנסו שוב כדי לנהל אותה"},
 	}}); err != nil {
@@ -241,7 +243,9 @@ func (s *Server) addOwnerWarehouse(c *fiber.Ctx, tx pgx.Tx, appID, ownerID, slug
 	if err = tx.Commit(ctx); err != nil {
 		return err
 	}
-	if err = s.enqueueStaff(ctx, []string{ownerID}, pushPayload{URL: "/#/admin", Text: map[string]pushText{
+	if !s.notifyOn(ctx, "warehouse_approved") {
+		// switched off by the main admin
+	} else if err = s.enqueueStaff(ctx, []string{ownerID}, pushPayload{URL: "/#/admin", Text: map[string]pushText{
 		"en": {Title: "Your new warehouse is open", Body: name},
 		"he": {Title: "המחסן החדש שלך נפתח", Body: name},
 	}}); err != nil {

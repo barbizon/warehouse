@@ -1314,3 +1314,18 @@ main.main > .home-sec:first-child { margin-top: 12px !important; }
 .more-link { display: inline-flex; align-items: center; gap: 3px; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
 .more-link.is-sale { color: var(--sale-ink); }
 .more-link:hover { text-decoration: underline; }
+
+/* Notifications tab: one row per kind, switch at the end. */
+.notif-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.notif-row { display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.notif-row.is-off .notif-text { opacity: .55; }
+.notif-text { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.notif-text strong { font-size: .95rem; }
+.notif-text p { margin: 0; font-size: .8rem; line-height: 1.4; color: var(--ink-soft); }
+.notif-k { font-weight: 700; color: var(--ink); }
+.switch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; border: 0; padding: 0; background: #d9d4cc; cursor: pointer; transition: background .15s; margin-top: 2px; }
+.switch[aria-checked="true"] { background: #2f8a57; }
+.switch-knob { position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: inset-inline-start .15s; }
+.switch[aria-checked="true"] .switch-knob { inset-inline-start: 21px; }
+.switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.more-link svg.is-up { transform: rotate(180deg); }
