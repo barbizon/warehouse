@@ -1340,3 +1340,11 @@ main.main > .home-sec:first-child { margin-top: 12px !important; }
 .open-card.is-sale:hover { border-color: #c9d2f3; }
 .open-card.is-sale .wh-logo { border-color: #dde3f8; color: var(--sale-ink); }
 .open-st.is-sale-now { color: var(--sale-ink); font-weight: 700; }
+
+/* Open now: one compact card per row on phones (two per row on wide screens): logo, text, 2×2 item photos. */
+.open-stack { display: grid; gap: 10px; }
+@media (min-width: 720px) { .open-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .open-stack > .open-card:only-child { grid-column: 1 / -1; } }
+.open-stack > .open-card { flex-wrap: nowrap; align-items: center; }
+.open-stack .open-card-pics { display: grid; grid-template-columns: repeat(2, 30px); grid-template-rows: repeat(2, 30px); gap: 4px; flex: none; }
+.open-stack .open-card-pics img { display: block; width: 30px; height: 30px; border-radius: 7px; }
+@media (max-width: 480px) { .open-stack .open-card-pics img:nth-child(3) { display: block; } }

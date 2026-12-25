@@ -47,7 +47,7 @@ export default function Home() {
       {(openNow.length > 0 || liveSales.length > 0) && (
         <section aria-label={t('hours.openNow')} className="home-sec">
           <h2 className="home-label is-open">{t('hours.openNow')}</h2>
-          <div className="tile-strip">
+          <div className="open-stack">
           {openNow.map(w => (
             <a key={w.id} className="open-card" href={`#/w/${w.slug}`}>
               <WarehouseLogo url={w.logo_url} />
