@@ -4,7 +4,7 @@ import { WarehouseLogo } from '../components/WarehouseLogo'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { ItemCard } from '../components/ItemCard'
-import { useI18n } from '../i18n'
+import { getLocale, useI18n } from '../i18n'
 import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { useAsync } from '../util'
 import { hoursStatus } from '../hours'
@@ -31,14 +31,20 @@ export default function Home() {
 
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />
-  const { warehouses, events, items, hours } = data.data
+  const { warehouses, events: allEvents, items, hours } = data.data
   const openNow = hours.filter(w => hoursStatus(w.hours).open)
+  // A sale under way shows with the open warehouses; the sales list keeps only those still to come.
+  const now = Date.now()
+  const isLive = (e: WarehouseEvent) => !!e.ends_at && new Date(e.starts_at).getTime() <= now && new Date(e.ends_at).getTime() > now
+  const liveSales = allEvents.filter(isLive)
+  const events = allEvents.filter(e => !isLive(e))
+  const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })
 
   const single = warehouses.length === 1 ? warehouses[0] : null
 
   return (
     <>
-      {openNow.length > 0 && (
+      {(openNow.length > 0 || liveSales.length > 0) && (
         <section aria-label={t('hours.openNow')} className="home-sec">
           <h2 className="home-label is-open">{t('hours.openNow')}</h2>
           <div className="tile-strip">
@@ -58,6 +64,21 @@ export default function Home() {
                   {w.photos.map(p => <img key={p} src={imageSrc(p)} alt="" loading="lazy" />)}
                 </span>
               )}
+            </a>
+          ))}
+          {liveSales.map(e => (
+            <a key={e.id} className="open-card is-sale" href={`#/sale/${e.id}`}>
+              {e.photo_urls[0]
+                ? <span className="wh-logo has-img" aria-hidden="true"><img src={imageSrc(e.photo_urls[0])} alt="" loading="lazy" /></span>
+                : <WarehouseLogo />}
+              <span className="open-card-text">
+                <strong className="open-card-name"><bdi>{e.title}</bdi></strong>
+                <span className="open-card-addr"><bdi>{e.warehouse_name}</bdi></span>
+                <span className="open-card-foot">
+                  <span className="open-st is-sale-now">{t('home.saleNow', { time: timeOf(e.ends_at!) })}</span>
+                  {e.warehouse_rating_count > 0 && <RatingSummary avg={e.warehouse_rating_avg} count={e.warehouse_rating_count} />}
+                </span>
+              </span>
             </a>
           ))}
           </div>

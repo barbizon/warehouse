@@ -129,6 +129,7 @@ export const en = {
   'notif.warehouse_approved.title': "Warehouse opened",
   'notif.warehouse_approved.when': "The main admin approves a request to open a warehouse.",
   'notif.warehouse_approved.who': "The person who asked for it.",
+  'home.saleNow': "Sale · until {time}",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",

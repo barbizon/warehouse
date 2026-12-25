@@ -126,6 +126,7 @@ export const he: Dict = {
   'notif.warehouse_approved.title': "המחסן נפתח",
   'notif.warehouse_approved.when': "המנהל הראשי מאשר בקשה לפתיחת מחסן.",
   'notif.warehouse_approved.who': "מי שביקש לפתוח אותו.",
+  'home.saleNow': "מכירה · עד {time}",
   'storeApply.open': "פתיחת מחסן",
   'storeApply.openHint': "למכור כאן פריטים משלכם",
   'storeApply.lede': "כתבו את שם המחסן. אחרי האישור נכנסים עם אותו אימייל וסיסמה ומנהלים אותו.",
