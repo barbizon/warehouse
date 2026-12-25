@@ -1219,3 +1219,9 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .open-card-pics img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #fff; }
 .tile-strip:has(> :nth-child(2)) .open-card-pics { flex-basis: 100%; }
 .tile-strip:has(> :nth-child(2)) .open-card-pics img { width: calc((100% - 12px) / 3); height: auto; aspect-ratio: 1; }
+.sale-tile .asked-tag { top: 8px; bottom: auto; inset-inline-start: 8px; }
+@media (max-width: 480px) {
+  .tile-strip > .open-card:only-child .open-card-pics img:nth-child(3) { display: none; }
+  .tile-strip > .open-card:only-child .open-card-pics img { width: 48px; height: 48px; }
+}
+.open-card-text { min-width: 110px; }
