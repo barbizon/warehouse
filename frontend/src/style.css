@@ -1109,3 +1109,4 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
   .tiles .tile { flex: 1 0 auto; min-width: 64px; padding: 9px 8px 7px; font-size: .7rem; }
   .tiles .tile span { overflow: visible; }
 }
+.link-label { font-size: .75rem; font-weight: 600; color: var(--ink-soft); }

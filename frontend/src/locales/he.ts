@@ -78,6 +78,8 @@ export const he: Dict = {
   'srv.ownerOrWarehouseNotFound': "הבעלים או המחסן לא נמצאו.",
   'photos.overLimit': "התוכנית מאפשרת כאן {n} תמונות: יש להסיר את העודפות לפני השמירה.",
   'links.whCount': "{n} / {max} מחסנים",
+  'links.manages': "מנהל/ת:",
+  'links.owners': "בעלים:",
   'storeApply.open': "פתיחת מחסן",
   'storeApply.openHint': "למכור כאן פריטים משלכם",
   'storeApply.lede': "כתבו את שם המחסן. אחרי האישור נכנסים עם אותו אימייל וסיסמה ומנהלים אותו.",

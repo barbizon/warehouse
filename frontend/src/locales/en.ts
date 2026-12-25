@@ -81,6 +81,8 @@ export const en = {
   'srv.ownerOrWarehouseNotFound': "Owner or warehouse not found.",
   'photos.overLimit': "This plan allows {n} photos here: remove the extra ones before saving.",
   'links.whCount': "{n} / {max} warehouses",
+  'links.manages': "Manages:",
+  'links.owners': "Owners:",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",

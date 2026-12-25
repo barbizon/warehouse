@@ -11,7 +11,8 @@ import { PlanPicker, usePlans } from './PlansTab'
 import { EMAIL_RE, useAction, useAsync } from '../../util'
 
 /** Chips for the warehouses of an owner, or the owners of a warehouse: × removes one, the picker adds one. */
-function LinkChips({ items, options, addLabel, onAdd, onRemove, busy }: {
+function LinkChips({ label, items, options, addLabel, onAdd, onRemove, busy }: {
+  label: string
   items: { id: string; name: string }[]
   options: { id: string; name: string }[]
   addLabel: string
@@ -23,6 +24,7 @@ function LinkChips({ items, options, addLabel, onAdd, onRemove, busy }: {
   const rest = options.filter(o => !items.some(i => i.id === o.id))
   return (
     <div className="link-chips">
+      <span className="link-label">{label}</span>
       {items.map(i => (
         <span key={i.id} className="link-chip">
           <bdi>{i.name}</bdi>
@@ -131,7 +133,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
                 aria-label={`${t('limits.title')}: ${w.name}`} title={t('limits.title')}><GaugeIcon /></button>
             </div>
             <div className="inv-more">
-              <LinkChips items={owners.filter(o => o.warehouses.some(x => x.id === w.id))} options={owners} addLabel={t('links.addOwner')} busy={links.act.busy}
+              <LinkChips label={t('links.owners')} items={owners.filter(o => o.warehouses.some(x => x.id === w.id))} options={owners} addLabel={t('links.addOwner')} busy={links.act.busy}
                 onAdd={id => links.add(id, w.id)} onRemove={id => links.remove(id, w.id)} />
             </div>
             {limitsFor === w.id && <div className="inv-more"><WarehouseLimitsEditor wid={w.id} onDone={() => { setLimitsFor(''); plans.reload() }} /></div>}
@@ -201,7 +203,7 @@ function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: W
       )}
       {owner && (
         <div className="inv-more">
-          <LinkChips items={s.warehouses} options={warehouses} addLabel={t('links.addWarehouse')} busy={links.act.busy}
+          <LinkChips label={t('links.manages')} items={s.warehouses} options={warehouses} addLabel={t('links.addWarehouse')} busy={links.act.busy}
             onAdd={id => links.add(s.id, id)} onRemove={id => links.remove(s.id, id)} />
         </div>
       )}
