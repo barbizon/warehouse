@@ -125,7 +125,7 @@ export type StaffAccount = {
   name: string
   role: 'owner' | 'superadmin'
   warehouse_id: string | null
-  warehouse_name: string | null
+  warehouses: { id: string; name: string }[]
   created_at: string
 }
 

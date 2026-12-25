@@ -130,6 +130,8 @@ func (s *Server) App() *fiber.App {
 	platform.Get("/staff", s.listStaff)
 	platform.Post("/staff", s.createStaff)
 	platform.Put("/staff/:id/password", s.resetStaffPassword)
+	platform.Post("/staff/:id/warehouses", s.addStaffWarehouse)
+	platform.Delete("/staff/:id/warehouses/:wid", s.removeStaffWarehouse)
 	platform.Delete("/staff/:id", s.deleteStaff)
 	platform.Get("/store-applications", s.storeApplications)
 	platform.Get("/limits", s.getDefaultLimits)

@@ -10,6 +10,44 @@ import { DefaultLimitsEditor, WarehouseLimitsEditor } from './LimitsEditor'
 import { PlanPicker, usePlans } from './PlansTab'
 import { EMAIL_RE, useAction, useAsync } from '../../util'
 
+/** Chips for the warehouses of an owner, or the owners of a warehouse: × removes one, the picker adds one. */
+function LinkChips({ items, options, addLabel, onAdd, onRemove, busy }: {
+  items: { id: string; name: string }[]
+  options: { id: string; name: string }[]
+  addLabel: string
+  onAdd: (id: string) => void
+  onRemove: (id: string) => void
+  busy: boolean
+}) {
+  const { t } = useI18n()
+  const rest = options.filter(o => !items.some(i => i.id === o.id))
+  return (
+    <div className="link-chips">
+      {items.map(i => (
+        <span key={i.id} className="link-chip">
+          <bdi>{i.name}</bdi>
+          <button type="button" onClick={() => onRemove(i.id)} disabled={busy} aria-label={t('links.remove', { name: i.name })} title={t('links.remove', { name: i.name })}>×</button>
+        </span>
+      ))}
+      {rest.length > 0 && (
+        <select className="link-add" value="" disabled={busy} onChange={e => e.target.value && onAdd(e.target.value)} aria-label={addLabel}>
+          <option value="">{addLabel}</option>
+          {rest.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+        </select>
+      )}
+    </div>
+  )
+}
+
+function useLinks(onChanged: () => void) {
+  const act = useAction()
+  return {
+    act,
+    add: (staffId: string, wid: string) => act.run(async () => { await api.post(`/platform/staff/${staffId}/warehouses`, { warehouse_id: wid }); onChanged() }),
+    remove: (staffId: string, wid: string) => act.run(async () => { await api.del(`/platform/staff/${staffId}/warehouses/${wid}`); onChanged() }),
+  }
+}
+
 
 function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { warehouses: Warehouse[]; onChanged: () => void; adding: boolean; setAdding: (v: boolean) => void }) {
   const { t } = useI18n()
@@ -20,6 +58,9 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
   const create = useAction()
   const toggle = useAction()
   const plans = usePlans()
+  const staff = useAsync(() => api.get<StaffAccount[]>('/platform/staff'), [])
+  const owners = (staff.data ?? []).filter(a => a.role === 'owner')
+  const links = useLinks(staff.reload)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -68,7 +109,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
         </div>
       </form>}
       {warehouses.length === 0 && <Empty>{t('platform.noWarehouses')}</Empty>}
-      <Msg error={toggle.error} />
+      <Msg error={toggle.error || links.act.error} />
       {editDefaults ? <DefaultLimitsEditor onDone={() => setEditDefaults(false)} /> : (
         <button type="button" className="link-btn small limits-link" onClick={() => setEditDefaults(true)}><GaugeIcon /> {t('limits.defaults')}</button>
       )}
@@ -93,6 +134,10 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
               <button type="button" className={limitsFor === w.id ? 'icon-btn is-on' : 'icon-btn'} aria-expanded={limitsFor === w.id} onClick={() => setLimitsFor(limitsFor === w.id ? '' : w.id)}
                 aria-label={`${t('limits.title')}: ${w.name}`} title={t('limits.title')}><GaugeIcon /></button>
             </div>
+            <div className="inv-more">
+              <LinkChips items={owners.filter(o => o.warehouses.some(x => x.id === w.id))} options={owners} addLabel={t('links.addOwner')} busy={links.act.busy}
+                onAdd={id => links.add(id, w.id)} onRemove={id => links.remove(id, w.id)} />
+            </div>
             {limitsFor === w.id && <div className="inv-more"><WarehouseLimitsEditor wid={w.id} onDone={() => { setLimitsFor(''); plans.reload() }} /></div>}
           </li>
         ))}
@@ -101,8 +146,9 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
   )
 }
 
-function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) {
+function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: Warehouse[]; onChanged: () => void }) {
   const { t } = useI18n()
+  const links = useLinks(onChanged)
   const [mode, setMode] = useState<'' | 'password' | 'delete'>('')
   const [pw, setPw] = useState('')
   const act = useAction()
@@ -129,7 +175,7 @@ function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) 
       <span className="inv-thumb inv-ic inv-initial" aria-hidden="true">{s.name.trim().charAt(0).toUpperCase()}</span>
       <div className="inv-main">
         <strong>{s.name}</strong>
-        <span className="muted small"><bdi dir="ltr">{s.email}</bdi>{s.warehouse_name ? ` · ${s.warehouse_name}` : ''}</span>
+        <span className="muted small"><bdi dir="ltr">{s.email}</bdi></span>
       </div>
       {mode === 'delete' ? (
         <div className="inv-confirm">
@@ -155,7 +201,13 @@ function StaffRow({ s, onChanged }: { s: StaffAccount; onChanged: () => void }) 
           </div>
         </form>
       )}
-      {(act.error || act.ok) && <div className="inv-more"><Msg error={act.error} ok={act.ok} /></div>}
+      {owner && (
+        <div className="inv-more">
+          <LinkChips items={s.warehouses} options={warehouses} addLabel={t('links.addWarehouse')} busy={links.act.busy}
+            onAdd={id => links.add(s.id, id)} onRemove={id => links.remove(s.id, id)} />
+        </div>
+      )}
+      {(act.error || act.ok || links.act.error) && <div className="inv-more"><Msg error={act.error || links.act.error} ok={act.ok} /></div>}
     </li>
   )
 }
@@ -218,15 +270,30 @@ function StaffSection({ warehouses, adding, setAdding }: { warehouses: Warehouse
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && <Empty>{t('platform.noStaff')}</Empty>}
       <ul className="inv-list">
-        {data?.map(s => <StaffRow key={s.id} s={s} onChanged={reload} />)}
+        {data?.map(s => <StaffRow key={s.id} s={s} warehouses={warehouses} onChanged={reload} />)}
       </ul>
     </section>
   )
 }
 
+/** Admin tab: every warehouse, with its owners, plan, limits and switches. */
+export function WarehousesTab({ warehouses, onChanged }: { warehouses: Warehouse[]; onChanged: () => void }) {
+  const { t } = useI18n()
+  const [adding, setAdding] = useState(false)
+  return (
+    <>
+      <div className="section-head tab-head tab-head-split">
+        <h2 className="tab-title">{t('platform.warehouses')}</h2>
+        {!adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newWarehouse')}</button>}
+      </div>
+      <WarehousesSection warehouses={warehouses} onChanged={onChanged} adding={adding} setAdding={setAdding} />
+    </>
+  )
+}
+
 export default function Platform({ warehouses, onChanged }: { warehouses: Warehouse[]; onChanged: () => void }) {
   const { t } = useI18n()
-  const [view, setView] = useState<'warehouses' | 'staff' | 'requests'>('warehouses')
+  const [view, setView] = useState<'staff' | 'requests'>('staff')
   const [adding, setAdding] = useState(false)
   const pending = useAsync(() => api.get<StoreApplication[]>('/platform/store-applications'), [view])
   const count = pending.data?.length ?? 0
@@ -234,16 +301,15 @@ export default function Platform({ warehouses, onChanged }: { warehouses: Wareho
     <>
       <div className="section-head tab-head tab-head-split">
         <div className="seg" role="group">
-          {(['warehouses', 'staff', 'requests'] as const).map(v => (
+          {(['staff', 'requests'] as const).map(v => (
             <button key={v} type="button" className={view === v ? 'is-active' : ''} aria-pressed={view === v} onClick={() => { setView(v); setAdding(false) }}>
-              {t(v === 'warehouses' ? 'platform.warehouses' : v === 'staff' ? 'platform.staff' : 'storeReq.tab')}
+              {t(v === 'staff' ? 'platform.staff' : 'storeReq.tab')}
               {v === 'requests' && count > 0 && <span className="seg-count">{count}</span>}
             </button>
           ))}
         </div>
- {view !== 'requests' && !adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t(view === 'warehouses' ? 'platform.newWarehouse' : 'platform.newOwner')}</button>}
+        {view === 'staff' && !adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newOwner')}</button>}
       </div>
-      {view === 'warehouses' && <WarehousesSection warehouses={warehouses} onChanged={onChanged} adding={adding} setAdding={setAdding} />}
       {view === 'staff' && <StaffSection warehouses={warehouses} adding={adding} setAdding={setAdding} />}
       {view === 'requests' && <StoreRequests onChanged={() => { onChanged(); pending.reload() }} />}
     </>

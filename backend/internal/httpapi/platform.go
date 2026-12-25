@@ -73,18 +73,24 @@ func (s *Server) setWarehouseActive(c *fiber.Ctx) error {
 }
 
 type staffAccount struct {
-	ID            string    `json:"id"`
-	Email         string    `json:"email"`
-	Name          string    `json:"name"`
-	Role          string    `json:"role"`
-	WarehouseID   *string   `json:"warehouse_id"`
-	WarehouseName *string   `json:"warehouse_name"`
-	CreatedAt     time.Time `json:"created_at"`
+	ID          string  `json:"id"`
+	Email       string  `json:"email"`
+	Name        string  `json:"name"`
+	Role        string  `json:"role"`
+	WarehouseID *string `json:"warehouse_id"`
+	// Warehouses: every warehouse an owner runs.
+	Warehouses []staffWarehouse `json:"warehouses"`
+	CreatedAt  time.Time        `json:"created_at"`
 }
 
-// staffSelect lists every warehouse an owner runs, comma-separated, in warehouse_name.
+type staffWarehouse struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 const staffSelect = `SELECT s.id::text, s.username, s.display_name, s.role, s.warehouse_id::text,
-	(SELECT string_agg(w2.name, ', ' ORDER BY sw.created_at) FROM staff_warehouses sw JOIN warehouses w2 ON w2.id=sw.warehouse_id WHERE sw.staff_id=s.id), s.created_at
+	COALESCE((SELECT json_agg(json_build_object('id', w2.id::text, 'name', w2.name) ORDER BY sw.created_at)
+		FROM staff_warehouses sw JOIN warehouses w2 ON w2.id=sw.warehouse_id WHERE sw.staff_id=s.id), '[]'::json), s.created_at
 	FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id `
 
 func (s *Server) listStaff(c *fiber.Ctx) error {
@@ -159,6 +165,81 @@ func (s *Server) createStaff(c *fiber.Ctx) error {
 		return err
 	}
 	return c.Status(201).JSON(acc)
+}
+
+// addStaffWarehouse: the main admin gives an owner one more warehouse (no limit applies to the main admin).
+func (s *Server) addStaffWarehouse(c *fiber.Ctx) error {
+	id := c.Params("id")
+	var in struct {
+		WarehouseID string `json:"warehouse_id"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	if !isUUID(id) || !isUUID(in.WarehouseID) {
+		return fiber.NewError(404, "owner or warehouse not found")
+	}
+	tag, err := s.db.Exec(c.UserContext(), `INSERT INTO staff_warehouses(staff_id, warehouse_id)
+		SELECT s.id, w.id FROM staff_accounts s, warehouses w WHERE s.id=$1 AND s.role='owner' AND w.id=$2
+		ON CONFLICT DO NOTHING`, id, in.WarehouseID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		var linked bool
+		if err := s.db.QueryRow(c.UserContext(), `SELECT EXISTS(SELECT 1 FROM staff_warehouses WHERE staff_id=$1 AND warehouse_id=$2)`, id, in.WarehouseID).Scan(&linked); err != nil {
+			return err
+		}
+		if !linked {
+			return fiber.NewError(404, "owner or warehouse not found")
+		}
+	}
+	return s.staffJSON(c, id)
+}
+
+// removeStaffWarehouse takes a warehouse away from an owner; an owner keeps at least one.
+func (s *Server) removeStaffWarehouse(c *fiber.Ctx) error {
+	id, wid := c.Params("id"), c.Params("wid")
+	if !isUUID(id) || !isUUID(wid) {
+		return fiber.NewError(404, "owner or warehouse not found")
+	}
+	ctx := c.UserContext()
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	var n int
+	if err = tx.QueryRow(ctx, `SELECT count(*) FROM staff_warehouses WHERE staff_id=$1`, id).Scan(&n); err != nil {
+		return err
+	}
+	if n <= 1 {
+		return badRequest("an owner needs at least one warehouse")
+	}
+	tag, err := tx.Exec(ctx, `DELETE FROM staff_warehouses WHERE staff_id=$1 AND warehouse_id=$2`, id, wid)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fiber.NewError(404, "owner or warehouse not found")
+	}
+	// If it was the one they were working on, move them to another of theirs.
+	if _, err = tx.Exec(ctx, `UPDATE staff_accounts SET warehouse_id=(SELECT warehouse_id FROM staff_warehouses WHERE staff_id=$1 ORDER BY created_at LIMIT 1)
+		WHERE id=$1 AND warehouse_id=$2`, id, wid); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	return s.staffJSON(c, id)
+}
+
+func (s *Server) staffJSON(c *fiber.Ctx, id string) error {
+	acc, err := one(c.UserContext(), s, "account not found", pgx.RowToStructByPos[staffAccount], staffSelect+`WHERE s.id=$1`, id)
+	if err != nil {
+		return err
+	}
+	return c.JSON(acc)
 }
 
 func (s *Server) resetStaffPassword(c *fiber.Ctx) error {

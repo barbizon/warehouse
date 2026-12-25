@@ -11,11 +11,11 @@ import HoursTab from './admin/HoursTab'
 import Inventory from './admin/Inventory'
 import Openings from './admin/Openings'
 import Overview from './admin/Overview'
-import Platform from './admin/Platform'
+import Platform, { WarehousesTab } from './admin/Platform'
 import PlansTab from './admin/PlansTab'
 import Profile from './admin/Profile'
 
-type TabKey = 'overview' | 'openings' | 'inventory' | 'hours' | 'profile' | 'platform' | 'plans'
+type TabKey = 'overview' | 'openings' | 'inventory' | 'hours' | 'profile' | 'warehouses' | 'platform' | 'plans'
 
 const sv = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
 const TAB_ICON: Record<TabKey, JSX.Element> = {
@@ -24,6 +24,7 @@ const TAB_ICON: Record<TabKey, JSX.Element> = {
   inventory: <svg {...sv}><path d="M20 12 12 20 4 12V4h8z" /><circle cx="8.5" cy="8.5" r="1.5" /></svg>,
   hours: <svg {...sv}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>,
   profile: <svg {...sv}><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg>,
+  warehouses: <svg {...sv}><path d="M2 20h20M4 20V9l8-5 8 5v11" /><path d="M9 20v-6h6v6" /><path d="M8 11h.01M16 11h.01" /></svg>,
   plans: <svg {...sv}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>,
   platform: <svg {...sv}><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17.5" cy="9" r="2.5" /><path d="M16 14.3A5 5 0 0 1 21 19" /></svg>,
 }
@@ -81,16 +82,17 @@ function Shell({ user }: { user: User }) {
 
   const warehouses = list.data ?? []
   const wid = superadmin ? (warehouses.find(w => w.id === picked) ?? warehouses[0])?.id ?? '' : user.warehouse_id ?? ''
-  const tabs = superadmin ? [...TABS, { key: 'platform' as TabKey, label: 'tab.platform' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }] : TABS
+  const tabs = superadmin ? [...TABS, { key: 'warehouses' as TabKey, label: 'platform.warehouses' as Key }, { key: 'platform' as TabKey, label: 'tab.platform' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }] : TABS
   // A disabled warehouse: its owner sees only the overview, with a notice.
   const disabled = !superadmin && user.warehouse_active === false
-  const active: TabKey = !wid && tab !== 'plans' ? 'platform' : disabled ? 'overview' : tab
+  const sysTab = (k: TabKey) => k === 'platform' || k === 'plans' || k === 'warehouses'
+  const active: TabKey = !wid && !sysTab(tab) ? 'platform' : disabled ? 'overview' : tab
 
   return (
     <>
       <header className="page-head">
         <h1>{t('nav.admin')}</h1>
-        {superadmin && warehouses.length > 0 && active !== 'platform' && active !== 'plans' && (
+        {superadmin && warehouses.length > 0 && !sysTab(active) && (
           <label className="field wh-select">
             <span className="field-label">{t('common.warehouse')}</span>
             <select value={wid} onChange={e => setPicked(e.target.value)}>
@@ -114,7 +116,7 @@ function Shell({ user }: { user: User }) {
       {switchErr && <p className="msg msg-error">{switchErr}</p>}
 
       <div className="tiles" role="tablist" aria-label={t('admin.sections')}>
-        {tabs.filter(x => wid || x.key === 'platform' || x.key === 'plans').map(x => (
+        {tabs.filter(x => wid || sysTab(x.key)).map(x => (
           <button key={x.key} type="button" role="tab" aria-selected={active === x.key} className={active === x.key ? 'tile is-active' : 'tile'} disabled={disabled && x.key !== 'overview'} onClick={() => setTab(x.key)}>
             {TAB_ICON[x.key]}
             <span>{t(x.label)}</span>
@@ -130,6 +132,7 @@ function Shell({ user }: { user: User }) {
         {wid && active === 'inventory' && <Inventory key={wid} wid={wid} />}
         {wid && active === 'hours' && <HoursTab key={wid} wid={wid} />}
         {wid && active === 'profile' && <Profile key={wid} wid={wid} onSaved={superadmin ? list.reload : undefined} />}
+        {superadmin && active === 'warehouses' && <WarehousesTab warehouses={warehouses} onChanged={list.reload} />}
         {superadmin && active === 'platform' && <Platform warehouses={warehouses} onChanged={list.reload} />}
         {superadmin && active === 'plans' && <PlansTab />}
       </div>

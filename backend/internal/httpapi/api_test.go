@@ -1102,3 +1102,28 @@ func TestOwnerManyWarehouses(t *testing.T) {
 		t.Fatalf("plan defs: %+v", defs)
 	}
 }
+
+func TestAdminLinksOwnerWarehouses(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w1, owner := e.warehouse(admin, "alpha")
+	w2, _ := e.warehouse(admin, "beta")
+	var me userJSON
+	e.do("GET", "/api/v1/auth/me", owner, nil, 200, &me)
+
+	var acc staffAccount
+	e.do("DELETE", "/api/v1/platform/staff/"+me.ID+"/warehouses/"+w1.ID, admin, nil, 400, nil) // keeps at least one
+	e.do("POST", "/api/v1/platform/staff/"+me.ID+"/warehouses", admin, map[string]string{"warehouse_id": w2.ID}, 200, &acc)
+	if len(acc.Warehouses) != 2 {
+		t.Fatalf("after add: %+v", acc)
+	}
+	e.do("POST", "/api/v1/platform/staff/"+me.ID+"/warehouses", owner, map[string]string{"warehouse_id": w2.ID}, 403, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+w2.ID+"/items", owner, nil, 200, nil)
+
+	// Taking away the warehouse they work on moves them to the other one.
+	e.do("DELETE", "/api/v1/platform/staff/"+me.ID+"/warehouses/"+w1.ID, admin, nil, 200, &acc)
+	if len(acc.Warehouses) != 1 || acc.WarehouseID == nil || *acc.WarehouseID != w2.ID {
+		t.Fatalf("after remove: %+v", acc)
+	}
+	e.do("GET", "/api/v1/admin/warehouses/"+w1.ID+"/items", owner, nil, 403, nil)
+}
