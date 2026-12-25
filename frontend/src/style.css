@@ -1262,3 +1262,7 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .more-pill { display: flex; align-items: center; gap: 6px; margin: 14px auto 0; padding: 8px 18px; border-radius: 999px; border: 1px solid transparent; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
 .more-pill.is-sale { background: var(--sale-bg); color: var(--sale-ink); }
 .more-pill.is-sale:hover { border-color: #cfd7f5; }
+
+/* Short italic line under each internal page/tab saying what is managed there. */
+.tab-desc { margin: 0 0 16px; font-style: italic; font-size: .85rem; line-height: 1.45; color: var(--ink-soft); }
+.page-head .tab-desc { margin: 4px 0 0; }
