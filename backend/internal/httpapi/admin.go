@@ -43,6 +43,8 @@ type warehouseInput struct {
 	Tagline     string `json:"tagline"`
 	Description string `json:"description"`
 	Address     string `json:"address"`
+	// LogoURL: nil keeps the current logo; "" removes it.
+	LogoURL *string `json:"logo_url"`
 }
 
 func (in *warehouseInput) validate() error {
@@ -68,9 +70,16 @@ func (s *Server) updateWarehouse(c *fiber.Ctx) error {
 	if err := in.validate(); err != nil {
 		return err
 	}
+	if in.LogoURL != nil && *in.LogoURL != "" {
+		logo, err := s.imageURL("logo_url", *in.LogoURL)
+		if err != nil {
+			return err
+		}
+		in.LogoURL = &logo
+	}
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
-		`UPDATE warehouses SET name=$2, tagline=$3, description=$4, address=$5 WHERE id=$1 RETURNING `+warehouseCols,
-		scopedWarehouse(c), in.Name, in.Tagline, in.Description, in.Address)
+		`UPDATE warehouses SET name=$2, tagline=$3, description=$4, address=$5, logo_url=COALESCE($6, logo_url) WHERE id=$1 RETURNING `+warehouseCols,
+		scopedWarehouse(c), in.Name, in.Tagline, in.Description, in.Address, in.LogoURL)
 	if err != nil {
 		return err
 	}

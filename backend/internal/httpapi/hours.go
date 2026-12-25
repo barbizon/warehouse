@@ -22,6 +22,7 @@ type WarehouseHours struct {
 	Name        string      `json:"name"`
 	Address     string      `json:"address"`
 	Trusted     bool        `json:"trusted"`
+	LogoURL     string      `json:"logo_url"`
 	RatingAvg   float64     `json:"rating_avg"`
 	RatingCount int         `json:"rating_count"`
 	Hours       []OpenRange `json:"hours"`
@@ -56,7 +57,7 @@ func (s *Server) allHours(c *fiber.Ctx) error {
 		Opens   string
 		Closes  string
 	}
-	rows, err := s.db.Query(c.UserContext(), `SELECT w.id::text, w.slug, w.name, w.address, w.trusted,
+	rows, err := s.db.Query(c.UserContext(), `SELECT w.id::text, w.slug, w.name, w.address, w.trusted, w.logo_url,
 		(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 		(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 		h.weekday, to_char(h.opens, 'HH24:MI'), to_char(h.closes, 'HH24:MI')
@@ -69,7 +70,7 @@ func (s *Server) allHours(c *fiber.Ctx) error {
 	out := []WarehouseHours{}
 	for rows.Next() {
 		var r row
-		if err := rows.Scan(&r.ID, &r.Slug, &r.Name, &r.Address, &r.Trusted, &r.RatingAvg, &r.RatingCount, &r.Weekday, &r.Opens, &r.Closes); err != nil {
+		if err := rows.Scan(&r.ID, &r.Slug, &r.Name, &r.Address, &r.Trusted, &r.LogoURL, &r.RatingAvg, &r.RatingCount, &r.Weekday, &r.Opens, &r.Closes); err != nil {
 			return err
 		}
 		if len(out) == 0 || out[len(out)-1].ID != r.ID {

@@ -85,6 +85,7 @@ export const en = {
   'links.owners': "Owners:",
   'srv.ownerAtLimit': "This owner reached their warehouse limit. Raise “Warehouses per owner” in their warehouse's limits first.",
   'links.atLimit': "At the limit: raise “Warehouses per owner” in their warehouse's limits to add more",
+  'profile.logo': "Logo",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",

@@ -1,5 +1,6 @@
 import { api, imageSrc } from '../api'
 import { EventCard } from '../components/EventCard'
+import { WarehouseLogo } from '../components/WarehouseLogo'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import { ItemCard } from '../components/ItemCard'
@@ -33,7 +34,10 @@ export default function WarehousePage({ slug }: { slug: string }) {
   return (
     <>
       <header className="page-head">
-        <h1>{w.name}</h1>
+        <div className="wh-title">
+          {w.logo_url && <WarehouseLogo url={w.logo_url} className="is-lg" />}
+          <h1>{w.name}</h1>
+        </div>
         {w.trusted && <TrustedBadge />}
         {w.tagline && <p className="tagline"><bdi>{w.tagline}</bdi></p>}
         {w.address && <p className="muted"><bdi>{w.address}</bdi></p>}
@@ -46,8 +50,8 @@ export default function WarehousePage({ slug }: { slug: string }) {
       {events.length > 0 && (
         <section className="home-sec" aria-labelledby="ev-h">
           <h2 id="ev-h" className="home-label is-sale">{t('home.salesLabel')}</h2>
-          <div className="tile-strip">
-            {events.map(e => <EventCard key={e.id} event={e} tile />)}
+          <div className="stack">
+            {events.map(e => <EventCard key={e.id} event={e} compact />)}
           </div>
         </section>
       )}

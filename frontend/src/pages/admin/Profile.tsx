@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
 import type { Warehouse } from '../../types'
+import { ImageField } from '../../components/ImageFields'
 import { useAction, useAsync } from '../../util'
 
 function ProfileForm({ w, wid, onSaved }: { w: Warehouse; wid: string; onSaved?: () => void }) {
@@ -12,13 +13,14 @@ function ProfileForm({ w, wid, onSaved }: { w: Warehouse; wid: string; onSaved?:
   const [tagline, setTagline] = useState(w.tagline)
   const [description, setDescription] = useState(w.description)
   const [address, setAddress] = useState(w.address)
+  const [logo, setLogo] = useState(w.logo_url)
   const act = useAction()
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return act.fail(t('platform.nameRequired'))
     return act.run(async () => {
-      await api.put<Warehouse>(`/admin/warehouses/${wid}`, { name: name.trim(), tagline: tagline.trim(), description: description.trim(), address: address.trim() })
+      await api.put<Warehouse>(`/admin/warehouses/${wid}`, { name: name.trim(), tagline: tagline.trim(), description: description.trim(), address: address.trim(), logo_url: logo })
       onSaved?.()
       return t('profile.saved')
     })
@@ -26,6 +28,7 @@ function ProfileForm({ w, wid, onSaved }: { w: Warehouse; wid: string; onSaved?:
 
   return (
     <form className="form" onSubmit={submit} noValidate>
+      <ImageField label={t('profile.logo')} value={logo} onChange={setLogo} />
       <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
       <Field label={t('common.tagline')}><input value={tagline} onChange={e => setTagline(e.target.value)} /></Field>
       <Field label={t('common.address')}><input value={address} onChange={e => setAddress(e.target.value)} /></Field>

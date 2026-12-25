@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
+import { WarehouseLogo } from '../components/WarehouseLogo'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { ItemCard } from '../components/ItemCard'
@@ -12,7 +13,7 @@ import { RatingSummary, TrustedBadge } from '../components/Trust'
 
 const PAGE = 12
 
-type OpenWarehouse = { id: string; slug: string; name: string; address: string; trusted: boolean; rating_avg: number; rating_count: number; hours: OpenRange[] }
+type OpenWarehouse = { id: string; slug: string; name: string; address: string; trusted: boolean; logo_url: string; rating_avg: number; rating_count: number; hours: OpenRange[] }
 
 // One page with what a visitor comes for: a way to ask, the next sale, and what is for sale.
 export default function Home() {
@@ -41,14 +42,16 @@ export default function Home() {
           <h2 className="home-label is-open">{t('hours.openNow')}</h2>
           <div className="tile-strip">
           {openNow.map(w => (
-            <a key={w.id} className="open-tile" href={`#/w/${w.slug}`}>
-              <span className="open-tile-top">
-                <span className="open-tile-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg></span>
-                <span className="open-st is-open">{t('hours.until', { time: untilOf(w.hours) })}</span>
+            <a key={w.id} className="open-card" href={`#/w/${w.slug}`}>
+              <WarehouseLogo url={w.logo_url} />
+              <span className="open-card-text">
+                <strong className="open-card-name"><bdi>{w.name}</bdi>{w.trusted && <TrustedBadge />}</strong>
+                {w.address && <span className="open-card-addr"><bdi>{w.address}</bdi></span>}
+                <span className="open-card-foot">
+                  <span className="open-st is-open">{t('hours.until', { time: untilOf(w.hours) })}</span>
+                  {w.rating_count > 0 && <RatingSummary avg={w.rating_avg} count={w.rating_count} />}
+                </span>
               </span>
-              <strong className="open-tile-name"><bdi>{w.name}</bdi>{w.trusted && <> <TrustedBadge /></>}</strong>
-              {w.address && <span className="open-tile-addr"><bdi>{w.address}</bdi></span>}
-              {w.rating_count > 0 && <RatingSummary avg={w.rating_avg} count={w.rating_count} />}
             </a>
           ))}
           </div>
@@ -57,8 +60,8 @@ export default function Home() {
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })} className="home-sec">
           <h2 className="home-label is-sale">{t('home.salesLabel')}</h2>
-          <div className="tile-strip">
-            {events.slice(0, 8).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} tile />)}
+          <div className="stack">
+            {events.slice(0, 3).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} compact />)}
           </div>
         </section>
       )}

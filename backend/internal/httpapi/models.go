@@ -22,12 +22,13 @@ type Warehouse struct {
 	Trusted        bool    `json:"trusted"`
 	RatingAvg      float64 `json:"rating_avg"`
 	RatingCount    int     `json:"rating_count"`
+	LogoURL        string  `json:"logo_url"`
 }
 
 // warehouseCols works in SELECT ... FROM warehouses and in RETURNING of statements on warehouses.
 const warehouseCols = `id::text, slug, name, tagline, description, address, active, notify_requests, trusted,
 	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id),
-	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id)`
+	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id), logo_url`
 
 const warehouseSelect = `SELECT ` + warehouseCols + ` FROM warehouses `
 

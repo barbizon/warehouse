@@ -1140,3 +1140,23 @@ func TestAdminLinksOwnerWarehouses(t *testing.T) {
 	}
 	e.do("GET", "/api/v1/admin/warehouses/"+w1.ID+"/items", owner, nil, 403, nil)
 }
+
+func TestWarehouseLogo(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	body := map[string]any{"name": "Alpha", "logo_url": "https://example.com/logo.png"}
+	var got Warehouse
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID, owner, body, 200, &got)
+	if got.LogoURL != "https://example.com/logo.png" {
+		t.Fatalf("logo: %+v", got)
+	}
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID, owner, map[string]any{"name": "Alpha 2"}, 200, &got) // omitted: kept
+	if got.LogoURL == "" {
+		t.Fatal("logo dropped when not sent")
+	}
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID, owner, map[string]any{"name": "Alpha", "logo_url": ""}, 200, &got)
+	if got.LogoURL != "" {
+		t.Fatalf("logo not removed: %+v", got)
+	}
+}

@@ -26,6 +26,7 @@ export type Warehouse = {
   trusted: boolean
   rating_avg: number
   rating_count: number
+  logo_url: string
 }
 
 export type WarehouseStats = {
