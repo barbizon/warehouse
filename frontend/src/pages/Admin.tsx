@@ -102,7 +102,10 @@ function Shell({ user }: { user: User }) {
   return (
     <>
       <header className="page-head">
-        <h1>{t('nav.admin')}</h1>
+        <div className="title-row">
+          <h1>{t('nav.admin')}</h1>
+          <p className="tab-desc">{t(`tabDesc.${active}`)}</p>
+        </div>
         {superadmin && warehouses.length > 0 && !sysTab(active) && (
           <label className="field wh-select">
             <span className="field-label">{t('common.warehouse')}</span>
@@ -138,7 +141,6 @@ function Shell({ user }: { user: User }) {
       <div role="tabpanel">
         {disabled && <p className="msg msg-error">{t('admin.disabled')}</p>}
         {!wid && !superadmin && <p className="msg msg-error">{t('admin.notLinked')}</p>}
-        <p className="tab-desc">{t(`tabDesc.${active}`)}</p>
         {wid && active === 'overview' && <Overview key={wid} wid={wid} onNavigate={t => (t === 'requests' ? navigate('/requests') : setTab(t))} />}
         {wid && active === 'openings' && <Openings key={wid} wid={wid} />}
         {wid && active === 'inventory' && <Inventory key={wid} wid={wid} />}

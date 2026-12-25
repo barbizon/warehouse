@@ -89,8 +89,10 @@ function List({ user, embedded, mine }: { user: User; embedded: boolean; mine: R
   return (
     <>
       <header className="page-head req-head">
-        <h1>{t(embedded ? 'requests.title' : 'staffReq.title')}</h1>
-        <p className="tab-desc">{t('tabDesc.requests')}</p>
+        <div className="title-row">
+          <h1>{t(embedded ? 'requests.title' : 'staffReq.title')}</h1>
+          <p className="tab-desc">{t('tabDesc.requests')}</p>
+        </div>
       </header>
       {mine && (
         <div className="seg req-view" role="tablist">
