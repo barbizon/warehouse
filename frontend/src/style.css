@@ -1329,3 +1329,8 @@ main.main > .home-sec:first-child { margin-top: 12px !important; }
 .switch[aria-checked="true"] .switch-knob { inset-inline-start: 21px; }
 .switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .more-link svg.is-up { transform: rotate(180deg); }
+/* Wide screens: the description fits on one line, so centre it on the title. */
+@media (min-width: 720px) {
+  .title-row { align-items: center; }
+  .title-row .tab-desc { margin-top: 0 !important; font-size: .85rem; }
+}
