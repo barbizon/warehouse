@@ -26,7 +26,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const order = kind === 'sale' ? [1, 2, 4, 3] : [1, 2, 3]
   const setStep = (n: number) => { setDir(order.indexOf(n) > order.indexOf(step) ? 'fwd' : 'back'); setStepRaw(n) }
   const wid = user?.warehouse_id ?? ''
-  const MAX_PHOTOS = usePhotoLimit(wid)
+  const MAX_PHOTOS = usePhotoLimit(wid) ?? 0
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('unspecified')
@@ -160,7 +160,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
 
         {step === 3 && (
           <>
-            <h2 id="wz-h">{t('post.photos')}</h2>
+            <h2 id="wz-h">{t('post.photos')} {MAX_PHOTOS > 0 && <span className="muted small"><bdi dir="ltr">{photos.length} / {MAX_PHOTOS}</bdi></span>}</h2>
             {photos.length > 0 && (
               <ul className="wizard-photos">
                 {photos.map((u, i) => (

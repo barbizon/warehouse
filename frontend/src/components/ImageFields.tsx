@@ -40,12 +40,12 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
 }
 
 /** Ordered list of photos: add several, reorder, remove. First photo is the cover. */
-export function PhotoListField({ label, value, onChange, max }: { label: string; value: string[]; onChange: (urls: string[]) => void; max: number }) {
+export function PhotoListField({ label, value, onChange, max }: { label: string; value: string[]; onChange: (urls: string[]) => void; max: number | null }) {
   const { t } = useI18n()
   const act = useAction()
 
   const add = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []).slice(0, Math.max(0, max - value.length))
+    const files = Array.from(e.target.files ?? []).slice(0, Math.max(0, (max ?? 0) - value.length))
     e.target.value = ''
     if (files.length === 0) return
     act.run(async () => {
@@ -66,7 +66,8 @@ export function PhotoListField({ label, value, onChange, max }: { label: string;
 
   return (
     <div className="field">
-      <span className="field-label">{label} <span className="muted small"><bdi dir="ltr">{value.length} / {max}</bdi></span></span>
+      <span className="field-label">{label} {max != null && <span className={max < value.length ? 'photo-count is-over' : 'muted small'}><bdi dir="ltr">{value.length} / {max}</bdi></span>}</span>
+      {max != null && max < value.length && <p className="msg msg-error small">{t('photos.overLimit', { n: max })}</p>}
       {value.length > 0 && (
         <ul className="photo-list">
           {value.map((u, i) => (
@@ -82,7 +83,7 @@ export function PhotoListField({ label, value, onChange, max }: { label: string;
           ))}
         </ul>
       )}
-      {value.length < max && <div className="row">
+      {max != null && value.length < max && <div className="row">
         <label className="btn btn-sm btn-ghost file-btn" aria-disabled={act.busy}>
           <input type="file" accept="image/*" multiple className="sr-only" onChange={add} disabled={act.busy} />
           {act.busy ? t('image.uploading') : t('photos.add')}

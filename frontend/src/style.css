@@ -1099,3 +1099,4 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 }
 [dir='ltr'] .link-chips select.link-add { padding: 3px 10px 3px 22px; background-position: right 8px center; }
 .tab-title { font-size: 1rem; margin: 0; }
+.photo-count.is-over { color: var(--danger, #b42318); font-size: .8rem; font-weight: 700; }

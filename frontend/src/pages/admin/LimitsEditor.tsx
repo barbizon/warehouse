@@ -128,14 +128,16 @@ export function UsageLines({ wid }: { wid: string }) {
           </li>
         )
       })}
+      <li>
+        <span className="usage-l">{t('limits.photos_per_post')}</span>
+        <span className="usage-n"><bdi dir="ltr">{data.limits.photos_per_post}</bdi></span>
+      </li>
     </ul>
   )
 }
 
-/** How many photos one item or sale may have here: the warehouse limit for owners, 12 for the main admin. */
-export function usePhotoLimit(wid: string): number {
-  const { user } = useSession()
-  const owner = user?.role === 'owner'
-  const { data } = useAsync(() => (owner && wid ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid, owner])
-  return owner ? data?.limits.photos_per_post ?? 5 : 12
+/** How many photos one item or sale of this warehouse may have (its plan's number; 12 when trusted). null while loading. */
+export function usePhotoLimit(wid: string): number | null {
+  const { data } = useAsync(() => (wid ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid])
+  return data ? data.limits.photos_per_post : null
 }
