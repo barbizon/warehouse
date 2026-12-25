@@ -1,3 +1,4 @@
+import { WarehousePicker } from '../components/WarehousePicker'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ErrorBox, Loading } from '../components/Feedback'
@@ -107,24 +108,10 @@ function Shell({ user }: { user: User }) {
           <p className="tab-desc">{t(`tabDesc.${active}`)}</p>
         </div>
         {superadmin && warehouses.length > 0 && !sysTab(active) && (
-          <label className="field wh-select">
-            <span className="sr-only">{t('common.warehouse')}</span>
-            <select value={wid} onChange={e => setPicked(e.target.value)}>
-              {warehouses.map(w => (
-                <option key={w.id} value={w.id}>{w.name}{w.active ? '' : ` ${t('common.inactive')}`}</option>
-              ))}
-            </select>
-          </label>
+          <WarehousePicker list={warehouses} value={wid} onChange={setPicked} />
         )}
-        {!superadmin && owned.length > 1 && active !== 'profile' && (
-          <label className="field wh-select">
-            <span className="sr-only">{t('common.warehouse')}</span>
-            <select value={wid} onChange={e => switchTo(e.target.value)}>
-              {owned.map(w => (
-                <option key={w.id} value={w.id}>{w.name}{w.active ? '' : ` ${t('common.inactive')}`}</option>
-              ))}
-            </select>
-          </label>
+        {!superadmin && owned.length > 0 && !(owned.length > 1 && active === 'profile') && (
+          <WarehousePicker list={owned} value={wid} onChange={switchTo} />
         )}
       </header>
       {switchErr && <p className="msg msg-error">{switchErr}</p>}
