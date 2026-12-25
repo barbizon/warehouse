@@ -1276,3 +1276,5 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .me { position: relative; overflow: visible; }
 .me > img, .me > .avatar, .me > span:not(.me-dot) { border-radius: 50%; overflow: hidden; }
 .me > img { width: 100%; height: 100%; object-fit: cover; }
+/* The dot sits on the avatar's outer top corner, away from the "+" button next to it. */
+.me .me-dot { top: -2px; left: -2px; right: auto; inset-inline-end: auto; }
