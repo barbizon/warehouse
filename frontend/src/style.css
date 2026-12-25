@@ -1175,3 +1175,5 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 /* Sections are split by space and their coloured heading pills only. */
 .home-sec + .home-sec { padding-top: 0; border-top: 0; }
 .home-sec { margin-bottom: 30px; }
+.tile-strip > .open-tile:only-child .open-tile-ic { grid-column: 1; grid-row: 1 / span 4; }
+.tile-strip > .open-tile:only-child > :not(.open-tile-top) { grid-column: 2; }
