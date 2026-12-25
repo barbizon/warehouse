@@ -46,7 +46,7 @@ export default function WarehousePage({ slug }: { slug: string }) {
       {events.length > 0 && (
         <section className="home-sec" aria-labelledby="ev-h">
           <h2 id="ev-h" className="home-label is-sale">{t('home.salesLabel')}</h2>
-          <div className="grid grid-items">
+          <div className="tile-strip">
             {events.map(e => <EventCard key={e.id} event={e} tile />)}
           </div>
         </section>

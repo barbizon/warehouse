@@ -39,7 +39,7 @@ export default function Home() {
       {openNow.length > 0 && (
         <section aria-label={t('hours.openNow')} className="home-sec">
           <h2 className="home-label is-open">{t('hours.openNow')}</h2>
-          <div className="grid grid-items">
+          <div className="tile-strip">
           {openNow.map(w => (
             <a key={w.id} className="open-tile" href={`#/w/${w.slug}`}>
               <span className="open-tile-top">
@@ -57,8 +57,8 @@ export default function Home() {
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })} className="home-sec">
           <h2 className="home-label is-sale">{t('home.salesLabel')}</h2>
-          <div className="grid grid-items">
-            {events.slice(0, 4).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} tile />)}
+          <div className="tile-strip">
+            {events.slice(0, 8).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} tile />)}
           </div>
         </section>
       )}
