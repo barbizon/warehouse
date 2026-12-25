@@ -38,7 +38,12 @@ export default function Home() {
   const isLive = (e: WarehouseEvent) => !!e.ends_at && new Date(e.starts_at).getTime() <= now && new Date(e.ends_at).getTime() > now
   const liveSales = allEvents.filter(isLive)
   const events = allEvents.filter(e => !isLive(e))
-  const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })
+  // "14:00" when the sale ends today, "26.12, 14:00" when it ends on a later day.
+  const timeOf = (iso: string) => {
+    const d = new Date(iso)
+    const time = d.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })
+    return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(getLocale(), { day: 'numeric', month: 'numeric' })}, ${time}`
+  }
 
   const single = warehouses.length === 1 ? warehouses[0] : null
 
