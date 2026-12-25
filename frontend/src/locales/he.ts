@@ -88,6 +88,7 @@ export const he: Dict = {
   'profile.logoChange': "החלפת הלוגו",
   'profile.editing': "עריכה של",
   'profile.edit': "עריכת פרטי המחסן",
+  'home.moreSales': "עוד {count}",
   'storeApply.open': "פתיחת מחסן",
   'storeApply.openHint': "למכור כאן פריטים משלכם",
   'storeApply.lede': "כתבו את שם המחסן. אחרי האישור נכנסים עם אותו אימייל וסיסמה ומנהלים אותו.",

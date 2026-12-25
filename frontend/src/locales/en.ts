@@ -91,6 +91,7 @@ export const en = {
   'profile.logoChange': "Change the logo",
   'profile.editing': "Editing",
   'profile.edit': "Edit warehouse details",
+  'home.moreSales': "View {count} more",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",

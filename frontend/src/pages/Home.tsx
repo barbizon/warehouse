@@ -18,6 +18,7 @@ type OpenWarehouse = { id: string; slug: string; name: string; address: string; 
 // One page with what a visitor comes for: a way to ask, the next sale, and what is for sale.
 export default function Home() {
   const { t } = useI18n()
+  const [shownSales, setShownSales] = useState(2)
   const data = useAsync(async () => {
     const [warehouses, events, items, hours] = await Promise.all([
       api.get<Warehouse[]>('/warehouses'),
@@ -66,8 +67,14 @@ export default function Home() {
         <section aria-label={t('home.nextSale', { count: events.length })} className="home-sec">
           <h2 className="home-label is-sale">{t('home.salesLabel')}</h2>
           <div className="sale-grid">
-            {events.slice(0, 4).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} tile />)}
+            {events.slice(0, shownSales).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} tile />)}
           </div>
+          {events.length > shownSales && (
+            <button type="button" className="more-pill is-sale" onClick={() => setShownSales(n => n + 3)}>
+              {t('home.moreSales', { count: Math.min(3, events.length - shownSales) })}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          )}
         </section>
       )}
 
