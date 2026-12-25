@@ -1306,3 +1306,11 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 /* Home: the first section keeps a little air under the dotted line (other pages sit closer). */
 main > .home-sec:first-of-type, main > :first-child.home-sec { margin-top: 14px; }
 main.main > .home-sec:first-child { margin-top: 12px !important; }
+
+/* Section heading row: label pill at the start, "N more" link at the end. */
+.home-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.home-head .home-label { margin-bottom: 0 !important; }
+.home-sec > .home-head { margin-bottom: 12px; }
+.more-link { display: inline-flex; align-items: center; gap: 3px; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.more-link.is-sale { color: var(--sale-ink); }
+.more-link:hover { text-decoration: underline; }

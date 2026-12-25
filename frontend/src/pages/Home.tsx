@@ -65,16 +65,18 @@ export default function Home() {
       )}
       {events.length > 0 && (
         <section aria-label={t('home.nextSale', { count: events.length })} className="home-sec">
-          <h2 className="home-label is-sale">{t('home.salesLabel')}</h2>
+          <div className="home-head">
+            <h2 className="home-label is-sale">{t('home.salesLabel')}</h2>
+            {events.length > shownSales && (
+              <button type="button" className="more-link is-sale" onClick={() => setShownSales(n => n + 3)}>
+                {t('home.moreSales', { count: Math.min(3, events.length - shownSales) })}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            )}
+          </div>
           <div className="sale-grid">
             {events.slice(0, shownSales).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} tile />)}
           </div>
-          {events.length > shownSales && (
-            <button type="button" className="more-pill is-sale" onClick={() => setShownSales(n => n + 3)}>
-              {t('home.moreSales', { count: Math.min(3, events.length - shownSales) })}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-            </button>
-          )}
         </section>
       )}
 
