@@ -113,7 +113,7 @@ function Shell({ user }: { user: User }) {
             </select>
           </label>
         )}
-        {!superadmin && owned.length > 1 && (
+        {!superadmin && owned.length > 1 && active !== 'profile' && (
           <label className="field wh-select">
             <span className="field-label">{t('common.warehouse')}</span>
             <select value={wid} onChange={e => switchTo(e.target.value)}>
