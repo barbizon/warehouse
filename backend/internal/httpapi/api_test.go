@@ -1151,6 +1151,13 @@ func TestWarehouseLogo(t *testing.T) {
 	if got.LogoURL != "https://example.com/logo.png" {
 		t.Fatalf("logo: %+v", got)
 	}
+	var adminView struct {
+		LogoURL string `json:"logo_url"`
+	}
+	e.do("GET", "/api/v1/admin/warehouses/"+w.ID, owner, nil, 200, &adminView)
+	if adminView.LogoURL != got.LogoURL {
+		t.Fatalf("admin view has no logo: %+v", adminView)
+	}
 	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID, owner, map[string]any{"name": "Alpha 2"}, 200, &got) // omitted: kept
 	if got.LogoURL == "" {
 		t.Fatal("logo dropped when not sent")
