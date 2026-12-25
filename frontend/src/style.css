@@ -1305,3 +1305,4 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .page-head .wh-picker { margin-top: 18px; }
 /* Home: the first section keeps a little air under the dotted line (other pages sit closer). */
 main > .home-sec:first-of-type, main > :first-child.home-sec { margin-top: 14px; }
+main.main > .home-sec:first-child { margin-top: 12px !important; }
