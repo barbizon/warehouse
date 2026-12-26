@@ -22,8 +22,8 @@ export function PromoteButton({ kind, id, name }: Target) {
   const current = promos.find(p => p.kind === kind && p.target_id === id && isLive(p))
   return (
     <>
-      <button type="button" className={current ? 'icon-btn is-on is-promo' : 'icon-btn'} aria-pressed={!!current} onClick={() => setOpen(true)}
-        aria-label={`${t('promo.promote')}: ${name}`} title={t('promo.promote')}><StarIcon /></button>
+      <button type="button" className={current ? 'promo-btn is-on' : 'promo-btn'} aria-pressed={!!current} onClick={() => setOpen(true)}
+        aria-label={`${t('promo.promote')}: ${name}`}><StarIcon /><span>{current ? t('promo.promoted') : t('promo.promote')}</span></button>
       {open && <PromoteDialog target={{ kind, id, name }} promo={current} onClose={() => setOpen(false)} />}
     </>
   )

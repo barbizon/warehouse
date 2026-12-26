@@ -143,7 +143,7 @@ export default function Inventory({ wid }: { wid: string }) {
                   title={it.status === 'sold' ? t('inventory.markAvailable') : t('inventory.markSold')}>
                   {it.status === 'sold' ? t('item.sold') : t('item.available')}
                 </button>
-                {superadmin && it.status !== 'sold' && <PromoteButton kind="item" id={it.id} name={it.name} />}
+                {superadmin && <PromoteButton kind="item" id={it.id} name={it.name} />}
                 <button type="button" className="icon-btn" onClick={() => setEditing(it)} aria-label={`${t('common.edit')}: ${it.name}`} title={t('common.edit')}><PencilIcon /></button>
                 <button type="button" className="icon-btn" onClick={() => setConfirmId(it.id)} aria-label={`${t('common.delete')}: ${it.name}`} title={t('common.delete')}><TrashIcon /></button>
               </div>

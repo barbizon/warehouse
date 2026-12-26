@@ -1471,3 +1471,9 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 .promo-state.is-ended { background: var(--bg-soft); color: var(--ink-soft); }
 @media (max-width: 480px) { .promo-dates { grid-template-columns: 1fr; } }
 .promo-add svg path { fill: #f5c542; stroke: #b7791f; }
+/* Promote pill on admin rows: a star with a word, gold once promoted. */
+.promo-btn { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 99px; border: 1px solid #f2d48a; background: #fffaf0; color: #9a6510; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.promo-btn svg { width: 15px; height: 15px; }
+.promo-btn:hover { background: #fff3d6; }
+.promo-btn.is-on { background: #f5c542; border-color: #e0ab1f; color: #5c3d00; }
+.promo-btn.is-on svg path { fill: #fff; stroke: #5c3d00; }

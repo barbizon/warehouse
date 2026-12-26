@@ -56,13 +56,13 @@ func (s *Server) search(c *fiber.Ctx) error {
 	}
 	items, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE w.active AND i.status='available'
 		AND (SELECT bool_and(i.name || ' ' || i.description ILIKE p) FROM unnest($1::text[]) p)
-		ORDER BY i.created_at DESC LIMIT 40`, patterns)
+		ORDER BY `+promotedLast("item", "i.id")+`, i.created_at DESC LIMIT 40`, patterns)
 	if err != nil {
 		return err
 	}
 	events, err := many(c.UserContext(), s, pgx.RowToStructByPos[Event], eventSelect+`WHERE `+upcomingCondition+`
 		AND (SELECT bool_and(e.title || ' ' || e.description || ' ' || e.address ILIKE p) FROM unnest($2::text[]) p)
-		ORDER BY e.starts_at LIMIT 10`, visitorID(c), patterns)
+		ORDER BY `+promotedLast("sale", "e.id")+`, e.starts_at LIMIT 10`, visitorID(c), patterns)
 	if err != nil {
 		return err
 	}

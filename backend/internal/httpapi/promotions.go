@@ -7,10 +7,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// promotedLast is an ORDER BY term that puts targets promoted right now first (false sorts before true).
+// promotedLast gives ORDER BY terms that put targets promoted right now first. Several promoted at once
+// take turns: their order is reshuffled every 10 minutes (stable in between, so paging stays consistent).
 func promotedLast(kind, idExpr string) string {
-	return `NOT EXISTS (SELECT 1 FROM promotions p WHERE p.kind='` + kind + `' AND p.target_id=` + idExpr +
+	live := `EXISTS (SELECT 1 FROM promotions p WHERE p.kind='` + kind + `' AND p.target_id=` + idExpr +
 		` AND p.starts_at <= now() AND p.ends_at > now())`
+	return `NOT ` + live + `, CASE WHEN ` + live + ` THEN md5(` + idExpr + `::text || floor(extract(epoch FROM now()) / 600)::text) END`
 }
 
 type Promotion struct {
