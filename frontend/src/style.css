@@ -1516,3 +1516,7 @@ main h2.home-label, h2.home-label { width: auto; padding: 0; background: none !i
 .open-card:hover { border-color: var(--line); box-shadow: 0 4px 14px rgba(20,20,24,.08); transform: translateY(-1px); }
 .open-card .open-st.is-open { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; background: #eaf6ef; color: #23784a; font-weight: 700; }
 .open-card .open-st.is-open::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2f9e62; }
+/* Notice tile: the tint grows outward (no padding), so its photo lines up with the tile next to it. */
+.sale-tile.is-notice { padding: 0; outline: 0; border-radius: 14px; background: #fffcf5; box-shadow: 0 0 0 6px #fffcf5, 0 0 0 7px #f6ead0; }
+.sale-tile.is-notice .sale-tile-info { padding: 4px 2px 0; }
+.sale-tile.is-notice > .notice-tag { top: -14px; inset-inline-start: -14px; }
