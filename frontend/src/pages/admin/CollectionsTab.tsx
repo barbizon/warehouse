@@ -32,7 +32,7 @@ export default function CollectionsTab() {
   return (
     <section>
       <p className="muted small">{t('col.help')}</p>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing({ ...blank })}>+ {t('col.new')}</button>
+      <button type="button" className="btn btn-ghost btn-sm col-add" onClick={() => setEditing({ ...blank })}>+ {t('col.new')}</button>
       <Msg error={act.error} ok={act.ok} />
       {data.data && list.length === 0 && <Empty>{t('col.empty')}</Empty>}
       <ul className="inv-list">

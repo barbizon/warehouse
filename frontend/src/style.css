@@ -1621,3 +1621,4 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .col-fixed .col-swatch { background: repeating-linear-gradient(45deg, var(--bg-soft) 0 6px, #fff 6px 12px); border: 1px solid var(--line); }
 .promo-dialog.col-form { margin-top: 0; max-height: calc(100vh - 40px); overflow-y: auto; }
 .col-form h3 { margin: 0; }
+.col-add { margin: 4px 0 14px; }
