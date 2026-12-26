@@ -1520,3 +1520,22 @@ main h2.home-label, h2.home-label { width: auto; padding: 0; background: none !i
 .sale-tile.is-notice { padding: 0; outline: 0; border-radius: 14px; background: #fffcf5; box-shadow: 0 0 0 6px #fffcf5, 0 0 0 7px #f6ead0; }
 .sale-tile.is-notice .sale-tile-info { padding: 4px 2px 0; }
 .sale-tile.is-notice > .notice-tag { top: -14px; inset-inline-start: -14px; }
+/* Item cards: one-line title and one-line description, a little more air. */
+.item-info { gap: 3px; padding-top: 9px; }
+.item-info h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+.item-info .item-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; line-height: 1.45; color: var(--ink-soft); }
+
+/* Notice tile: same size as its neighbours; marked by a warm ring on the photo, the corner badge and a warm title. */
+.sale-tile.is-notice { background: none; box-shadow: none; padding: 0; outline: 0; }
+.sale-tile.is-notice .sale-tile-photo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px #f5c542; pointer-events: none; z-index: 1; }
+.sale-tile.is-notice .sale-tile-info { padding: 0; }
+.sale-tile.is-notice h3 .event-link { color: #8a5a00; }
+.sale-tile.is-notice > .notice-tag { top: -8px; inset-inline-start: -8px; }
+
+/* One title style everywhere: a short coloured bar (Open now's is green, no pulse). */
+.home-label.is-open::before { width: 4px !important; height: 18px !important; border-radius: 4px !important; animation: none; box-shadow: none; }
+
+/* Open-now card: warm paper tone like the rest, no hard border. */
+.open-card { background: #f7f4ee; border-color: transparent; box-shadow: none; }
+.open-card:hover { box-shadow: 0 4px 14px rgba(20,20,24,.07); }
+.open-card .open-st.is-open { background: #fff; }

@@ -23,6 +23,7 @@ export function ItemCard({ item }: { item: Item }) {
       </div>
       <div className="item-info">
         <h3>{item.name}</h3>
+        {item.description && <p className="item-desc">{item.description}</p>}
       </div>
     </a>
     <FavButton id={item.id} name={item.name} count={item.fav_count} />
