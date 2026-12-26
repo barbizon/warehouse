@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { ErrorBox, Loading } from '../../components/Feedback'
 import { WarehouseLogo } from '../../components/WarehouseLogo'
 import { getLocale, useI18n } from '../../i18n'
-import { useAsync } from '../../util'
+import { useAction, useAsync } from '../../util'
+import { Msg } from '../../components/Feedback'
 
 type Row = {
   id: string; slug: string; name: string; logo_url: string; active: boolean; plan: string
@@ -10,17 +12,25 @@ type Row = {
   last_post_at: string | null; created_at: string
 }
 
-// No new item or sale for this long: the warehouse counts as inactive.
-const QUIET_DAYS = 30
 const DAY = 86_400_000
 
 /** Main admin: every warehouse, what it posted and when it last did; quiet and disabled ones stand out. */
 export default function DashboardTab() {
   const { t } = useI18n()
-  const data = useAsync(() => api.get<Row[]>('/platform/dashboard'), [])
+  const data = useAsync(() => api.get<{ quiet_days: number; warehouses: Row[] }>('/platform/dashboard'), [])
+  const [days, setDays] = useState('')
+  const act = useAction()
+  useEffect(() => { if (data.data) setDays(String(data.data.quiet_days)) }, [data.data])
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />
-  const rows = data.data
+  const rows = data.data.warehouses
+  // No new item or sale for this many days: the warehouse counts as inactive.
+  const QUIET_DAYS = data.data.quiet_days
+  const saveDays = () => act.run(async () => {
+    await api.put('/platform/dashboard/quiet-days', { days: Number(days) })
+    data.reload()
+    return ''
+  })
   const now = Date.now()
   const daysAgo = (iso: string | null) => (iso ? Math.floor((now - new Date(iso).getTime()) / DAY) : null)
   const state = (r: Row) => (!r.active ? 'off' : (daysAgo(r.last_post_at) ?? Infinity) >= QUIET_DAYS ? 'quiet' : 'live')
@@ -48,6 +58,15 @@ export default function DashboardTab() {
           </div>
         ))}
       </div>
+      <form className="dash-quiet" onSubmit={e => { e.preventDefault(); saveDays() }}>
+        <label>
+          {t('dash.quietLabel')}
+          <input dir="ltr" inputMode="numeric" value={days} onChange={e => setDays(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+          {t('dash.quietDays')}
+        </label>
+        {days !== String(QUIET_DAYS) && <button type="submit" className="btn btn-ghost btn-sm" disabled={act.busy || !days}>{t('common.save')}</button>}
+      </form>
+      <Msg error={act.error} />
       <ul className="dash-list">
         {rows.map(r => {
           const st = state(r)

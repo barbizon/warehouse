@@ -1615,3 +1615,7 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .dash-row.is-quiet { border-inline-start-color: #e0a030; background: #fffaf0; }
 .dash-row.is-off { border-inline-start-color: #c4c6cb; background: var(--bg-soft); opacity: .7; }
 .dash-row.is-off .wh-logo { filter: grayscale(1); }
+.dash-quiet { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: .88rem; color: var(--ink-soft); }
+.dash-quiet label { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dash-quiet input { width: 56px; text-align: center; padding: 5px 6px; }
+.col-fixed .col-swatch { background: repeating-linear-gradient(45deg, var(--bg-soft) 0 6px, #fff 6px 12px); border: 1px solid var(--line); }

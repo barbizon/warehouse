@@ -50,6 +50,13 @@ export default function CollectionsTab() {
             </div>
           </li>
         ))}
+        <li className="inv-row col-fixed">
+          <span className="inv-thumb col-swatch" aria-hidden="true" />
+          <div className="inv-main">
+            <strong>{t('cat.unspecified')}</strong>
+            <span className="muted small">{t('col.fixedHint')}</span>
+          </div>
+        </li>
       </ul>
       {editing && <CollectionForm value={editing} busy={act.busy} onSave={save} onCancel={() => setEditing(null)} />}
     </section>

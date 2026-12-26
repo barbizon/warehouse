@@ -131,6 +131,7 @@ func (s *Server) App() *fiber.App {
 	platform := api.Group("/platform", s.requireStaff, s.requireSuperadmin)
 	platform.Get("/warehouses", s.platformWarehouses)
 	platform.Get("/dashboard", s.platformDashboard)
+	platform.Put("/dashboard/quiet-days", s.setQuietDays)
 	platform.Post("/warehouses", s.createWarehouse)
 	platform.Patch("/warehouses/:id/active", s.setWarehouseActive)
 	platform.Patch("/warehouses/:id/notify", s.setWarehouseNotify)
