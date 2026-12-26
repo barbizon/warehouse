@@ -20,12 +20,14 @@ export default function DashboardTab() {
   const data = useAsync(() => api.get<{ quiet_days: number; warehouses: Row[] }>('/platform/dashboard'), [])
   const [days, setDays] = useState('')
   const act = useAction()
-  useEffect(() => { if (data.data) setDays(String(data.data.quiet_days)) }, [data.data])
+  useEffect(() => { if (data.data && !Array.isArray(data.data)) setDays(String(data.data.quiet_days)) }, [data.data])
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />
-  const rows = data.data.warehouses
+  // An older server answers with the bare list and no setting.
+  const raw = data.data as unknown as Row[] | { quiet_days: number; warehouses: Row[] }
+  const rows = Array.isArray(raw) ? raw : raw.warehouses
   // No new item or sale for this many days: the warehouse counts as inactive.
-  const QUIET_DAYS = data.data.quiet_days
+  const QUIET_DAYS = Array.isArray(raw) ? 30 : raw.quiet_days
   const saveDays = () => act.run(async () => {
     await api.put('/platform/dashboard/quiet-days', { days: Number(days) })
     data.reload()
