@@ -1544,3 +1544,4 @@ main h2.home-label, h2.home-label { width: auto; padding: 0; background: none !i
 .sale-tile.is-notice .sale-tile-photo > a { border-radius: 14px; overflow: hidden; }
 .sale-tile.is-notice .sale-tile-photo::after { inset: -2px; border-radius: 16px; box-shadow: 0 0 0 2px #f5c542; }
 .sale-tile.is-notice .sale-tile-info { padding: 8px 2px 0; }
+.sale-tile.is-notice .sale-tile-photo::after { inset: 0; border-radius: 14px; }
