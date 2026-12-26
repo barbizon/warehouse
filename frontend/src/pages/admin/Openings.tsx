@@ -37,7 +37,6 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
   const [starts, setStarts] = useState(toLocalInput(copyOf ? startsCopy : event?.starts_at))
   const [ends, setEnds] = useState(toLocalInput(copyOf ? endsCopy : event?.ends_at))
   const canStanding = useStandingAllowed(wid)
-  const [standing, setStanding] = useState(!!src && !src.starts_at)
   const [status, setStatus] = useState<EventStatus>(copyOf ? 'published' : event?.status ?? 'draft')
   const [place, setPlace] = useState<Place>({ address: src?.address ?? '', lat: src?.lat ?? null, lng: src?.lng ?? null })
   const act = useAction()
@@ -45,8 +44,9 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return act.fail(t('openings.titleRequired'))
-    const noDates = standing && canStanding
+    const noDates = canStanding && !starts
     if (!noDates && !starts) return act.fail(t('openings.startRequired'))
+    if (noDates && ends) return act.fail(t('openings.startRequired'))
     if (!noDates && ends && new Date(ends) < new Date(starts)) return act.fail(t('openings.endBeforeStart'))
     return act.run(async () => {
       const body = {
@@ -73,11 +73,11 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
       {copyOf && <p className="muted small">{t('openings.repeatHint')}</p>}
       <Field label={t('common.title')}><input value={title} onChange={e => setTitle(e.target.value)} /></Field>
       <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
-      {canStanding && <label className="check small"><input type="checkbox" checked={standing} onChange={e => setStanding(e.target.checked)} /> {t('sale.standing')}</label>}
-      {!(standing && canStanding) && <div className="two">
+      <div className="two">
         <Field label={t('openings.starts')}><input type="datetime-local" value={starts} onChange={e => setStarts(e.target.value)} /></Field>
         <Field label={t('openings.ends')}><input type="datetime-local" value={ends} onChange={e => setEnds(e.target.value)} /></Field>
-      </div>}
+      </div>
+      {canStanding && <p className="muted small field-note">{t('sale.datesOptional')}</p>}
       <Field label={t('common.status')}>
         <select value={status} onChange={e => setStatus(e.target.value as EventStatus)}>
           <option value="draft">{t('openings.draft')}</option>

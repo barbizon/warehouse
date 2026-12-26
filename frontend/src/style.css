@@ -1364,3 +1364,4 @@ main.main > .home-sec:first-child { margin-top: 12px !important; }
 .locked-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; background: #fde8e8; color: #b42318; font-size: .72rem; font-weight: 700; vertical-align: middle; }
 .icon-btn.is-locked { color: #b42318; border-color: #f4c7c3; background: #fff5f4; }
 .people-search { width: 100%; margin-bottom: 10px; }
+.field-note { margin: -4px 0 4px; }

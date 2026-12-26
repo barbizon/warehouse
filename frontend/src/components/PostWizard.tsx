@@ -33,8 +33,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const [price, setPrice] = useState('')
   const [date, setDate] = useState('')
   const canStanding = useStandingAllowed(wid)
-  const [standing, setStanding] = useState(false)
-  const noDates = standing && canStanding
+  const noDates = canStanding && !date
   const [from, setFrom] = useState('09:00')
   const [to, setTo] = useState('14:00')
   const [photos, setPhotos] = useState<string[]>([])
@@ -133,12 +132,12 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
                 </div>
               ) : (
                 <>
-                  {canStanding && <label className="check small"><input type="checkbox" checked={standing} onChange={e => setStanding(e.target.checked)} /> {t('sale.standing')}</label>}
-                  {!noDates && <div className="wz-when">
+                  <div className="wz-when">
                     <Field label={t('post.date')}><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
                     <Field label={t('post.from')}><input type="time" value={from} onChange={e => setFrom(e.target.value)} /></Field>
                     <Field label={t('post.to')}><input type="time" value={to} onChange={e => setTo(e.target.value)} /></Field>
-                  </div>}
+                  </div>
+                  {canStanding && <p className="muted small field-note">{t('sale.datesOptional')}</p>}
                 </>
               )}
               <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
