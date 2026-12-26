@@ -26,12 +26,14 @@ export default function Home() {
       api.get<Item[]>(`/items?limit=${PAGE}&offset=0`),
       api.get<OpenWarehouse[]>('/hours'),
     ])
-    return { warehouses, events, items, hours }
+    // Nothing for sale yet: show what was sold, so the page still has something to look at.
+    const sold = items.length === 0 ? await api.get<Item[]>(`/items?status=sold&limit=${PAGE}&offset=0`) : []
+    return { warehouses, events, items, hours, sold }
   }, [])
 
   if (data.loading && !data.data) return <Loading />
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />
-  const { warehouses, events: allEvents, items, hours } = data.data
+  const { warehouses, events: allEvents, items, hours, sold } = data.data
   const openNow = hours.filter(w => hoursStatus(w.hours).open)
   // A sale under way shows with the open warehouses; the sales list keeps only those still to come.
   const now = Date.now()
@@ -112,13 +114,19 @@ export default function Home() {
           <MoreItems first={items} />
         </section>
       )}
+      {items.length === 0 && sold.length > 0 && (
+        <section aria-labelledby="sold-h" className="home-sec">
+          <h2 id="sold-h" className="home-label is-sold">{t('sold.recent')}</h2>
+          <MoreItems first={sold} status="sold" />
+        </section>
+      )}
 
     </>
   )
 }
 
 // The item grid, loading the next page as the visitor scrolls near its end.
-function MoreItems({ first }: { first: Item[] }) {
+function MoreItems({ first, status = 'available' }: { first: Item[]; status?: 'available' | 'sold' }) {
   const [items, setItems] = useState(first)
   const [done, setDone] = useState(first.length < PAGE)
   const [busy, setBusy] = useState(false)
@@ -129,7 +137,7 @@ function MoreItems({ first }: { first: Item[] }) {
     const watch = new IntersectionObserver(entries => {
       if (!entries[0].isIntersecting || busy) return
       setBusy(true)
-      api.get<Item[]>(`/items?limit=${PAGE}&offset=${items.length}`).then(
+      api.get<Item[]>(`/items?status=${status}&limit=${PAGE}&offset=${items.length}`).then(
         next => {
           setItems(list => [...list, ...next.filter(n => !list.some(i => i.id === n.id))])
           if (next.length < PAGE) setDone(true)
@@ -140,7 +148,7 @@ function MoreItems({ first }: { first: Item[] }) {
     }, { rootMargin: '400px' })
     watch.observe(end.current)
     return () => watch.disconnect()
-  }, [items.length, done, busy])
+  }, [items.length, done, busy, status])
 
   if (items.length === 0) return null
   return (

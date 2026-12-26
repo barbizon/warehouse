@@ -15,24 +15,25 @@ import type { OpenRange } from '../hours'
 import type { Item, Warehouse, WarehouseEvent } from '../types'
 import { fmtDate, useAsync } from '../util'
 
-type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; hours: OpenRange[] }
+type Data = { w: Warehouse; events: WarehouseEvent[]; items: Item[]; sold: Item[]; hours: OpenRange[] }
 
 export default function WarehousePage({ slug }: { slug: string }) {
   const { t } = useI18n()
   const { user, updateUser } = useSession()
   const { data, error, loading, reload } = useAsync<Data>(async () => {
-    const [w, events, items, hours] = await Promise.all([
+    const [w, events, items, sold, hours] = await Promise.all([
       api.get<Warehouse>(`/warehouses/${slug}`),
       api.get<WarehouseEvent[]>(`/warehouses/${slug}/events`),
       api.get<Item[]>(`/warehouses/${slug}/items?status=available`),
+      api.get<Item[]>(`/warehouses/${slug}/items?status=sold`),
       api.get<OpenRange[]>(`/warehouses/${slug}/hours`),
     ])
-    return { w, events, items, hours }
+    return { w, events, items, sold, hours }
   }, [slug])
 
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error || t('wh.notFound')} onRetry={reload} />
-  const { w, events, items, hours } = data
+  const { w, events, items, sold, hours } = data
   // The warehouse's owner (or the main admin) edits it from here: logo straight away, the rest in the admin profile.
   const mine = user?.role === 'superadmin' || (user?.role === 'owner' && !!user.warehouses?.some(x => x.id === w.id))
   const editProfile = async () => {
@@ -71,11 +72,14 @@ export default function WarehousePage({ slug }: { slug: string }) {
         </section>
       )}
 
-      {items.length > 0 && (
+      {(items.length > 0 || sold.length > 0) && (
         <section className="home-sec" aria-labelledby="col-h">
-          <h2 id="col-h" className="home-label is-items">{t('home.fresh')}</h2>
+          <div className="home-head">
+            <h2 id="col-h" className={items.length > 0 ? 'home-label is-items' : 'home-label is-sold'}>{t(items.length > 0 ? 'home.fresh' : 'sold.recent')}</h2>
+            {sold.length > 0 && <a className="more-link is-sold" href={`#/w/${w.slug}/sold`}>{t('sold.link', { count: sold.length })}</a>}
+          </div>
           <div className="grid grid-items">
-            {items.map(i => <ItemCard key={i.id} item={i} />)}
+            {(items.length > 0 ? items : sold.slice(0, 8)).map(i => <ItemCard key={i.id} item={i} />)}
           </div>
         </section>
       )}

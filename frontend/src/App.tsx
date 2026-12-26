@@ -18,6 +18,7 @@ import { LanguageProvider, useI18n } from './i18n'
 import { syncPushLang } from './push'
 import { navigate, useRoute, useScrollTop } from './router'
 import { SessionProvider, useSession } from './session'
+import WarehouseSold from './pages/WarehouseSold'
 
 function Routes() {
   const { path } = useRoute()
@@ -32,6 +33,7 @@ function Routes() {
 
   if (p.length === 0) return <Home />
   if (a === 'w' && b && p.length === 2) return <WarehousePage key={b} slug={b} />
+  if (a === 'w' && b && c === 'sold' && p.length === 3) return <WarehouseSold key={b} slug={b} />
   // Old addresses of screens that were merged into others.
   if (a === 'w' && b && (c === 'collection' || c === 'news') && p.length === 3) return <Redirect to={`/w/${b}`} />
   if (a === 'admin' && b === 'requests' && p.length === 2) return <Redirect to="/requests" />

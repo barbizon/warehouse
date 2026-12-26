@@ -1393,3 +1393,9 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 .coupon-used:disabled { opacity: .6; }
 .coupon-thanks { color: #2f7d4f; font-weight: 700; font-size: .85rem; }
 .coupon-count { color: var(--muted, #6b6b6b); font-size: .78rem; }
+/* Sold items: a quiet grey label and link. */
+.home-label.is-sold { color: #6b6b66; background: #efefec; }
+.home-label.is-sold::before { background: #9a9a94; }
+.more-link.is-sold { color: #6b6b66; text-decoration: none; }
+.back-link { margin: 0 0 6px; font-size: .9rem; }
+.back-link a { color: var(--muted, #6b6b6b); text-decoration: none; }
