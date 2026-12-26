@@ -243,6 +243,7 @@ export const en = {
   'dash.quietLabel': "Inactive after",
   'dash.quietDays': "days without a new item or sale",
   'col.fixedHint': "Built in: items posted without a category. Cannot be changed.",
+  'col.edit': "Edit category",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",

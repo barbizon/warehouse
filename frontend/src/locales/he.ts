@@ -240,6 +240,7 @@ export const he: Dict = {
   'dash.quietLabel': "לא פעיל אחרי",
   'dash.quietDays': "ימים בלי פריט או מכירה חדשים",
   'col.fixedHint': "קבועה: פריטים שפורסמו בלי קטגוריה. אי אפשר לשנות.",
+  'col.edit': "עריכת קטגוריה",
   'storeApply.open': "פתיחת מחסן",
   'storeApply.openHint': "למכור כאן פריטים משלכם",
   'storeApply.lede': "כתבו את שם המחסן. אחרי האישור נכנסים עם אותו אימייל וסיסמה ומנהלים אותו.",
