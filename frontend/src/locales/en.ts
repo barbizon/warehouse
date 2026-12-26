@@ -206,6 +206,7 @@ export const en = {
   'myNotif.group.owner': "My warehouses",
   'myNotif.group.visitor': "As a buyer",
   'tab.collections': "Subsites",
+  'col.backAll': "Back to everything",
   'col.strip': "Collections",
   'col.help': "A subsite shows only items of its categories, the warehouses selling them and their sales, in its own colour. Visitors reach it from the chips on the home page or by tapping the category on an item.",
   'col.new': "New subsite",

@@ -47,7 +47,14 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="wrap top">
         <span className="brand-wrap">
           <a className="brand" href="#/">{t('brand.name')}</a>
-          {col && <a className="brand-col" href={`#/c/${col.slug}`} title={col.tagline || undefined}><bdi>{col.name}</bdi></a>}
+          {col && (
+            <span className="brand-col">
+              <a href={`#/c/${col.slug}`}><bdi>{col.name}</bdi></a>
+              <a href="#/" className="brand-col-x" aria-label={t('col.backAll')} title={t('col.backAll')}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </a>
+            </span>
+          )}
         </span>
         <div className="top-actions">
           {user?.role === 'owner' && user.warehouse_active !== false && (

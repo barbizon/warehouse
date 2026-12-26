@@ -54,6 +54,7 @@ export default function Home({ collection = null }: { collection?: Collection | 
 
   return (
     <>
+      {collection?.tagline && <p className="col-line"><bdi>{collection.tagline}</bdi></p>}
       {!collection && cols.list.length > 0 && (
         <nav className="col-strip" aria-label={t('col.strip')}>
           {cols.list.map(c => (
