@@ -1388,3 +1388,23 @@ func TestPromotionsPutTargetsFirst(t *testing.T) {
 	e.do("PUT", "/api/v1/platform/promotions/"+p.ID, admin, body, 400, nil)
 	e.do("DELETE", "/api/v1/platform/promotions/"+p.ID, admin, nil, 204, nil)
 }
+
+func TestSharePageHasPreview(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "share")
+	var it Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Brass <bowl>", "description": "Hand made", "price": 40, "photo_urls": []string{"https://img.example/a.jpg"}}, 201, &it)
+	req := httptest.NewRequest("GET", "/share/item/"+it.ID, nil)
+	res, err := e.app.Test(req, -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	page := string(body)
+	for _, want := range []string{`og:image" content="https://img.example/a.jpg"`, `Brass &lt;bowl&gt; · 40 ₪`, `Hand made`, `/#/item/` + it.ID} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("share page missing %q:\n%s", want, page)
+		}
+	}
+}

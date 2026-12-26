@@ -12,6 +12,7 @@ import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
 import { MapPicker } from './MapPicker'
 import type { Place } from './MapPicker'
+import { markJustPosted } from './ShareButton'
 
 type Kind = 'sale' | 'item'
 
@@ -77,6 +78,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
         const it = await api.post<Item>(`/admin/warehouses/${wid}/items`, {
           name: title.trim(), description: description.trim(), category, price: parsePrice(price).value, photo_urls: photos, questions_allowed: questions, site_discount: Number(discount || 0),
         })
+        markJustPosted(it.id)
         navigate(`/item/${it.id}`)
       } else {
         const ev = await api.post<WarehouseEvent>(`/admin/warehouses/${wid}/events`, {
@@ -84,6 +86,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
           address: place.address.trim(), lat: place.lat, lng: place.lng,
           starts_at: noDates ? null : fromLocalInput(`${date}T${from}`), ends_at: noDates || !to ? null : fromLocalInput(`${date}T${to}`),
         })
+        markJustPosted(ev.id)
         navigate(`/sale/${ev.id}`)
       }
       onClose()

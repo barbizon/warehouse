@@ -55,6 +55,8 @@ func (s *Server) App() *fiber.App {
 	}))
 
 	app.Get("/health", s.health)
+	app.Get("/share/item/:id", s.shareItem)
+	app.Get("/share/sale/:id", s.shareSale)
 
 	api := app.Group("/api/v1", s.optionalAuth)
 	authLimit := limiter.New(limiter.Config{Max: 20, Expiration: time.Minute, KeyGenerator: clientIP,

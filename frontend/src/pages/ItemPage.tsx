@@ -10,6 +10,8 @@ import { useAsked } from '../asked'
 import type { Item } from '../types'
 import { fmtDate, fmtPrice, useAsync } from '../util'
 import { SiteCoupon } from '../components/SiteCoupon'
+import { JustPostedShare, ShareButtons } from '../components/ShareButton'
+import { shareText } from '../util'
 
 export default function ItemPage({ id }: { id: string }) {
   const { t } = useI18n()
@@ -36,8 +38,10 @@ export default function ItemPage({ id }: { id: string }) {
           </Gallery>
         </div>
         <div>
+          <JustPostedShare kind="item" id={item.id} title={item.name} text={shareText(item.name, item.price != null && !sold ? fmtPrice(item.price, item.currency) : '', item.description)} />
           <h1>{item.name}</h1>
           {item.description && <p className="prewrap" dir="auto">{item.description}</p>}
+          <ShareButtons kind="item" id={item.id} title={item.name} text={shareText(item.name, item.price != null && !sold ? fmtPrice(item.price, item.currency) : '', item.description)} />
           {!sold && item.site_discount > 0 && <SiteCoupon item={item} />}
           <WarehouseBox slug={item.warehouse_slug} name={item.warehouse_name} />
         </div>

@@ -1545,3 +1545,11 @@ main h2.home-label, h2.home-label { width: auto; padding: 0; background: none !i
 .sale-tile.is-notice .sale-tile-photo::after { inset: -2px; border-radius: 16px; box-shadow: 0 0 0 2px #f5c542; }
 .sale-tile.is-notice .sale-tile-info { padding: 8px 2px 0; }
 .sale-tile.is-notice .sale-tile-photo::after { inset: 0; border-radius: 14px; }
+/* Share */
+.share-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.share-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.share-btn:hover { border-color: #cfcbc2; }
+.share-btn.is-fb { width: 36px; padding: 0; justify-content: center; background: #1877f2; border-color: #1877f2; color: #fff; }
+.share-copied { font-size: .78rem; color: #23784a; font-weight: 600; }
+.just-posted { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #eef6f1; border: 1px solid #d5eadc; }
+.just-posted .share-row { margin: 6px 0 0; }

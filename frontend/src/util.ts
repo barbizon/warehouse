@@ -133,3 +133,10 @@ export function useAction() {
   }, [])
   return { busy, error, ok, run, fail, reset }
 }
+
+/** Post text for sharing: title (and price), then the first two lines of the description. */
+export function shareText(title: string, price: string, description: string) {
+  const head = price ? `${title} · ${price}` : title
+  const body = description.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2).join('\n')
+  return body ? `${head}\n${body}` : head
+}
