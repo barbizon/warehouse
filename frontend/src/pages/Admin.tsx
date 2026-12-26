@@ -113,6 +113,12 @@ function Shell({ user }: { user: User }) {
           <h1>{t('nav.admin')}</h1>
           <p className="tab-desc">{t(`tabDesc.${active}`)}</p>
         </div>
+        {superadmin && wid && (
+          <div className="seg admin-seg" role="group">
+            <button type="button" aria-pressed={!sysTab(active)} className={!sysTab(active) ? 'is-active' : ''} onClick={() => setTab('overview')}>{t('admin.groupWarehouse')}</button>
+            <button type="button" aria-pressed={sysTab(active)} className={sysTab(active) ? 'is-active' : ''} onClick={() => setTab('warehouses')}>{t('admin.groupSite')}</button>
+          </div>
+        )}
         {superadmin && warehouses.length > 0 && !sysTab(active) && (
           <WarehousePicker list={warehouses} value={wid} onChange={setPicked} />
         )}
@@ -122,12 +128,6 @@ function Shell({ user }: { user: User }) {
       </header>
       {switchErr && <p className="msg msg-error">{switchErr}</p>}
 
-      {superadmin && wid && (
-        <div className="seg admin-seg" role="group">
-          <button type="button" aria-pressed={!sysTab(active)} className={!sysTab(active) ? 'is-active' : ''} onClick={() => setTab('overview')}>{t('admin.groupWarehouse')}</button>
-          <button type="button" aria-pressed={sysTab(active)} className={sysTab(active) ? 'is-active' : ''} onClick={() => setTab('warehouses')}>{t('admin.groupSite')}</button>
-        </div>
-      )}
       <div className="tiles" role="tablist" aria-label={t('admin.sections')}>
         {tabs.filter(x => (wid || sysTab(x.key)) && (!superadmin || !wid || sysTab(x.key) === sysTab(active))).map(x => (
           <button key={x.key} type="button" role="tab" aria-selected={active === x.key} className={active === x.key ? 'tile is-active' : 'tile'} disabled={disabled && x.key !== 'overview'} onClick={() => setTab(x.key)}>
