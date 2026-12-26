@@ -47,7 +47,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="wrap top">
         <span className="brand-wrap">
           <a className="brand" href="#/">{t('brand.name')}</a>
-          {col && <a className="brand-col" href={`#/c/${col.slug}`}><bdi>{col.name}</bdi></a>}
+          {col && <a className="brand-col" href={`#/c/${col.slug}`} title={col.tagline || undefined}><bdi>{col.name}</bdi></a>}
         </span>
         <div className="top-actions">
           {user?.role === 'owner' && user.warehouse_active !== false && (

@@ -54,12 +54,6 @@ export default function Home({ collection = null }: { collection?: Collection | 
 
   return (
     <>
-      {collection && (
-        <header className="col-hero">
-          <h1><bdi>{collection.name}</bdi></h1>
-          {collection.tagline && <p><bdi>{collection.tagline}</bdi></p>}
-        </header>
-      )}
       {!collection && cols.list.length > 0 && (
         <nav className="col-strip" aria-label={t('col.strip')}>
           {cols.list.map(c => (
