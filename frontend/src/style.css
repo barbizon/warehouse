@@ -1406,3 +1406,8 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 .card-disc { width: 36px; height: 36px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-size: .72rem; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .asked-tag.after-disc { inset-inline-start: 50px; }
 .coupon-pct { min-width: 0; width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-size: .9rem; }
+/* Sold items keep their colours; a stamped "sold" watermark across the photo says it. */
+.item.is-sold .item-photo img { filter: none; opacity: 1; }
+.item.is-sold .item-info { color: inherit; }
+.item.is-sold .sold-tag { top: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%) rotate(-16deg); padding: 6px 18px; border: 3px solid rgba(255,255,255,.95); border-radius: 10px; background: rgba(28,28,30,.45); color: #fff; font-size: 1.15rem; font-weight: 800; letter-spacing: .12em; text-shadow: 0 1px 3px rgba(0,0,0,.35); box-shadow: 0 2px 10px rgba(0,0,0,.2); pointer-events: none; }
+[dir='rtl'] .item.is-sold .sold-tag { transform: translate(50%, -50%) rotate(16deg); }
