@@ -12,7 +12,7 @@ const blank: Collection = { id: '', slug: '', name: '', name_en: '', tagline: ''
 /** Main admin: the category list items are posted into; each can have its own page and colour. */
 export default function CollectionsTab() {
   const { t } = useI18n()
-  const data = useAsync(() => api.get<Collection[]>('/platform/collections'), [])
+  const data = useAsync(() => api.get<Collection[]>('/collections'), [])
   const [editing, setEditing] = useState<Collection | null>(null)
   const act = useAction()
   const done = async () => { data.reload(); await reloadCollections() }
