@@ -6,6 +6,8 @@ import { PhotoListField } from '../../components/ImageFields'
 import { usePhotoLimit } from './LimitsEditor'
 import { PencilIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
+import { useSession } from '../../session'
+import { PromoteButton } from '../../components/Promote'
 import { CATEGORIES, categoryKey } from '../../categories'
 import type { Item } from '../../types'
 import { fmtPrice, parsePrice, useAction, useAsync } from '../../util'
@@ -69,6 +71,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
 
 export default function Inventory({ wid }: { wid: string }) {
   const { t } = useI18n()
+  const superadmin = useSession().user?.role === 'superadmin'
   const [filter, setFilter] = useState<'all' | 'available' | 'sold'>('all')
   const { data, error, loading, reload, mutate } = useAsync(() => api.get<Item[]>(`/admin/warehouses/${wid}/items?status=all`), [wid])
   const [editing, setEditing] = useState<Item | 'new' | null>(null)
@@ -140,6 +143,7 @@ export default function Inventory({ wid }: { wid: string }) {
                   title={it.status === 'sold' ? t('inventory.markAvailable') : t('inventory.markSold')}>
                   {it.status === 'sold' ? t('item.sold') : t('item.available')}
                 </button>
+                {superadmin && it.status !== 'sold' && <PromoteButton kind="item" id={it.id} name={it.name} />}
                 <button type="button" className="icon-btn" onClick={() => setEditing(it)} aria-label={`${t('common.edit')}: ${it.name}`} title={t('common.edit')}><PencilIcon /></button>
                 <button type="button" className="icon-btn" onClick={() => setConfirmId(it.id)} aria-label={`${t('common.delete')}: ${it.name}`} title={t('common.delete')}><TrashIcon /></button>
               </div>

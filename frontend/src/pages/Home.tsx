@@ -19,6 +19,7 @@ type OpenWarehouse = { id: string; slug: string; name: string; address: string; 
 export default function Home() {
   const { t } = useI18n()
   const [allSales, setAllSales] = useState(false)
+  const [allOpen, setAllOpen] = useState(false)
   const data = useAsync(async () => {
     const [warehouses, events, items, hours] = await Promise.all([
       api.get<Warehouse[]>('/warehouses'),
@@ -52,9 +53,17 @@ export default function Home() {
     <>
       {(openNow.length > 0 || liveSales.length > 0) && (
         <section aria-label={t('hours.openNow')} className="home-sec">
-          <h2 className="home-label is-open">{t('hours.openNow')}</h2>
+          <div className="home-head">
+            <h2 className="home-label is-open">{t('hours.openNow')}</h2>
+            {openNow.length + liveSales.length > 2 && (
+              <button type="button" className="more-link is-open" aria-expanded={allOpen} onClick={() => setAllOpen(v => !v)}>
+                {allOpen ? t('home.collapse') : t('home.showAll', { count: openNow.length + liveSales.length })}
+                <svg className={allOpen ? 'is-up' : ''} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            )}
+          </div>
           <div className="open-stack">
-          {openNow.map(w => (
+          {(allOpen ? openNow : openNow.slice(0, 2)).map(w => (
             <a key={w.id} className="open-card" href={`#/w/${w.slug}`}>
               <WarehouseLogo url={w.logo_url} />
               <span className="open-card-text">
@@ -72,7 +81,7 @@ export default function Home() {
               )}
             </a>
           ))}
-          {liveSales.map(e => (
+          {(allOpen ? liveSales : liveSales.slice(0, Math.max(0, 2 - openNow.length))).map(e => (
             <a key={e.id} className="open-card is-sale" href={`#/sale/${e.id}`}>
               {e.photo_urls[0]
                 ? <span className="wh-logo has-img" aria-hidden="true"><img src={imageSrc(e.photo_urls[0])} alt="" loading="lazy" /></span>

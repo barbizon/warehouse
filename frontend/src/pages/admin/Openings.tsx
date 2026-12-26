@@ -7,6 +7,8 @@ import { usePhotoLimit, useStandingAllowed } from './LimitsEditor'
 import { MapPicker } from '../../components/MapPicker'
 import type { Place } from '../../components/MapPicker'
 import { useI18n } from '../../i18n'
+import { useSession } from '../../session'
+import { PromoteButton } from '../../components/Promote'
 import { PencilIcon, TrashIcon } from '../../components/Icons'
 import type { Attendee, EventStatus, WarehouseEvent } from '../../types'
 import { fmtRange, fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
@@ -123,6 +125,7 @@ function Attendance({ wid, event }: { wid: string; event: WarehouseEvent }) {
 
 export default function Openings({ wid }: { wid: string }) {
   const { t } = useI18n()
+  const superadmin = useSession().user?.role === 'superadmin'
   const { data, error, loading, reload } = useAsync(() => api.get<WarehouseEvent[]>(`/admin/warehouses/${wid}/events`), [wid])
   const [editing, setEditing] = useState<WarehouseEvent | 'new' | null>(null)
   const [repeating, setRepeating] = useState<WarehouseEvent | null>(null)
@@ -199,6 +202,7 @@ export default function Openings({ wid }: { wid: string }) {
               </div>
             ) : (
               <div className="inv-actions">
+                {superadmin && <PromoteButton kind="sale" id={ev.id} name={ev.title} />}
                 <button type="button" className="icon-btn" onClick={() => setEditing(ev)} aria-label={`${t('common.edit')}: ${ev.title}`} title={t('common.edit')}><PencilIcon /></button>
                 <button type="button" className="icon-btn" onClick={() => setRepeating(ev)} aria-label={`${t('openings.repeat')}: ${ev.title}`} title={t('openings.repeat')}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></svg>

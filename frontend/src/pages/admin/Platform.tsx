@@ -11,6 +11,7 @@ import { WarehouseLimitsEditor } from './LimitsEditor'
 import { PlanPicker, usePlans } from './PlansTab'
 import { EMAIL_RE, fmtDate, useAction, useAsync } from '../../util'
 import { PasswordInput } from '../../components/PasswordInput'
+import { PromoteButton } from '../../components/Promote'
 
 /** Chips for the warehouses of an owner, or the owners of a warehouse: × removes one, the picker adds one. */
 function LinkChips({ label, items, options, addLabel, onAdd, onRemove, busy }: {
@@ -131,6 +132,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
                 aria-label={`${t('platform.notify')}: ${w.name}`} title={t('platform.notify')}><BellIcon /></button>
               <button type="button" className={w.trusted ? 'icon-btn is-on is-trust' : 'icon-btn'} aria-pressed={w.trusted} onClick={() => setTrusted(w)} disabled={toggle.busy}
                 aria-label={`${t('trust.label')}: ${w.name}`} title={t('trust.label')}><ShieldIcon /></button>
+              {w.active && <PromoteButton kind="warehouse" id={w.id} name={w.name} />}
               <button type="button" className={limitsFor === w.id ? 'icon-btn is-on' : 'icon-btn'} aria-expanded={limitsFor === w.id} onClick={() => setLimitsFor(limitsFor === w.id ? '' : w.id)}
                 aria-label={`${t('limits.title')}: ${w.name}`} title={t('limits.title')}><GaugeIcon /></button>
             </div>

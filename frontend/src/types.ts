@@ -168,3 +168,14 @@ export type WarehouseLimits = {
   used: { active_items: number; active_sales: number; items_month: number; sales_month: number; warehouses: number }
 }
 export type Rating = { rating_avg: number; rating_count: number; mine: number | null }
+
+export type PromotionKind = 'warehouse' | 'sale' | 'item'
+export type Promotion = {
+  id: string
+  kind: PromotionKind
+  target_id: string
+  target_name: string
+  warehouse_name: string
+  starts_at: string
+  ends_at: string
+}

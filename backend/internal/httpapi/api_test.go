@@ -1350,3 +1350,41 @@ func TestOverviewMonthlySales(t *testing.T) {
 		t.Fatalf("monthly sales = %+v", ov.Monthly)
 	}
 }
+
+func TestPromotionsPutTargetsFirst(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "promo")
+	var older, newer Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Old chair"}, 201, &older)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "New lamp"}, 201, &newer)
+	var list []Item
+	e.do("GET", "/api/v1/items", "", nil, 200, &list)
+	if list[0].ID != newer.ID {
+		t.Fatalf("newest first expected before promotion")
+	}
+	now := time.Now()
+	body := map[string]any{"kind": "item", "target_id": older.ID,
+		"starts_at": now.Add(-time.Hour).Format(time.RFC3339), "ends_at": now.Add(time.Hour).Format(time.RFC3339)}
+	e.do("POST", "/api/v1/platform/promotions", owner, body, 403, nil)
+	var p Promotion
+	e.do("POST", "/api/v1/platform/promotions", admin, body, 201, &p)
+	if p.TargetName != "Old chair" || p.WarehouseName == "" {
+		t.Fatalf("promotion = %+v", p)
+	}
+	e.do("GET", "/api/v1/items", "", nil, 200, &list)
+	if list[0].ID != older.ID {
+		t.Fatalf("promoted item not first")
+	}
+	// Ended promotions no longer count.
+	body["starts_at"] = now.Add(-2 * time.Hour).Format(time.RFC3339)
+	body["ends_at"] = now.Add(-time.Hour).Format(time.RFC3339)
+	e.do("PUT", "/api/v1/platform/promotions/"+p.ID, admin, body, 200, nil)
+	e.do("GET", "/api/v1/items", "", nil, 200, &list)
+	if list[0].ID != newer.ID {
+		t.Fatalf("ended promotion still first")
+	}
+	body["ends_at"] = body["starts_at"]
+	e.do("PUT", "/api/v1/platform/promotions/"+p.ID, admin, body, 400, nil)
+	e.do("DELETE", "/api/v1/platform/promotions/"+p.ID, admin, nil, 204, nil)
+}

@@ -24,7 +24,7 @@ func (s *Server) activeWarehouse(c *fiber.Ctx) (Warehouse, error) {
 }
 
 func (s *Server) listWarehouses(c *fiber.Ctx) error {
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Warehouse], warehouseSelect+`WHERE active ORDER BY name`)
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Warehouse], warehouseSelect+`WHERE active ORDER BY `+promotedLast("warehouse", "warehouses.id")+`, name`)
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,7 @@ func (s *Server) getWarehouse(c *fiber.Ctx) error {
 
 func (s *Server) upcomingEvents(c *fiber.Ctx) error {
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Event],
-		eventSelect+`WHERE `+upcomingCondition+` ORDER BY e.starts_at LIMIT 50`, visitorID(c))
+		eventSelect+`WHERE `+upcomingCondition+` ORDER BY `+promotedLast("sale", "e.id")+`, e.starts_at LIMIT 50`, visitorID(c))
 	if err != nil {
 		return err
 	}
@@ -54,7 +54,7 @@ func (s *Server) warehouseEvents(c *fiber.Ctx) error {
 		return err
 	}
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Event],
-		eventSelect+`WHERE e.warehouse_id=$2 AND `+upcomingCondition+` ORDER BY e.starts_at`, visitorID(c), w.ID)
+		eventSelect+`WHERE e.warehouse_id=$2 AND `+upcomingCondition+` ORDER BY `+promotedLast("sale", "e.id")+`, e.starts_at`, visitorID(c), w.ID)
 	if err != nil {
 		return err
 	}
@@ -96,7 +96,7 @@ func (s *Server) warehouseItems(c *fiber.Ctx) error {
 	}
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE i.warehouse_id=$1
 		AND ($2='all' OR i.status=$2) AND ($3='' OR i.category=$3)
-		ORDER BY (i.status='sold'), COALESCE(i.sold_at, i.created_at) DESC LIMIT 500`, w.ID, status, c.Query("category"))
+		ORDER BY (i.status='sold'), `+promotedLast("item", "i.id")+`, COALESCE(i.sold_at, i.created_at) DESC LIMIT 500`, w.ID, status, c.Query("category"))
 	if err != nil {
 		return err
 	}
@@ -116,7 +116,7 @@ func (s *Server) allItems(c *fiber.Ctx) error {
 	}
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE w.active
 		AND ($1='all' OR i.status=$1) AND ($2='' OR i.category=$2)
-		ORDER BY (i.status='sold'), COALESCE(i.sold_at, i.created_at) DESC, i.id LIMIT $3 OFFSET $4`, status, c.Query("category"), limit, offset)
+		ORDER BY (i.status='sold'), `+promotedLast("item", "i.id")+`, COALESCE(i.sold_at, i.created_at) DESC, i.id LIMIT $3 OFFSET $4`, status, c.Query("category"), limit, offset)
 	if err != nil {
 		return err
 	}
