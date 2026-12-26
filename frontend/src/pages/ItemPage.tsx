@@ -9,6 +9,7 @@ import { FavButton } from '../components/FavButton'
 import { useAsked } from '../asked'
 import type { Item } from '../types'
 import { fmtDate, fmtPrice, useAsync } from '../util'
+import { SiteCoupon } from '../components/SiteCoupon'
 
 export default function ItemPage({ id }: { id: string }) {
   const { t } = useI18n()
@@ -36,6 +37,7 @@ export default function ItemPage({ id }: { id: string }) {
         <div>
           <h1>{item.name}</h1>
           {item.description && <p className="prewrap" dir="auto">{item.description}</p>}
+          {!sold && item.site_discount > 0 && <SiteCoupon item={item} />}
           <WarehouseBox slug={item.warehouse_slug} name={item.warehouse_name} />
         </div>
       </div>

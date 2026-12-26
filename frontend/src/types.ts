@@ -84,6 +84,8 @@ export type Item = {
   warehouse_trusted: boolean
   warehouse_rating_avg: number
   warehouse_rating_count: number
+  site_discount: number
+  discount_uses: number
 }
 
 export type Reply = {

@@ -31,6 +31,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('unspecified')
   const [price, setPrice] = useState('')
+  const [discount, setDiscount] = useState('')
   const [date, setDate] = useState('')
   const canStanding = useStandingAllowed(wid)
   const noDates = canStanding && !date
@@ -53,6 +54,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const toPhotos = () => {
     if (!title.trim()) return act.fail(kind === 'sale' ? t('openings.titleRequired') : t('inventory.nameRequired'))
     if (kind === 'item' && parsePrice(price).error) return act.fail(parsePrice(price).error)
+    if (kind === 'item' && Number(discount || 0) > 90) return act.fail(t('discount.range'))
     if (kind === 'sale' && !noDates && (!date || !from)) return act.fail(t('post.dateRequired'))
     if (kind === 'sale' && !noDates && to && to <= from) return act.fail(t('openings.endBeforeStart'))
     act.reset()
@@ -73,7 +75,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
     act.run(async () => {
       if (kind === 'item') {
         const it = await api.post<Item>(`/admin/warehouses/${wid}/items`, {
-          name: title.trim(), description: description.trim(), category, price: parsePrice(price).value, photo_urls: photos, questions_allowed: questions,
+          name: title.trim(), description: description.trim(), category, price: parsePrice(price).value, photo_urls: photos, questions_allowed: questions, site_discount: Number(discount || 0),
         })
         navigate(`/item/${it.id}`)
       } else {
@@ -123,6 +125,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
               {kind === 'item' ? (
                 <div className="two wz-two">
                   <Field label={t('common.price')}><input inputMode="decimal" dir="ltr" value={price} onChange={e => setPrice(e.target.value)} /></Field>
+                  <Field label={t('discount.short')}><input inputMode="numeric" dir="ltr" maxLength={2} placeholder="0" value={discount} onChange={e => setDiscount(e.target.value.replace(/\D/g, ''))} /></Field>
                   <Field label={t('common.category')}>
                     <select value={category} onChange={e => setCategory(e.target.value)}>
                       {CATEGORIES.map(c => <option key={c} value={c}>{t(categoryKey(c))}</option>)}

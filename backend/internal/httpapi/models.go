@@ -87,13 +87,18 @@ type Item struct {
 	WarehouseTrusted bool       `json:"warehouse_trusted"`
 	WarehouseRating  float64    `json:"warehouse_rating_avg"`
 	WarehouseRatings int        `json:"warehouse_rating_count"`
+	// SiteDiscount: percent off for visitors who show the item on the site to the seller.
+	SiteDiscount int `json:"site_discount"`
+	// DiscountUses: how many visitors said they used the site discount.
+	DiscountUses int `json:"discount_uses"`
 }
 
 const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.name, i.description, i.category,
 	i.price::float8, i.currency, i.status, i.photo_urls, i.created_at, i.sold_at, i.questions_allowed,
 	(SELECT count(*) FROM item_favorites f WHERE f.item_id=i.id)::int, w.trusted,
 	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
-	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id)
+	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id), i.site_discount,
+	(SELECT count(*)::int FROM discount_uses d WHERE d.item_id=i.id)
 	FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id `
 
 type RequestItem struct {

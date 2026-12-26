@@ -19,6 +19,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
   const [category, setCategory] = useState<string>(item?.category ?? 'unspecified')
   const [price, setPrice] = useState(item?.price != null ? String(item.price) : '')
   const [currency, setCurrency] = useState(item?.currency ?? '')
+  const [discount, setDiscount] = useState(item?.site_discount ? String(item.site_discount) : '')
   const maxPhotos = usePhotoLimit(wid)
   const [photos, setPhotos] = useState<string[]>(item?.photo_urls ?? [])
   const [questions, setQuestions] = useState(item?.questions_allowed ?? true)
@@ -29,8 +30,10 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
     if (!name.trim()) return act.fail(t('inventory.nameRequired'))
     const p = parsePrice(price)
     if (p.error) return act.fail(p.error)
+    const disc = Number(discount || 0)
+    if (disc > 90) return act.fail(t('discount.range'))
     return act.run(async () => {
-      const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), category, price: p.value, photo_urls: photos, questions_allowed: questions }
+      const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), category, price: p.value, photo_urls: photos, questions_allowed: questions, site_discount: disc }
       if (currency.trim()) body.currency = currency.trim().toUpperCase()
       if (item) await api.put<Item>(`/admin/warehouses/${wid}/items/${item.id}`, body)
       else await api.post<Item>(`/admin/warehouses/${wid}/items`, body)
@@ -51,6 +54,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
         <Field label={t('common.price')} hint={t('inventory.priceHint')}><input dir="ltr" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></Field>
         <Field label={t('common.currency')} hint={t('inventory.currencyHint')}><input dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value)} /></Field>
       </div>
+      <Field label={t('discount.label')} hint={t('discount.hint')}><input dir="ltr" inputMode="numeric" maxLength={2} placeholder="0" value={discount} onChange={e => setDiscount(e.target.value.replace(/\D/g, ''))} /></Field>
       <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
       <PhotoListField label={t('photos.label')} value={photos} onChange={setPhotos} max={maxPhotos} />
       <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
@@ -123,7 +127,7 @@ export default function Inventory({ wid }: { wid: string }) {
             </a>
             <div className="inv-main">
               <strong>{it.name}</strong>
-              <span className="muted small">{t(categoryKey(it.category))} · <bdi>{fmtPrice(it.price, it.currency)}</bdi>{it.fav_count > 0 && <> · <span className="fav-meta" aria-label={t('fav.count', { count: it.fav_count })}>♥ {it.fav_count}</span></>}</span>
+              <span className="muted small">{t(categoryKey(it.category))} · <bdi>{fmtPrice(it.price, it.currency)}</bdi>{it.fav_count > 0 && <> · <span className="fav-meta" aria-label={t('fav.count', { count: it.fav_count })}>♥ {it.fav_count}</span></>}{it.site_discount > 0 && <> · <span className="disc-meta"><bdi dir="ltr">-{it.site_discount}%</bdi> {t('discount.usedBy', { count: it.discount_uses })}</span></>}</span>
             </div>
             {confirmId === it.id ? (
               <div className="inv-confirm">

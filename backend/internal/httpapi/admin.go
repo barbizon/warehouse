@@ -342,6 +342,7 @@ type itemInput struct {
 	Status           string   `json:"status"`
 	PhotoURLs        []string `json:"photo_urls"`
 	QuestionsAllowed *bool    `json:"questions_allowed"`
+	SiteDiscount     int      `json:"site_discount"`
 }
 
 // allowed: questions are on unless the owner turned them off.
@@ -376,6 +377,9 @@ func (s *Server) validateItem(in *itemInput) error {
 	}
 	if err = oneOf("status", in.Status, "available", "sold"); err != nil {
 		return err
+	}
+	if in.SiteDiscount < 0 || in.SiteDiscount > 90 {
+		return badRequest("the site discount must be from 0 to 90 percent")
 	}
 	in.PhotoURLs, err = s.photoList(in.PhotoURLs)
 	return err
@@ -414,9 +418,9 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 	}
 	wid := scopedWarehouse(c)
 	var id string
-	err := s.db.QueryRow(c.UserContext(), `INSERT INTO inventory_items(warehouse_id, name, description, category, price, currency, status, photo_urls, sold_at, questions_allowed)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $7='sold' THEN now() END, $9) RETURNING id::text`,
-		wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed)).Scan(&id)
+	err := s.db.QueryRow(c.UserContext(), `INSERT INTO inventory_items(warehouse_id, name, description, category, price, currency, status, photo_urls, sold_at, questions_allowed, site_discount)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $7='sold' THEN now() END, $9, $10) RETURNING id::text`,
+		wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed), in.SiteDiscount).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -447,8 +451,8 @@ func (s *Server) updateItem(c *fiber.Ctx) error {
 		return err
 	}
 	tag, err := s.db.Exec(c.UserContext(), `UPDATE inventory_items SET name=$3, description=$4, category=$5, price=$6, currency=$7, status=$8,
-		photo_urls=$9, sold_at=CASE WHEN $8='sold' THEN COALESCE(sold_at, now()) END, questions_allowed=$10, updated_at=now() WHERE id=$1 AND warehouse_id=$2`,
-		id, wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed))
+		photo_urls=$9, sold_at=CASE WHEN $8='sold' THEN COALESCE(sold_at, now()) END, questions_allowed=$10, site_discount=$11, updated_at=now() WHERE id=$1 AND warehouse_id=$2`,
+		id, wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed), in.SiteDiscount)
 	if err != nil {
 		return err
 	}

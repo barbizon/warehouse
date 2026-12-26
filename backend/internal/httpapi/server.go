@@ -74,6 +74,7 @@ func (s *Server) App() *fiber.App {
 	api.Get("/items", s.allItems)
 	api.Get("/search", s.search)
 	api.Get("/items/:id", s.getItem)
+	api.Post("/items/:id/discount-used", authLimit, s.discountUsed)
 	api.Put("/items/:id/favorite", s.setFavorite)
 	api.Delete("/items/:id/favorite", s.setFavorite)
 	api.Get("/images/:id", s.getImage)

@@ -1282,3 +1282,46 @@ func TestAdminLocksAccounts(t *testing.T) {
 	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "lockwh-owner@example.com", "password": "owner-password"}, 403, nil)
 	e.do("PATCH", "/api/v1/platform/staff/"+adminID+"/locked", admin, map[string]bool{"locked": true}, 400, nil)
 }
+
+func TestItemSiteDiscount(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "disc")
+	var it Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Teapot", "price": 100, "site_discount": 15}, 201, &it)
+	var pub Item
+	e.do("GET", "/api/v1/items/"+it.ID, "", nil, 200, &pub)
+	if pub.SiteDiscount != 15 {
+		t.Fatalf("site discount not public: %+v", pub)
+	}
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/items/"+it.ID, owner, map[string]any{"name": "Teapot", "site_discount": 95}, 400, nil)
+	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/items/"+it.ID, owner, map[string]any{"name": "Teapot", "site_discount": 0}, 200, nil)
+}
+
+func TestDiscountUsed(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "used")
+	var it, plain Item
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Vase", "site_discount": 10}, 201, &it)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/items", owner, map[string]any{"name": "Cup"}, 201, &plain)
+	vis := e.visitor("used@example.com")
+	var r struct {
+		DiscountUses int `json:"discount_uses"`
+	}
+	e.do("POST", "/api/v1/items/"+it.ID+"/discount-used", vis, nil, 200, &r)
+	e.do("POST", "/api/v1/items/"+it.ID+"/discount-used", vis, nil, 200, &r)
+	if r.DiscountUses != 1 {
+		t.Fatalf("a visitor counts once: %d", r.DiscountUses)
+	}
+	e.do("POST", "/api/v1/items/"+it.ID+"/discount-used", "", nil, 200, &r)
+	if r.DiscountUses != 2 {
+		t.Fatalf("anonymous use not counted: %d", r.DiscountUses)
+	}
+	e.do("POST", "/api/v1/items/"+plain.ID+"/discount-used", vis, nil, 404, nil)
+	var got Item
+	e.do("GET", "/api/v1/items/"+it.ID, "", nil, 200, &got)
+	if got.DiscountUses != 2 {
+		t.Fatalf("item uses: %d", got.DiscountUses)
+	}
+}

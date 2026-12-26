@@ -193,3 +193,25 @@ func (s *Server) setFavorite(c *fiber.Ctx) error {
 	}
 	return c.JSON(fiber.Map{"fav_count": count})
 }
+
+// POST /items/:id/discount-used: a visitor says they got the site discount (counted once per signed-in visitor).
+func (s *Server) discountUsed(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if !isUUID(id) {
+		return fiber.NewError(404, "item not found")
+	}
+	tag, err := s.db.Exec(c.UserContext(), `INSERT INTO discount_uses(item_id, visitor_id)
+		SELECT id, $2 FROM inventory_items WHERE id=$1 AND site_discount > 0
+		ON CONFLICT (item_id, visitor_id) WHERE visitor_id IS NOT NULL DO NOTHING`, id, visitorID(c))
+	if err != nil {
+		return err
+	}
+	var n int
+	if err := s.db.QueryRow(c.UserContext(), `SELECT count(*) FROM discount_uses WHERE item_id=$1`, id).Scan(&n); err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 && n == 0 {
+		return fiber.NewError(404, "item not found")
+	}
+	return c.JSON(fiber.Map{"discount_uses": n})
+}
