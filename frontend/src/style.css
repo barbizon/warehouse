@@ -1553,3 +1553,5 @@ main h2.home-label, h2.home-label { width: auto; padding: 0; background: none !i
 .share-copied { font-size: .78rem; color: #23784a; font-weight: 600; }
 .just-posted { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #eef6f1; border: 1px solid #d5eadc; }
 .just-posted .share-row { margin: 6px 0 0; }
+.notif-group + .notif-group { margin-top: 18px; }
+.notif-group-title { font-size: .95rem; font-weight: 800; margin: 0 0 8px; }

@@ -70,7 +70,8 @@ func (s *Server) queueJobs(ctx context.Context, kind, column string, ids []strin
 		return err
 	}
 	_, err = s.db.Exec(ctx, `INSERT INTO notification_jobs(`+column+`, payload) SELECT id, $2::jsonb FROM unnest($1::uuid[]) AS id
-		WHERE NOT EXISTS (SELECT 1 FROM notification_prefs n WHERE n.`+column+`=id AND n.kind=$3 AND NOT n.enabled)`, ids, payload, kind)
+		WHERE NOT EXISTS (SELECT 1 FROM notification_prefs n WHERE n.kind=$3 AND NOT n.enabled AND (n.`+column+`=id
+			OR ('`+column+`'='visitor_id' AND n.staff_id=(SELECT v.staff_id FROM visitors v WHERE v.id=id))))`, ids, payload, kind)
 	if err != nil {
 		return err
 	}

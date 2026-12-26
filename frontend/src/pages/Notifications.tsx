@@ -10,7 +10,7 @@ import type { PushState } from '../push'
 import { useSession } from '../session'
 import { useAction, useAsync } from '../util'
 
-type Mine = { kind: string; enabled: boolean; site_enabled: boolean }
+type Mine = { kind: string; enabled: boolean; site_enabled: boolean; group: 'admin' | 'owner' | 'visitor' }
 
 /** Every signed-in person: allow notifications on this device, and choose which ones they want. */
 export default function Notifications() {
@@ -60,8 +60,11 @@ function NotificationsBody({ admin }: { admin: boolean }) {
       )}
       <Msg error={test.error} ok={test.ok} />
       {loading && !rows ? <Loading /> : error || !rows ? <ErrorBox message={error} onRetry={reload} /> : (
+        <>{(['admin', 'owner', 'visitor'] as const).filter(g => rows.some(r => r.group === g)).map(g => (
+        <section key={g} className="notif-group">
+        {rows.some(r => r.group !== g) && <h2 className="notif-group-title">{t(`myNotif.group.${g}`)}</h2>}
         <ul className="notif-list">
-          {rows.map(k => {
+          {rows.filter(r => r.group === g).map(k => {
             const on = k.enabled && k.site_enabled
             return (
               <li key={k.kind} className={on ? 'notif-row' : 'notif-row is-off'}>
@@ -78,6 +81,8 @@ function NotificationsBody({ admin }: { admin: boolean }) {
             )
           })}
         </ul>
+        </section>
+        ))}</>
       )}
       <Msg error={act.error} />
       {admin && <p className="muted small"><a href="#/admin?tab=notifications">{t('myNotif.siteLink')}</a></p>}

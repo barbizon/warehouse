@@ -293,7 +293,7 @@ func (s *Server) notifyNewOpening(ctx context.Context, ev Event) {
 	}
 	ids, err := s.warehouseFollowers(ctx, ev.WarehouseID)
 	if err == nil {
-		en, he := ev.Title+" — always on sale", ev.Title+" — תמיד במכירה"
+		en, he := ev.Title, ev.Title
 		if ev.StartsAt != nil {
 			at := ev.StartsAt.In(israelTime)
 			en, he = ev.Title+" — "+at.Format("Mon 2 Jan, 15:04"), ev.Title+" — "+at.Format("02.01 בשעה 15:04")

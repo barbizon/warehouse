@@ -72,24 +72,35 @@ func (s *Server) notifyNewItem(ctx context.Context, it Item) {
 	}
 }
 
-// warehouseFollowers: visitors with a device subscribed who RSVP'd to one of the warehouse's sales or asked it something.
+// warehouseFollowers: people with a device subscribed who RSVP'd to one of the warehouse's sales or asked it
+// something. Owners and admins act as visitors through a linked profile; their device is under their staff account.
 func (s *Server) warehouseFollowers(ctx context.Context, warehouseID string) ([]string, error) {
-	return many(ctx, s, pgx.RowTo[string], `SELECT DISTINCT p.visitor_id::text FROM push_subscriptions p WHERE p.visitor_id IN (
+	return many(ctx, s, pgx.RowTo[string], `SELECT v.id::text FROM visitors v WHERE v.id IN (
 		SELECT a.visitor_id FROM attendance a JOIN opening_events e ON e.id=a.event_id WHERE e.warehouse_id=$1
-		UNION SELECT visitor_id FROM item_requests WHERE warehouse_id=$1)`, warehouseID)
+		UNION SELECT visitor_id FROM item_requests WHERE warehouse_id=$1)
+		AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.visitor_id=v.id OR (v.staff_id IS NOT NULL AND p.staff_id=v.staff_id))
+		AND NOT EXISTS (SELECT 1 FROM staff_warehouses sw WHERE sw.staff_id=v.staff_id AND sw.warehouse_id=$1)`, warehouseID)
 }
 
-// The kinds each role can receive, so each person sees only switches that matter to them.
+// The kinds each role can receive, so each person sees only switches that matter to them. Owners and the main
+// admin are also visitors (they follow other warehouses and ask questions), so they get the visitor kinds too.
 var kindsByRole = map[string][]string{
 	roleVisitor:    {"new_sale", "new_item", "request_reply"},
-	roleOwner:      {"new_request", "item_question"},
-	roleSuperadmin: {"warehouse_request"},
+	roleOwner:      {"new_request", "item_question", "new_sale", "new_item", "request_reply"},
+	roleSuperadmin: {"warehouse_request", "new_request", "item_question", "new_sale", "new_item", "request_reply"},
+}
+
+// kindGroup: which hat a notification belongs to, for grouping the switches.
+var kindGroup = map[string]string{
+	"new_sale": "visitor", "new_item": "visitor", "request_reply": "visitor",
+	"new_request": "owner", "item_question": "owner", "warehouse_request": "admin",
 }
 
 type myNotifySetting struct {
 	Kind        string `json:"kind"`
 	Enabled     bool   `json:"enabled"`
 	SiteEnabled bool   `json:"site_enabled"`
+	Group       string `json:"group"`
 }
 
 // myNotifyPrefs: the signed-in person's switches; site_enabled false means the main admin turned that kind off for everyone.
@@ -97,10 +108,13 @@ func (s *Server) myNotifyPrefs(c *fiber.Ctx) error {
 	vid, sid := pushOwner(c)
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[myNotifySetting], `SELECT k.kind,
 		COALESCE((SELECT p.enabled FROM notification_prefs p WHERE p.kind=k.kind AND (p.visitor_id=$2 OR p.staff_id=$3)), true),
-		COALESCE((SELECT n.enabled FROM notification_settings n WHERE n.kind=k.kind), true)
+		COALESCE((SELECT n.enabled FROM notification_settings n WHERE n.kind=k.kind), true), ''
 		FROM unnest($1::text[]) WITH ORDINALITY AS k(kind, pos) ORDER BY k.pos`, kindsByRole[currentClaims(c).Role], vid, sid)
 	if err != nil {
 		return err
+	}
+	for i := range list {
+		list[i].Group = kindGroup[list[i].Kind]
 	}
 	return c.JSON(list)
 }

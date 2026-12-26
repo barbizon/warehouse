@@ -1218,7 +1218,8 @@ func TestMyNotificationPrefs(t *testing.T) {
 	}
 	var staff []myNotifySetting
 	e.do("GET", "/api/v1/me/notifications", admin, nil, 200, &staff)
-	if len(staff) != 1 || staff[0].Kind != "warehouse_request" {
+	// The main admin is also a visitor and may own warehouses: admin, owner and visitor switches, in that order.
+	if len(staff) != 6 || staff[0].Kind != "warehouse_request" || staff[0].Group != "admin" || staff[5].Group != "visitor" {
 		t.Fatalf("admin kinds: %+v", staff)
 	}
 	e.do("PUT", "/api/v1/me/notifications/warehouse_request", admin, map[string]any{"enabled": false}, 204, nil)
