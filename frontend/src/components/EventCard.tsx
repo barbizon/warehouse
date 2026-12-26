@@ -57,6 +57,7 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
   if (tile) {
     return (
       <article className={`sale-tile${cancelled ? ' is-cancelled' : ''}${ev.notice ? ' is-notice' : ''}`}>
+        {ev.notice && <NoticeTag />}
         <div className="sale-tile-photo">
           <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true">
             {ev.image_url ? <img src={imageSrc(ev.image_url)} alt="" loading="lazy" /> : (
@@ -68,7 +69,6 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
           {asked && <span className={`asked-tag is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>}
         </div>
         <div className="sale-tile-info">
-          {ev.notice && <NoticeTag />}
           <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
           {showWarehouse && <p className="sale-tile-wh"><bdi>{ev.warehouse_name}</bdi>{ev.warehouse_trusted && <TrustedBadge />}</p>}
           {!ev.starts_at && ev.address && <p className="sale-tile-addr"><bdi>{ev.address}</bdi></p>}
