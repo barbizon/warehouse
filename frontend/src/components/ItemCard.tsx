@@ -17,7 +17,7 @@ export function ItemCard({ item }: { item: Item }) {
         {item.photo_urls[0] ? <img src={imageSrc(item.photo_urls[0])} alt="" loading="lazy" /> : <span className="item-noimg">{t('item.noPhoto')}</span>}
         {sold && <span className="sold-tag">{t('item.sold')}</span>}
         {(!sold || (item.show_sold_price && item.price != null)) && <span className="card-price"><bdi>{fmtPrice(item.price, item.currency)}</bdi></span>}
-        {!sold && item.site_discount > 0 && <span className="card-disc" dir="ltr" aria-label={t('coupon.title', { pct: item.site_discount })}>{item.site_discount}%</span>}
+        {!sold && item.site_discount > 0 && <span className="card-disc" aria-label={t('coupon.title', { pct: item.site_discount })}><bdi dir="ltr">{item.site_discount}%</bdi></span>}
         {item.warehouse_rating_count > 0 && <span className="card-rating"><RatingSummary avg={item.warehouse_rating_avg} count={item.warehouse_rating_count} /></span>}
         {asked && <span className={`asked-tag is-${asked}${!sold && item.site_discount > 0 ? ' after-disc' : ''}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>}
       </div>
