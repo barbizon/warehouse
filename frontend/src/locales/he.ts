@@ -190,6 +190,7 @@ export const he: Dict = {
   'promo.state.active': "פעיל",
   'promo.state.scheduled': "מתוכנן",
   'promo.state.ended': "הסתיים",
+  'promo.stop': "עצירה",
   'storeApply.open': "פתיחת מחסן",
   'storeApply.openHint': "למכור כאן פריטים משלכם",
   'storeApply.lede': "כתבו את שם המחסן. אחרי האישור נכנסים עם אותו אימייל וסיסמה ומנהלים אותו.",

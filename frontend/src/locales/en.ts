@@ -193,6 +193,7 @@ export const en = {
   'promo.state.active': "Active",
   'promo.state.scheduled': "Scheduled",
   'promo.state.ended': "Ended",
+  'promo.stop': "Stop",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",
