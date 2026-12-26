@@ -141,7 +141,7 @@ function Shell({ user }: { user: User }) {
         {superadmin && active === 'platform' && <Platform warehouses={warehouses} />}
         {superadmin && active === 'plans' && <PlansTab />}
         {superadmin && active === 'notifications' && <NotificationsTab />}
-        {superadmin && active === 'promotions' && <PromotionsTab warehouses={warehouses} />}
+        {superadmin && active === 'promotions' && <PromotionsTab />}
       </div>
     </>
   )

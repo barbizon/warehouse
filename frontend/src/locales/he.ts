@@ -178,7 +178,7 @@ export const he: Dict = {
   'promo.to': "עד תאריך",
   'promo.save': "שמירה",
   'promo.remove': "הסרת הקידום",
-  'promo.none': "עדיין אין קידומים.",
+  'promo.none': "עדיין אין קידומים. לחצו על הכוכב ליד מחסן, מכירה או פריט.",
   'promo.datesRequired': "יש למלא את שני התאריכים",
   'promo.endAfterStart': "תאריך הסיום צריך להיות אחרי ההתחלה",
   'promo.kind.warehouse': "מחסן",

@@ -181,7 +181,7 @@ export const en = {
   'promo.to': "To",
   'promo.save': "Save",
   'promo.remove': "Remove promotion",
-  'promo.none': "Nothing is promoted yet.",
+  'promo.none': "Nothing is promoted yet. Use the star on a warehouse, sale or item.",
   'promo.datesRequired': "Set both dates",
   'promo.endAfterStart': "The end must be after the start",
   'promo.kind.warehouse': "Warehouse",
