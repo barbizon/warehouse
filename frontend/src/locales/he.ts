@@ -164,6 +164,7 @@ export const he: Dict = {
   'sold.none': "עדיין לא נמכר כלום.",
   'sold.link': "נמכרו ({count})",
   'profile.soldPrices': "להציג מחיר בפריטים שנמכרו",
+  'hours.openNowUntil': "פתוח עכשיו · עד {time}",
   'storeApply.open': "פתיחת מחסן",
   'storeApply.openHint': "למכור כאן פריטים משלכם",
   'storeApply.lede': "כתבו את שם המחסן. אחרי האישור נכנסים עם אותו אימייל וסיסמה ומנהלים אותו.",

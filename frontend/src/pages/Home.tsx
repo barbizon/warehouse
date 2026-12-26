@@ -47,7 +47,6 @@ export default function Home() {
     return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(getLocale(), { day: 'numeric', month: 'numeric' })}, ${time}`
   }
 
-  const single = warehouses.length === 1 ? warehouses[0] : null
 
   return (
     <>
@@ -103,7 +102,7 @@ export default function Home() {
             )}
           </div>
           <div className="sale-grid">
-            {(allSales ? events : events.slice(0, 2)).map(e => <EventCard key={e.id} event={e} showWarehouse={!single} tile />)}
+            {(allSales ? events : events.slice(0, 2)).map(e => <EventCard key={e.id} event={e} showWarehouse tile openUntil={untilOf(hours.find(w => w.id === e.warehouse_id)?.hours ?? [])} />)}
           </div>
         </section>
       )}

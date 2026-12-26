@@ -167,6 +167,7 @@ export const en = {
   'sold.none': "Nothing sold yet.",
   'sold.link': "Sold ({count})",
   'profile.soldPrices': "Show the price of sold items",
+  'hours.openNowUntil': "Open now · until {time}",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",
