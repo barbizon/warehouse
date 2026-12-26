@@ -1402,3 +1402,7 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 /* Site discount on cards: its own round badge in the bottom corner, apart from the price. */
 .card-disc { position: absolute; bottom: 8px; inset-inline-start: 8px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #d9480f; color: #fff; font-size: .78rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
 .asked-tag.after-disc { inset-inline-start: 58px; }
+/* Discount badges: smaller, white with a strong red-orange ring so they read on any photo. */
+.card-disc { width: 36px; height: 36px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-size: .72rem; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.asked-tag.after-disc { inset-inline-start: 50px; }
+.coupon-pct { min-width: 0; width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-size: .9rem; }
