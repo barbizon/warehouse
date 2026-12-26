@@ -70,12 +70,12 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
         <div className="sale-tile-info">
           <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
           {showWarehouse && <p className="sale-tile-wh"><bdi>{ev.warehouse_name}</bdi>{ev.warehouse_trusted && <TrustedBadge />}</p>}
-          <p className="sale-tile-when">
+          {(cancelled || ev.starts_at) && <p className="sale-tile-when">
             {cancelled ? <Badge tone="warn">{t('event.cancelled')}</Badge> : <>
               <span>{fmtSaleDay(ev.starts_at)}</span>
-              {ev.starts_at && <span className="sale-tile-hours"><bdi dir="ltr">{fmtSaleHours(ev.starts_at, ev.ends_at)}</bdi></span>}
+              <span className="sale-tile-hours"><bdi dir="ltr">{fmtSaleHours(ev.starts_at, ev.ends_at)}</bdi></span>
             </>}
-          </p>
+          </p>}
           {ev.coming_count > 0 && <p className="sale-tile-count">{t('event.coming', { count: ev.coming_count })}</p>}
         </div>
         <Msg error={act.error} />
@@ -107,8 +107,10 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
           {end}
         </div>
         <p className="sale-row-when">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
-          <span className="sale-row-date">{fmtRange(ev.starts_at, ev.ends_at)}</span>
+          {ev.starts_at && <>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+            <span className="sale-row-date">{fmtRange(ev.starts_at, ev.ends_at)}</span>
+          </>}
           {cancelled ? <Badge tone="warn">{t('event.cancelled')}</Badge> : ev.coming_count > 0 && <span className="sale-row-count">{t('event.coming', { count: ev.coming_count })}</span>}
         </p>
         <Msg error={act.error} />
@@ -125,10 +127,10 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
         </div>
       )}
       <div className="event-body">
-        <p className="eyebrow">
+        {(ev.starts_at || cancelled) && <p className="eyebrow">
           {fmtRange(ev.starts_at, ev.ends_at)}
-          {cancelled && <> · <Badge tone="warn">{t('event.cancelled')}</Badge></>}
-        </p>
+          {cancelled && <>{ev.starts_at && ' · '}<Badge tone="warn">{t('event.cancelled')}</Badge></>}
+        </p>}
         <h3>{ev.title}</h3>
         {showWarehouse && (
           <p className="muted">

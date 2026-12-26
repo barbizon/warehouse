@@ -134,7 +134,6 @@ export const en = {
   'myNotif.signIn': "<0>Sign in</0> to choose your notifications.",
   'myNotif.siteOff': "Turned off for everyone by the site.",
   'myNotif.siteLink': "Site-wide notification settings →",
-  'sale.always': "Always on sale",
   'plans.standing': "Sales without dates",
   'common.showPassword': "Show password",
   'common.hidePassword': "Hide password",

@@ -131,7 +131,6 @@ export const he: Dict = {
   'myNotif.signIn': "<0>התחברו</0> כדי לבחור התראות.",
   'myNotif.siteOff': "כבויה לכולם על ידי האתר.",
   'myNotif.siteLink': "הגדרות התראות לכל האתר ←",
-  'sale.always': "תמיד במכירה",
   'plans.standing': "מכירה בלי תאריכים",
   'common.showPassword': "הצג סיסמה",
   'common.hidePassword': "הסתר סיסמה",

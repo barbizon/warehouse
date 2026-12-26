@@ -8,7 +8,7 @@ export function fmtDateTime(iso: string) {
 
 /** Two-line sale date: the day ("Fri, 25 Dec") and the hours ("09:00 – 14:00"; a later end day is written out). */
 export function fmtSaleDay(start: string | null) {
-  if (!start) return translate('sale.always')
+  if (!start) return ''
   return new Date(start).toLocaleDateString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
 }
 export function fmtSaleHours(start: string | null, end: string | null) {
@@ -25,7 +25,7 @@ export function fmtDate(iso: string) {
 }
 
 export function fmtRange(start: string | null, end: string | null) {
-  if (!start) return translate('sale.always')
+  if (!start) return ''
   if (!end) return fmtDateTime(start)
   const s = new Date(start)
   const e = new Date(end)

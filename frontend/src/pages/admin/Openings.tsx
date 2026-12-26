@@ -184,7 +184,7 @@ export default function Openings({ wid }: { wid: string }) {
               <strong>{ev.title}</strong>
               <span className="muted small inv-meta">
                 <span className={`inv-status is-${ev.status}`}>{t(STATUS_LABEL[ev.status])}</span>
-                <span>{fmtRange(ev.starts_at, ev.ends_at)}</span>
+                {ev.starts_at && <span>{fmtRange(ev.starts_at, ev.ends_at)}</span>}
                 {ev.coming_count > 0 && (
                   <button type="button" className="link-btn" aria-expanded={openAtt === ev.id} onClick={() => setOpenAtt(openAtt === ev.id ? '' : ev.id)}>
                     {t('event.coming', { count: ev.coming_count })}
