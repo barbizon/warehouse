@@ -42,10 +42,10 @@ func catsParam(c *fiber.Ctx) ([]string, error) {
 	return out, nil
 }
 
-// warehouseHasCats is the SQL condition "the warehouse has an item for sale in one of the categories" (or no filter).
+// warehouseHasCats is the SQL condition "the warehouse has an item in one of the categories" (or no filter).
 func warehouseHasCats(idExpr, param string) string {
 	return `(cardinality(` + param + `::text[])=0 OR EXISTS (SELECT 1 FROM inventory_items ci WHERE ci.warehouse_id=` + idExpr +
-		` AND ci.status='available' AND ci.category=ANY(` + param + `::text[])))`
+		` AND ci.category=ANY(` + param + `::text[])))`
 }
 
 // GET /collections: the active subsites.
