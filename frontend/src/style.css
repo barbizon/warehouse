@@ -1500,3 +1500,19 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 .item.is-sold .sold-tag { background: rgba(28,28,30,.18); border-width: 2px; padding: 3px 12px; font-size: .9rem; box-shadow: none; backdrop-filter: none; }
 .detail-sold-stamp { background: rgba(28,28,30,.16); border-width: 2px; padding: 4px 18px; font-size: 1.3rem; box-shadow: none; }
 .detail-photo.is-sold .gallery-track img { filter: none; }
+/* ── Section titles: editorial, not pills. Dark bold title with a short coloured marker;
+   "Open now" gets a softly pulsing live dot. ── */
+main h2.home-label, h2.home-label { width: auto; padding: 0; background: none !important; border-radius: 0; gap: 10px; margin: 0 0 12px; font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; color: var(--ink) !important; }
+.home-label::before { width: 4px !important; height: 18px !important; border-radius: 4px !important; }
+.home-label.is-open::before { width: 9px !important; height: 9px !important; border-radius: 50% !important; background: #2f9e62; box-shadow: 0 0 0 0 rgba(47,158,98,.45); animation: live-pulse 2s ease-out infinite; }
+.home-label.is-sale::before { background: var(--sale); }
+.home-label.is-items::before { background: var(--accent, #e8590c); }
+.home-label.is-sold::before { background: #b9b6ae; }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(47,158,98,.45); } 70% { box-shadow: 0 0 0 7px rgba(47,158,98,0); } 100% { box-shadow: 0 0 0 0 rgba(47,158,98,0); } }
+@media (prefers-reduced-motion: reduce) { .home-label.is-open::before { animation: none; } }
+
+/* ── Open-now cards: white card on a hairline border; green lives only in the status pill. ── */
+.open-card { background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(20,20,24,.04); transition: box-shadow .15s, transform .15s; }
+.open-card:hover { border-color: var(--line); box-shadow: 0 4px 14px rgba(20,20,24,.08); transform: translateY(-1px); }
+.open-card .open-st.is-open { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; background: #eaf6ef; color: #23784a; font-weight: 700; }
+.open-card .open-st.is-open::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2f9e62; }
