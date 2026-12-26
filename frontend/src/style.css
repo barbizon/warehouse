@@ -1482,3 +1482,5 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 /* Notice tile: the text sits on a soft warm card under the photo. */
 .sale-tile.is-notice .sale-tile-info { background: #fff8ea; border: 1px solid #f3e2b8; border-radius: 12px; padding: 8px 10px; margin-top: 6px; }
 .notice-tag { align-self: flex-start; width: fit-content; }
+.notice-tag { width: 26px; height: 26px; padding: 0; justify-content: center; border-radius: 50%; }
+.notice-tag svg { width: 15px; height: 15px; }
