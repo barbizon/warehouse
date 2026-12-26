@@ -1325,3 +1325,28 @@ func TestDiscountUsed(t *testing.T) {
 		t.Fatalf("item uses: %d", got.DiscountUses)
 	}
 }
+
+func TestOverviewMonthlySales(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, _ := e.warehouse(admin, "monthly")
+	wid := w.ID
+	for _, price := range []float64{40, 25} {
+		var it struct {
+			ID string `json:"id"`
+		}
+		e.do("POST", "/api/v1/admin/warehouses/"+wid+"/items", admin, map[string]any{"name": "Cup", "price": price, "currency": "ILS"}, 201, &it)
+		e.do("PATCH", "/api/v1/admin/warehouses/"+wid+"/items/"+it.ID+"/status", admin, map[string]any{"status": "sold"}, 200, nil)
+	}
+	var ov struct {
+		Monthly []struct {
+			Month string  `json:"month"`
+			Count int     `json:"count"`
+			Total float64 `json:"total"`
+		} `json:"monthly_sales"`
+	}
+	e.do("GET", "/api/v1/admin/warehouses/"+wid, admin, nil, 200, &ov)
+	if len(ov.Monthly) != 1 || ov.Monthly[0].Count != 2 || ov.Monthly[0].Total != 65 {
+		t.Fatalf("monthly sales = %+v", ov.Monthly)
+	}
+}

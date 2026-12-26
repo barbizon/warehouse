@@ -30,6 +30,8 @@ export type Warehouse = {
   show_sold_prices?: boolean
 }
 
+export type MonthSales = { month: string; count: number; total: number }
+
 export type WarehouseStats = {
   upcoming_events: number
   available_items: number

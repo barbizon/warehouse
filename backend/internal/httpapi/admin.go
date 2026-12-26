@@ -33,7 +33,24 @@ func (s *Server) adminWarehouse(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(fiber.Map{"id": w.ID, "slug": w.Slug, "name": w.Name, "tagline": w.Tagline, "description": w.Description,
+	// Sales by month (Israel time), last 12 months that had sales, newest first.
+	type monthSales struct {
+		Month string  `json:"month"`
+		Count int     `json:"count"`
+		Total float64 `json:"total"`
+	}
+	rows, err := s.db.Query(c.UserContext(), `SELECT to_char(date_trunc('month', sold_at AT TIME ZONE 'Asia/Jerusalem'), 'YYYY-MM'),
+		count(*)::int, COALESCE(sum(price), 0)::float8
+		FROM inventory_items WHERE warehouse_id=$1 AND status='sold' AND sold_at IS NOT NULL
+		GROUP BY 1 ORDER BY 1 DESC LIMIT 12`, wid)
+	if err != nil {
+		return err
+	}
+	monthly, err := pgx.CollectRows(rows, pgx.RowToStructByPos[monthSales])
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"monthly_sales": monthly, "id": w.ID, "slug": w.Slug, "name": w.Name, "tagline": w.Tagline, "description": w.Description,
 		"address": w.Address, "active": w.Active, "logo_url": w.LogoURL, "show_sold_prices": w.ShowSoldPrices, "stats": stats})
 }
 

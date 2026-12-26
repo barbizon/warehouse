@@ -168,6 +168,8 @@ export const en = {
   'sold.link': "Sold ({count})",
   'profile.soldPrices': "Show the price of sold items",
   'hours.openNowUntil': "Open now · until {time}",
+  'overview.monthly': "Sales by month",
+  'overview.itemsSold': { one: "{count} item", other: "{count} items" } as Plural,
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",
