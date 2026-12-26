@@ -1596,3 +1596,4 @@ header.top { position: relative; }
 .me-head .me-role { justify-self: start; margin-top: 3px !important; }
 .page-head .admin-seg { display: flex; margin: 14px 0 0; }
 .page-head .admin-seg + .wh-picker { margin-top: 10px; }
+.me-head .me-mail { justify-self: start; max-width: 100%; }
