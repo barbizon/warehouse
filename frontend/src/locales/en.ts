@@ -166,6 +166,7 @@ export const en = {
   'sold.desc': { one: 'One item found a new home.', other: '{count} items found a new home.' } as Plural,
   'sold.none': "Nothing sold yet.",
   'sold.link': "Sold ({count})",
+  'profile.soldPrices': "Show the price of sold items",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",

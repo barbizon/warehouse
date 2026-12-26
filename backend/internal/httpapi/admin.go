@@ -34,7 +34,7 @@ func (s *Server) adminWarehouse(c *fiber.Ctx) error {
 		return err
 	}
 	return c.JSON(fiber.Map{"id": w.ID, "slug": w.Slug, "name": w.Name, "tagline": w.Tagline, "description": w.Description,
-		"address": w.Address, "active": w.Active, "logo_url": w.LogoURL, "stats": stats})
+		"address": w.Address, "active": w.Active, "logo_url": w.LogoURL, "show_sold_prices": w.ShowSoldPrices, "stats": stats})
 }
 
 type warehouseInput struct {
@@ -45,6 +45,8 @@ type warehouseInput struct {
 	Address     string `json:"address"`
 	// LogoURL: nil keeps the current logo; "" removes it.
 	LogoURL *string `json:"logo_url"`
+	// ShowSoldPrices: nil keeps the current setting.
+	ShowSoldPrices *bool `json:"show_sold_prices"`
 }
 
 func (in *warehouseInput) validate() error {
@@ -78,8 +80,8 @@ func (s *Server) updateWarehouse(c *fiber.Ctx) error {
 		in.LogoURL = &logo
 	}
 	w, err := one(c.UserContext(), s, "warehouse not found", pgx.RowToStructByPos[Warehouse],
-		`UPDATE warehouses SET name=$2, tagline=$3, description=$4, address=$5, logo_url=COALESCE($6, logo_url) WHERE id=$1 RETURNING `+warehouseCols,
-		scopedWarehouse(c), in.Name, in.Tagline, in.Description, in.Address, in.LogoURL)
+		`UPDATE warehouses SET name=$2, tagline=$3, description=$4, address=$5, logo_url=COALESCE($6, logo_url), show_sold_prices=COALESCE($7, show_sold_prices) WHERE id=$1 RETURNING `+warehouseCols,
+		scopedWarehouse(c), in.Name, in.Tagline, in.Description, in.Address, in.LogoURL, in.ShowSoldPrices)
 	if err != nil {
 		return err
 	}

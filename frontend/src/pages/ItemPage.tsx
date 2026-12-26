@@ -26,7 +26,7 @@ export default function ItemPage({ id }: { id: string }) {
         <div className="detail-photo">
           <Gallery urls={item.photo_urls} alt={item.name}>
             <FavButton id={item.id} name={item.name} count={item.fav_count} />
-            {item.price != null && <span className="price-badge"><bdi>{fmtPrice(item.price, item.currency)}</bdi></span>}
+            {item.price != null && (!sold || item.show_sold_price) && <span className="price-badge"><bdi>{fmtPrice(item.price, item.currency)}</bdi></span>}
             <span className="photo-badges">
               {sold ? <Badge tone="sold">{item.sold_at ? t('item.soldOn', { date: fmtDate(item.sold_at) }) : t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}
               {item.category && item.category !== 'unspecified' && <Badge tone="muted">{t(categoryKey(item.category))}</Badge>}

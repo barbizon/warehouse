@@ -27,6 +27,7 @@ export type Warehouse = {
   rating_avg: number
   rating_count: number
   logo_url: string
+  show_sold_prices?: boolean
 }
 
 export type WarehouseStats = {
@@ -86,6 +87,7 @@ export type Item = {
   warehouse_rating_count: number
   site_discount: number
   discount_uses: number
+  show_sold_price: boolean
 }
 
 export type Reply = {

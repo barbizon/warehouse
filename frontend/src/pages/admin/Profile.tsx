@@ -17,13 +17,14 @@ function ProfileForm({ w, wid, onSaved }: { w: Warehouse; wid: string; onSaved?:
   const [description, setDescription] = useState(w.description)
   const [address, setAddress] = useState(w.address)
   const [logo, setLogo] = useState(w.logo_url)
+  const [soldPrices, setSoldPrices] = useState(w.show_sold_prices ?? true)
   const act = useAction()
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return act.fail(t('platform.nameRequired'))
     return act.run(async () => {
-      await api.put<Warehouse>(`/admin/warehouses/${wid}`, { name: name.trim(), tagline: tagline.trim(), description: description.trim(), address: address.trim(), logo_url: logo })
+      await api.put<Warehouse>(`/admin/warehouses/${wid}`, { name: name.trim(), tagline: tagline.trim(), description: description.trim(), address: address.trim(), logo_url: logo, show_sold_prices: soldPrices })
       onSaved?.()
       return t('profile.saved')
     })
@@ -43,6 +44,7 @@ function ProfileForm({ w, wid, onSaved }: { w: Warehouse; wid: string; onSaved?:
       <Field label={t('common.tagline')}><input value={tagline} onChange={e => setTagline(e.target.value)} /></Field>
       <Field label={t('common.address')}><input value={address} onChange={e => setAddress(e.target.value)} /></Field>
       <Field label={t('common.description')}><textarea rows={6} value={description} onChange={e => setDescription(e.target.value)} /></Field>
+      <label className="check small"><input type="checkbox" checked={soldPrices} onChange={e => setSoldPrices(e.target.checked)} /> {t('profile.soldPrices')}</label>
       <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('profile.save')}</button>
       <Msg error={act.error} ok={act.ok} />
     </form>

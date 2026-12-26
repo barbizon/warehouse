@@ -23,12 +23,14 @@ type Warehouse struct {
 	RatingAvg      float64 `json:"rating_avg"`
 	RatingCount    int     `json:"rating_count"`
 	LogoURL        string  `json:"logo_url"`
+	// ShowSoldPrices: sold items keep showing their price.
+	ShowSoldPrices bool `json:"show_sold_prices"`
 }
 
 // warehouseCols works in SELECT ... FROM warehouses and in RETURNING of statements on warehouses.
 const warehouseCols = `id::text, slug, name, tagline, description, address, active, notify_requests, trusted,
 	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id),
-	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id), logo_url`
+	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id), logo_url, show_sold_prices`
 
 const warehouseSelect = `SELECT ` + warehouseCols + ` FROM warehouses `
 
@@ -91,6 +93,8 @@ type Item struct {
 	SiteDiscount int `json:"site_discount"`
 	// DiscountUses: how many visitors said they used the site discount.
 	DiscountUses int `json:"discount_uses"`
+	// ShowSoldPrice: the warehouse shows the price once the item is sold.
+	ShowSoldPrice bool `json:"show_sold_price"`
 }
 
 const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.name, i.description, i.category,
@@ -98,7 +102,7 @@ const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.n
 	(SELECT count(*) FROM item_favorites f WHERE f.item_id=i.id)::int, w.trusted,
 	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id), i.site_discount,
-	(SELECT count(*)::int FROM discount_uses d WHERE d.item_id=i.id)
+	(SELECT count(*)::int FROM discount_uses d WHERE d.item_id=i.id), w.show_sold_prices
 	FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id `
 
 type RequestItem struct {

@@ -163,6 +163,7 @@ export const he: Dict = {
   'sold.desc': { one: 'פריט אחד מצא בית חדש.', other: '{count} פריטים מצאו בית חדש.' },
   'sold.none': "עדיין לא נמכר כלום.",
   'sold.link': "נמכרו ({count})",
+  'profile.soldPrices': "להציג מחיר בפריטים שנמכרו",
   'storeApply.open': "פתיחת מחסן",
   'storeApply.openHint': "למכור כאן פריטים משלכם",
   'storeApply.lede': "כתבו את שם המחסן. אחרי האישור נכנסים עם אותו אימייל וסיסמה ומנהלים אותו.",
