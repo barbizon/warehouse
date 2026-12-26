@@ -1597,3 +1597,5 @@ header.top { position: relative; }
 .page-head .admin-seg { display: flex; margin: 14px 0 0; }
 .page-head .admin-seg + .wh-picker { margin-top: 10px; }
 .me-head .me-mail { justify-self: start; max-width: 100%; }
+/* The top bar and its dotted line stay in place while the page scrolls. */
+header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
