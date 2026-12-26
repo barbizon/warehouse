@@ -61,6 +61,7 @@ export type WarehouseEvent = {
   not_coming_count: number
   my_status: RsvpStatus | null
   questions_allowed: boolean
+  notice: boolean
   warehouse_trusted: boolean
   warehouse_rating_avg: number
   warehouse_rating_count: number

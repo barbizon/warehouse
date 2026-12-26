@@ -56,6 +56,8 @@ type Event struct {
 	WarehouseTrusted bool       `json:"warehouse_trusted"`
 	WarehouseRating  float64    `json:"warehouse_rating_avg"`
 	WarehouseRatings int        `json:"warehouse_rating_count"`
+	// Notice: a message (such as looking for resellers) rather than a sale.
+	Notice bool `json:"notice"`
 }
 
 // eventSelect expects $1 to be the signed-in visitor id or NULL.
@@ -65,7 +67,7 @@ const eventSelect = `SELECT e.id::text, e.warehouse_id::text, w.slug, w.name, e.
 	(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND a.status='not_coming'),
 	(SELECT a.status FROM attendance a WHERE a.event_id=e.id AND a.visitor_id=$1::uuid), w.trusted,
 	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
-	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id)
+	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id), e.notice
 	FROM opening_events e JOIN warehouses w ON w.id=e.warehouse_id `
 
 const upcomingCondition = `e.status='published' AND w.active AND COALESCE(e.ends_at, e.starts_at, 'infinity') > now() - interval '12 hours'`

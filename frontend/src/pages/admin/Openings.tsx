@@ -36,6 +36,7 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
   const maxPhotos = usePhotoLimit(wid)
   const [photos, setPhotos] = useState<string[]>(src?.photo_urls ?? [])
   const [questions, setQuestions] = useState(src?.questions_allowed ?? true)
+  const [notice, setNotice] = useState(src?.notice ?? false)
   const [starts, setStarts] = useState(toLocalInput(copyOf ? startsCopy : event?.starts_at))
   const [ends, setEnds] = useState(toLocalInput(copyOf ? endsCopy : event?.ends_at))
   const canStanding = useStandingAllowed(wid)
@@ -56,6 +57,7 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
         description: description.trim(),
         photo_urls: photos,
         questions_allowed: questions,
+        notice,
         address: place.address.trim(),
         lat: place.lat,
         lng: place.lng,
@@ -90,6 +92,7 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
       <MapPicker value={place} onChange={setPlace} />
       <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} max={maxPhotos} />
       <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
+      <label className="check small"><input type="checkbox" checked={notice} onChange={e => setNotice(e.target.checked)} /> {t('notice.toggle')}</label>
       <div className="form-actions">
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('openings.save')}</button>
         <button className="btn btn-ghost" type="button" onClick={onCancel} disabled={act.busy}>{t('common.cancel')}</button>

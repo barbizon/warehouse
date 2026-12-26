@@ -56,7 +56,7 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
   // warehouse and the date on two lines, so no text is cut.
   if (tile) {
     return (
-      <article className={cancelled ? 'sale-tile is-cancelled' : 'sale-tile'}>
+      <article className={`sale-tile${cancelled ? ' is-cancelled' : ''}${ev.notice ? ' is-notice' : ''}`}>
         <div className="sale-tile-photo">
           <a href={`#/sale/${ev.id}`} tabIndex={-1} aria-hidden="true">
             {ev.image_url ? <img src={imageSrc(ev.image_url)} alt="" loading="lazy" /> : (
@@ -68,6 +68,7 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
           {asked && <span className={`asked-tag is-${asked}`}>{t(asked === 'replied' ? 'asked.replied' : 'asked.waiting')}</span>}
         </div>
         <div className="sale-tile-info">
+          {ev.notice && <NoticeTag />}
           <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
           {showWarehouse && <p className="sale-tile-wh"><bdi>{ev.warehouse_name}</bdi>{ev.warehouse_trusted && <TrustedBadge />}</p>}
           {!ev.starts_at && ev.address && <p className="sale-tile-addr"><bdi>{ev.address}</bdi></p>}
@@ -96,6 +97,7 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
             </span>
           )}
           <div className="sale-row-text">
+            {ev.notice && <NoticeTag />}
             <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
             {showWarehouse && (
               <p className="muted small sale-row-wh">
@@ -149,5 +151,16 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
         <Msg error={act.error} />
       </div>
     </article>
+  )
+}
+
+/** Small label for a post that is a message (e.g. looking for resellers), not a sale. */
+function NoticeTag() {
+  const { t } = useI18n()
+  return (
+    <span className="notice-tag">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></svg>
+      {t('notice.tag')}
+    </span>
   )
 }

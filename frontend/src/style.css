@@ -1477,3 +1477,7 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 .promo-btn:hover { background: #fff3d6; }
 .promo-btn.is-on { background: #f5c542; border-color: #e0ab1f; color: #5c3d00; }
 .promo-btn.is-on svg path { fill: #fff; stroke: #5c3d00; }
+/* A post that is a message (e.g. looking for resellers): a soft warm tint and a small label. */
+.sale-tile.is-notice { background: #fffaf0; border-color: #f3e2b8; box-shadow: inset 3px 0 0 #e9b949; }
+[dir='rtl'] .sale-tile.is-notice { box-shadow: inset -3px 0 0 #e9b949; }
+.notice-tag { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px; padding: 2px 8px; border-radius: 99px; background: #fdf0cf; color: #8a5a00; font-size: .72rem; font-weight: 700; }

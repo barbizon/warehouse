@@ -119,6 +119,7 @@ type eventInput struct {
 	EndsAt           string   `json:"ends_at"`
 	Status           string   `json:"status"`
 	QuestionsAllowed *bool    `json:"questions_allowed"`
+	Notice           bool     `json:"notice"`
 	starts           *time.Time
 	ends             *time.Time
 }
@@ -218,8 +219,8 @@ func (s *Server) createEvent(c *fiber.Ctx) error {
 	}
 	wid := scopedWarehouse(c)
 	var id string
-	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status, photo_urls, address, lat, lng, questions_allowed)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id::text`, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng, allowed(in.QuestionsAllowed)).Scan(&id)
+	err := s.db.QueryRow(c.UserContext(), `INSERT INTO opening_events(warehouse_id, title, description, image_url, starts_at, ends_at, status, photo_urls, address, lat, lng, questions_allowed, notice)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id::text`, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng, allowed(in.QuestionsAllowed), in.Notice).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -265,10 +266,10 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 		}
 	}
 	var wasPublished bool
-	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, photo_urls=$9, address=$10, lat=$11, lng=$12, questions_allowed=$13, updated_at=now()
+	err := s.db.QueryRow(c.UserContext(), `UPDATE opening_events e SET title=$3, description=$4, image_url=$5, starts_at=$6, ends_at=$7, status=$8, photo_urls=$9, address=$10, lat=$11, lng=$12, questions_allowed=$13, notice=$14, updated_at=now()
 		FROM (SELECT status FROM opening_events WHERE id=$1 AND warehouse_id=$2 FOR UPDATE) old
 		WHERE e.id=$1 AND e.warehouse_id=$2 RETURNING old.status='published'`,
-		id, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng, allowed(in.QuestionsAllowed)).Scan(&wasPublished)
+		id, wid, in.Title, in.Description, in.ImageURL, in.starts, in.ends, in.Status, in.PhotoURLs, in.Address, in.Lat, in.Lng, allowed(in.QuestionsAllowed), in.Notice).Scan(&wasPublished)
 	if err == pgx.ErrNoRows {
 		return fiber.NewError(404, "opening not found")
 	}
