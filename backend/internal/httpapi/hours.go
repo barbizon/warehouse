@@ -59,6 +59,10 @@ func (s *Server) allHours(c *fiber.Ctx) error {
 		Opens   string
 		Closes  string
 	}
+	cats, err := catsParam(c)
+	if err != nil {
+		return err
+	}
 	rows, err := s.db.Query(c.UserContext(), `SELECT w.id::text, w.slug, w.name, w.address, w.trusted, w.logo_url,
 		(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 		(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
@@ -66,7 +70,7 @@ func (s *Server) allHours(c *fiber.Ctx) error {
 			ORDER BY i.created_at DESC LIMIT 4),
 		h.weekday, to_char(h.opens, 'HH24:MI'), to_char(h.closes, 'HH24:MI')
 		FROM warehouse_hours h JOIN warehouses w ON w.id=h.warehouse_id
-		WHERE w.active AND (w.allow_hours OR w.trusted) ORDER BY `+promotedLast("warehouse", "w.id")+`, w.name, w.id, h.weekday, h.opens`)
+		WHERE w.active AND (w.allow_hours OR w.trusted) AND `+warehouseHasCats("w.id", "$1")+` ORDER BY `+promotedLast("warehouse", "w.id")+`, w.name, w.id, h.weekday, h.opens`, cats)
 	if err != nil {
 		return err
 	}

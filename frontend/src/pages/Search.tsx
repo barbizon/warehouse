@@ -1,3 +1,4 @@
+import { catsQuery, useCurrentCollection } from '../collections'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../api'
@@ -36,9 +37,10 @@ export default function Search() {
   const { query } = useRoute()
   const q = (query.get('q') ?? '').trim()
   const { t } = useI18n()
+  const cq = catsQuery(useCurrentCollection())
   const { data, error, loading, reload } = useAsync(
-    () => (q.length >= 2 ? api.get<Result>(`/search?q=${encodeURIComponent(q)}`) : Promise.resolve({ items: [], events: [] })),
-    [q],
+    () => (q.length >= 2 ? api.get<Result>(`/search?q=${encodeURIComponent(q)}${cq}`) : Promise.resolve({ items: [], events: [] })),
+    [q, cq],
   )
 
   const found = data ? data.items.length + data.events.length : 0

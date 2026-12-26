@@ -54,15 +54,21 @@ func (s *Server) search(c *fiber.Ctx) error {
 	for i := range words {
 		patterns[i] = "%" + words[i] + "%"
 	}
+	cats, err := catsParam(c)
+	if err != nil {
+		return err
+	}
 	items, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE w.active AND i.status='available'
 		AND (SELECT bool_and(i.name || ' ' || i.description ILIKE p) FROM unnest($1::text[]) p)
-		ORDER BY `+promotedLast("item", "i.id")+`, i.created_at DESC LIMIT 40`, patterns)
+		AND (cardinality($2::text[])=0 OR i.category=ANY($2::text[]))
+		ORDER BY `+promotedLast("item", "i.id")+`, i.created_at DESC LIMIT 40`, patterns, cats)
 	if err != nil {
 		return err
 	}
 	events, err := many(c.UserContext(), s, pgx.RowToStructByPos[Event], eventSelect+`WHERE `+upcomingCondition+`
 		AND (SELECT bool_and(e.title || ' ' || e.description || ' ' || e.address ILIKE p) FROM unnest($2::text[]) p)
-		ORDER BY `+promotedLast("sale", "e.id")+`, e.starts_at LIMIT 10`, visitorID(c), patterns)
+		AND `+warehouseHasCats("e.warehouse_id", "$3")+`
+		ORDER BY `+promotedLast("sale", "e.id")+`, e.starts_at LIMIT 10`, visitorID(c), patterns, cats)
 	if err != nil {
 		return err
 	}

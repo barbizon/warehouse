@@ -1,3 +1,4 @@
+import { useCurrentCollection } from '../collections'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../api'
@@ -37,13 +38,17 @@ export function Layout({ children }: { children: ReactNode }) {
   const unseen = useUnseenRequests(isStaff(user), path)
 
   const skip = () => document.getElementById('main')?.focus()
+  const col = useCurrentCollection()
 
   return (
     <div className="shell">
       <button type="button" className="skip" onClick={skip}>{t('nav.skip')}</button>
       <UploadOverlay />
       <header className="wrap top">
-        <a className="brand" href="#/">{t('brand.name')}</a>
+        <span className="brand-wrap">
+          <a className="brand" href="#/">{t('brand.name')}</a>
+          {col && <a className="brand-col" href={`#/c/${col.slug}`}><bdi>{col.name}</bdi></a>}
+        </span>
         <div className="top-actions">
           {user?.role === 'owner' && user.warehouse_active !== false && (
             <button type="button" className="me add" aria-label={t('post.add')} title={t('post.add')} onClick={() => setPosting(true)}>

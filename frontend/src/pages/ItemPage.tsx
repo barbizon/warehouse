@@ -2,6 +2,7 @@ import { api } from '../api'
 import { ErrorBox, Loading, Badge } from '../components/Feedback'
 import { Gallery } from '../components/Gallery'
 import { categoryKey } from '../categories'
+import { collectionFor, useCollections } from '../collections'
 import { useI18n } from '../i18n'
 import { RequestForm } from '../components/RequestForm'
 import { WarehouseBox } from '../components/WarehouseBox'
@@ -17,6 +18,8 @@ export default function ItemPage({ id }: { id: string }) {
   const { t } = useI18n()
   const asked = useAsked()
   const { data: item, error, loading, reload } = useAsync(() => api.get<Item>(`/items/${id}`), [id])
+  useCollections()
+  const catCol = item ? collectionFor(item.category) : null
 
   if (loading && !item) return <Loading />
   if (error || !item) return <ErrorBox message={error || t('itemPage.notFound')} onRetry={reload} />
@@ -32,7 +35,9 @@ export default function ItemPage({ id }: { id: string }) {
             {sold && <span className="detail-sold-stamp" aria-hidden="true">{t('item.sold')}</span>}
             <span className="photo-badges">
               {sold ? <Badge tone="sold">{item.sold_at ? t('item.soldOn', { date: fmtDate(item.sold_at) }) : t('item.sold')}</Badge> : <Badge tone="ok">{t('item.available')}</Badge>}
-              {item.category && item.category !== 'unspecified' && <Badge tone="muted">{t(categoryKey(item.category))}</Badge>}
+              {item.category && item.category !== 'unspecified' && (catCol
+                ? <a className="badge-link" href={`#/c/${catCol.slug}`}><Badge tone="muted">{t(categoryKey(item.category))}</Badge></a>
+                : <Badge tone="muted">{t(categoryKey(item.category))}</Badge>)}
               {asked.get(item.id) && <Badge tone={asked.get(item.id) === 'replied' ? 'ok' : 'warn'}>{t(asked.get(item.id) === 'replied' ? 'asked.replied' : 'asked.waiting')}</Badge>}
             </span>
           </Gallery>

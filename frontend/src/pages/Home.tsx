@@ -5,7 +5,8 @@ import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { ItemCard } from '../components/ItemCard'
 import { getLocale, useI18n } from '../i18n'
-import type { Item, Warehouse, WarehouseEvent } from '../types'
+import type { Collection, Item, Warehouse, WarehouseEvent } from '../types'
+import { catsQuery, useCollections } from '../collections'
 import { useAsync } from '../util'
 import { hoursStatus } from '../hours'
 import type { OpenRange } from '../hours'
@@ -16,19 +17,21 @@ const PAGE = 12
 type OpenWarehouse = { id: string; slug: string; name: string; address: string; trusted: boolean; logo_url: string; rating_avg: number; rating_count: number; hours: OpenRange[]; photos: string[] }
 
 // One page with what a visitor comes for: a way to ask, the next sale, and what is for sale.
-export default function Home() {
+export default function Home({ collection = null }: { collection?: Collection | null }) {
   const { t } = useI18n()
+  const cq = catsQuery(collection)
+  const cols = useCollections()
   const [allSales, setAllSales] = useState(false)
   const [allOpen, setAllOpen] = useState(false)
   const data = useAsync(async () => {
     const [warehouses, events, items, hours] = await Promise.all([
-      api.get<Warehouse[]>('/warehouses'),
-      api.get<WarehouseEvent[]>('/events/upcoming'),
-      api.get<Item[]>(`/items?limit=${PAGE}&offset=0`),
-      api.get<OpenWarehouse[]>('/hours'),
+      api.get<Warehouse[]>(`/warehouses?${cq}`),
+      api.get<WarehouseEvent[]>(`/events/upcoming?${cq}`),
+      api.get<Item[]>(`/items?limit=${PAGE}&offset=0${cq}`),
+      api.get<OpenWarehouse[]>(`/hours?${cq}`),
     ])
     // Nothing for sale yet: show what was sold, so the page still has something to look at.
-    const sold = items.length === 0 ? await api.get<Item[]>(`/items?status=sold&limit=${PAGE}&offset=0`) : []
+    const sold = items.length === 0 ? await api.get<Item[]>(`/items?status=sold&limit=${PAGE}&offset=0${cq}`) : []
     return { warehouses, events, items, hours, sold }
   }, [])
 
@@ -51,6 +54,21 @@ export default function Home() {
 
   return (
     <>
+      {collection && (
+        <header className="col-hero">
+          <h1><bdi>{collection.name}</bdi></h1>
+          {collection.tagline && <p><bdi>{collection.tagline}</bdi></p>}
+        </header>
+      )}
+      {!collection && cols.list.length > 0 && (
+        <nav className="col-strip" aria-label={t('col.strip')}>
+          {cols.list.map(c => (
+            <a key={c.id} href={`#/c/${c.slug}`} className="col-chip" style={{ ['--col' as string]: c.color }}>
+              <span className="col-dot" aria-hidden="true" /><bdi>{c.name}</bdi>
+            </a>
+          ))}
+        </nav>
+      )}
       {(openNow.length > 0 || liveSales.length > 0) && (
         <section aria-label={t('hours.openNow')} className="home-sec">
           <div className="home-head">
@@ -119,13 +137,13 @@ export default function Home() {
       {items.length > 0 && (
         <section aria-labelledby="items-h" className="home-sec">
           <h2 id="items-h" className="home-label is-items">{t('home.fresh')}</h2>
-          <MoreItems first={items} />
+          <MoreItems first={items} cq={cq} />
         </section>
       )}
       {items.length === 0 && sold.length > 0 && (
         <section aria-labelledby="sold-h" className="home-sec">
           <h2 id="sold-h" className="home-label is-sold">{t('sold.recent')}</h2>
-          <MoreItems first={sold} status="sold" />
+          <MoreItems first={sold} status="sold" cq={cq} />
         </section>
       )}
 
@@ -134,7 +152,7 @@ export default function Home() {
 }
 
 // The item grid, loading the next page as the visitor scrolls near its end.
-function MoreItems({ first, status = 'available' }: { first: Item[]; status?: 'available' | 'sold' }) {
+function MoreItems({ first, status = 'available', cq }: { first: Item[]; status?: 'available' | 'sold'; cq: string }) {
   const [items, setItems] = useState(first)
   const [done, setDone] = useState(first.length < PAGE)
   const [busy, setBusy] = useState(false)
@@ -145,7 +163,7 @@ function MoreItems({ first, status = 'available' }: { first: Item[]; status?: 'a
     const watch = new IntersectionObserver(entries => {
       if (!entries[0].isIntersecting || busy) return
       setBusy(true)
-      api.get<Item[]>(`/items?status=${status}&limit=${PAGE}&offset=${items.length}`).then(
+      api.get<Item[]>(`/items?status=${status}&limit=${PAGE}&offset=${items.length}${cq}`).then(
         next => {
           setItems(list => [...list, ...next.filter(n => !list.some(i => i.id === n.id))])
           if (next.length < PAGE) setDone(true)
@@ -156,7 +174,7 @@ function MoreItems({ first, status = 'available' }: { first: Item[]; status?: 'a
     }, { rootMargin: '400px' })
     watch.observe(end.current)
     return () => watch.disconnect()
-  }, [items.length, done, busy, status])
+  }, [items.length, done, busy, status, cq])
 
   if (items.length === 0) return null
   return (

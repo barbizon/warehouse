@@ -19,19 +19,30 @@ import { syncPushLang } from './push'
 import { navigate, useRoute, useScrollTop } from './router'
 import { SessionProvider, useSession } from './session'
 import WarehouseSold from './pages/WarehouseSold'
+import { setCurrentCollection, useCollections } from './collections'
 
 function Routes() {
   const { path } = useRoute()
   const { t } = useI18n()
   const { ready } = useSession()
   useScrollTop(path)
+  const p = path.split('/').filter(Boolean)
+  const [a, b, c] = p
+  const cols = useCollections()
+  // Entering /c/<slug> switches to that subsite; the main home page leaves it. Other pages keep it.
+  useEffect(() => {
+    if (p.length === 0) setCurrentCollection('')
+    else if (a === 'c' && b && p.length === 2) setCurrentCollection(b)
+  }, [path])
 
   if (!ready) return <Loading />
 
-  const p = path.split('/').filter(Boolean)
-  const [a, b, c] = p
-
   if (p.length === 0) return <Home />
+  if (a === 'c' && b && p.length === 2) {
+    if (!cols.loaded) return <Loading />
+    const col = cols.list.find(x => x.slug === b)
+    if (col) return <Home key={b} collection={col} />
+  }
   if (a === 'w' && b && p.length === 2) return <WarehousePage key={b} slug={b} />
   if (a === 'w' && b && c === 'sold' && p.length === 3) return <WarehouseSold key={b} slug={b} />
   // Old addresses of screens that were merged into others.

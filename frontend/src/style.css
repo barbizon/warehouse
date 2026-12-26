@@ -1555,3 +1555,22 @@ main h2.home-label, h2.home-label { width: auto; padding: 0; background: none !i
 .just-posted .share-row { margin: 6px 0 0; }
 .notif-group + .notif-group { margin-top: 18px; }
 .notif-group-title { font-size: .95rem; font-weight: 800; margin: 0 0 8px; }
+/* Subsites: name next to the brand, a soft hero on their home page, and chips on the main home page. */
+.brand-wrap { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.brand-col { font-size: .9rem; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); padding: 3px 10px; border-radius: 999px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45vw; }
+.brand-col:hover { color: var(--accent-ink); }
+.col-hero { margin: 4px 0 18px; padding: 16px 18px; border-radius: 16px; background: var(--accent-soft); border-inline-start: 4px solid var(--accent); }
+.col-hero h1 { margin: 0; font-size: 1.5rem; color: var(--accent-ink); }
+.col-hero p { margin: 4px 0 0; color: var(--ink); opacity: .8; }
+.col-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 14px; scrollbar-width: none; }
+.col-strip::-webkit-scrollbar { display: none; }
+.col-chip { --col: var(--accent); display: inline-flex; align-items: center; gap: 7px; flex: none; padding: 7px 14px; border-radius: 999px; background: #fff; border: 1.5px solid color-mix(in srgb, var(--col) 35%, #fff); color: var(--ink); font-weight: 600; font-size: .92rem; text-decoration: none; }
+.col-chip:hover { border-color: var(--col); color: var(--ink); }
+.col-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--col); }
+.badge-link { text-decoration: none; display: inline-flex; }
+.badge-link .badge { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.col-swatch { border-radius: 10px; }
+.col-form { display: grid; gap: 12px; margin-top: 12px; }
+.col-form fieldset { border: 0; padding: 0; margin: 0; }
+.col-cats { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
+.col-color input { width: 56px; height: 36px; padding: 2px; border-radius: 8px; display: block; margin-top: 4px; }

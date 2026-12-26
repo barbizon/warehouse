@@ -24,7 +24,11 @@ func (s *Server) activeWarehouse(c *fiber.Ctx) (Warehouse, error) {
 }
 
 func (s *Server) listWarehouses(c *fiber.Ctx) error {
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Warehouse], warehouseSelect+`WHERE active ORDER BY `+promotedLast("warehouse", "warehouses.id")+`, name`)
+	cats, err := catsParam(c)
+	if err != nil {
+		return err
+	}
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Warehouse], warehouseSelect+`WHERE active AND `+warehouseHasCats("warehouses.id", "$1")+` ORDER BY `+promotedLast("warehouse", "warehouses.id")+`, name`, cats)
 	if err != nil {
 		return err
 	}
@@ -40,8 +44,12 @@ func (s *Server) getWarehouse(c *fiber.Ctx) error {
 }
 
 func (s *Server) upcomingEvents(c *fiber.Ctx) error {
+	cats, err := catsParam(c)
+	if err != nil {
+		return err
+	}
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Event],
-		eventSelect+`WHERE `+upcomingCondition+` ORDER BY `+promotedLast("sale", "e.id")+`, e.starts_at LIMIT 50`, visitorID(c))
+		eventSelect+`WHERE `+upcomingCondition+` AND `+warehouseHasCats("e.warehouse_id", "$2")+` ORDER BY `+promotedLast("sale", "e.id")+`, e.starts_at LIMIT 50`, visitorID(c), cats)
 	if err != nil {
 		return err
 	}
@@ -114,9 +122,13 @@ func (s *Server) allItems(c *fiber.Ctx) error {
 	if limit < 1 || limit > 200 || offset < 0 {
 		return badRequest("limit must be 1-200 and offset 0 or more")
 	}
+	cats, err := catsParam(c)
+	if err != nil {
+		return err
+	}
 	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE w.active
-		AND ($1='all' OR i.status=$1) AND ($2='' OR i.category=$2)
-		ORDER BY (i.status='sold'), `+promotedLast("item", "i.id")+`, COALESCE(i.sold_at, i.created_at) DESC, i.id LIMIT $3 OFFSET $4`, status, c.Query("category"), limit, offset)
+		AND ($1='all' OR i.status=$1) AND ($2='' OR i.category=$2) AND (cardinality($5::text[])=0 OR i.category=ANY($5::text[]))
+		ORDER BY (i.status='sold'), `+promotedLast("item", "i.id")+`, COALESCE(i.sold_at, i.created_at) DESC, i.id LIMIT $3 OFFSET $4`, status, c.Query("category"), limit, offset, cats)
 	if err != nil {
 		return err
 	}

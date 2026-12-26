@@ -180,3 +180,5 @@ export type Promotion = {
   starts_at: string
   ends_at: string
 }
+
+export type Collection = { id: string; slug: string; name: string; tagline: string; categories: string[]; color: string; active: boolean }
