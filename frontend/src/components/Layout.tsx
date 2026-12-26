@@ -1,4 +1,5 @@
 import { useCurrentCollection } from '../collections'
+import { useCategories } from '../categories'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../api'
@@ -39,6 +40,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const skip = () => document.getElementById('main')?.focus()
   const col = useCurrentCollection()
+  const cat = useCategories()
 
   return (
     <div className="shell">
@@ -49,7 +51,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <a className="brand" href="#/">{t('brand.name')}</a>
           {col && (
             <span className="brand-col">
-              <a href={`#/c/${col.slug}`}><bdi>{col.name}</bdi></a>
+              <a href={`#/c/${col.slug}`}><bdi>{cat.label(col)}</bdi></a>
               <a href="#/" className="brand-col-x" aria-label={t('col.backAll')} title={t('col.backAll')}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </a>

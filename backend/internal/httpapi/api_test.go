@@ -1417,19 +1417,12 @@ func TestCollectionsFilterByCategory(t *testing.T) {
 	chairs, ownerC := e.warehouse(admin, "chairs")
 	e.do("POST", "/api/v1/admin/warehouses/"+lamps.ID+"/items", ownerL, map[string]any{"name": "Brass lamp", "category": "lighting"}, 201, nil)
 	e.do("POST", "/api/v1/admin/warehouses/"+chairs.ID+"/items", ownerC, map[string]any{"name": "Oak chair", "category": "furniture"}, 201, nil)
-
-	body := map[string]any{"name": "Light", "slug": "light", "categories": []string{"lighting"}, "color": "#2a6f97", "active": true}
-	e.do("POST", "/api/v1/platform/collections", ownerL, body, 403, nil)
-	var col Collection
-	e.do("POST", "/api/v1/platform/collections", admin, body, 201, &col)
-	e.do("POST", "/api/v1/platform/collections", admin, body, 409, nil)
-	body["slug"], body["color"] = "other", "blue"
-	e.do("POST", "/api/v1/platform/collections", admin, body, 400, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+chairs.ID+"/items", ownerC, map[string]any{"name": "Car", "category": "cars"}, 400, nil)
 
 	var cols []Collection
 	e.do("GET", "/api/v1/collections", "", nil, 200, &cols)
-	if len(cols) != 1 || cols[0].Slug != "light" {
-		t.Fatalf("collections = %+v", cols)
+	if len(cols) != 6 || cols[0].Slug != "furniture" || cols[0].NameEn != "Furniture" {
+		t.Fatalf("seeded categories = %+v", cols)
 	}
 	var items []Item
 	e.do("GET", "/api/v1/items?cats=lighting", "", nil, 200, &items)
@@ -1441,13 +1434,25 @@ func TestCollectionsFilterByCategory(t *testing.T) {
 	if len(whs) != 1 || whs[0].ID != lamps.ID {
 		t.Fatalf("filtered warehouses = %+v", whs)
 	}
-	e.do("GET", "/api/v1/items?cats=cars", "", nil, 400, nil)
 
-	// Switched off: gone from the public list.
-	e.do("PUT", "/api/v1/platform/collections/"+col.ID, admin, map[string]any{"name": "Light", "slug": "light", "categories": []string{"lighting"}, "color": "#2a6f97", "active": false}, 200, nil)
-	e.do("GET", "/api/v1/collections", "", nil, 200, &cols)
-	if len(cols) != 0 {
-		t.Fatalf("inactive collection listed")
+	// A new category can be posted into; only the main admin manages them.
+	body := map[string]any{"name": "ספרים", "name_en": "Books", "slug": "books", "color": "#2a6f97", "active": true}
+	e.do("POST", "/api/v1/platform/collections", ownerL, body, 403, nil)
+	var books Collection
+	e.do("POST", "/api/v1/platform/collections", admin, body, 201, &books)
+	e.do("POST", "/api/v1/platform/collections", admin, body, 409, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+lamps.ID+"/items", ownerL, map[string]any{"name": "Old atlas", "category": "books"}, 201, nil)
+
+	// Renaming the link moves the items; deleting leaves them without a category.
+	body["slug"] = "old-books"
+	e.do("PUT", "/api/v1/platform/collections/"+books.ID, admin, body, 200, nil)
+	e.do("GET", "/api/v1/items?cats=old-books", "", nil, 200, &items)
+	if len(items) != 1 {
+		t.Fatalf("items did not follow the renamed category")
 	}
-	e.do("DELETE", "/api/v1/platform/collections/"+col.ID, admin, nil, 204, nil)
+	e.do("DELETE", "/api/v1/platform/collections/"+books.ID, admin, nil, 204, nil)
+	e.do("GET", "/api/v1/items?cats=unspecified", "", nil, 200, &items)
+	if len(items) != 1 || items[0].Name != "Old atlas" {
+		t.Fatalf("deleted category's items = %+v", items)
+	}
 }

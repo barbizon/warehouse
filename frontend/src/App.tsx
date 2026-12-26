@@ -40,7 +40,7 @@ function Routes() {
   if (p.length === 0) return <Home />
   if (a === 'c' && b && p.length === 2) {
     if (!cols.loaded) return <Loading />
-    const col = cols.list.find(x => x.slug === b)
+    const col = cols.list.find(x => x.slug === b && x.active)
     if (col) return <Home key={b} collection={col} />
   }
   if (a === 'w' && b && p.length === 2) return <WarehousePage key={b} slug={b} />

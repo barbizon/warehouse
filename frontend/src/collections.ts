@@ -41,14 +41,14 @@ export function useCollections() {
 /** The subsite being browsed, or null on the main site. */
 export function useCurrentCollection() {
   useTick()
-  return list.find(c => c.slug === current) ?? null
+  return list.find(c => c.slug === current && c.active) ?? null
 }
 
-/** The subsite a category belongs to, if any. */
-export const collectionFor = (category: string) => list.find(c => c.categories.includes(category)) ?? null
+/** The category's page, when it has one on the site. */
+export const collectionFor = (category: string) => list.find(c => c.slug === category && c.active) ?? null
 
-/** `&cats=a,b` for API calls inside a subsite, empty on the main site. */
-export const catsQuery = (c: Collection | null) => (c ? `&cats=${c.categories.join(',')}` : '')
+/** `&cats=slug` for API calls inside a category page, empty on the main site. */
+export const catsQuery = (c: Collection | null) => (c ? `&cats=${c.slug}` : '')
 
 // Colour helpers: the subsite colour, a pale tint of it and a darker shade for text.
 function mix(hex: string, with_: number, amount: number) {
@@ -58,7 +58,7 @@ function mix(hex: string, with_: number, amount: number) {
 }
 
 function applyTheme() {
-  const c = list.find(x => x.slug === current)
+  const c = list.find(x => x.slug === current && x.active)
   const root = document.documentElement.style
   if (!c) {
     root.removeProperty('--accent'); root.removeProperty('--accent-soft'); root.removeProperty('--accent-ink')

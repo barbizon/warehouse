@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { categoryKey, sortCategories } from '../categories'
+import { useCategories } from '../categories'
 import { useI18n } from '../i18n'
 import type { Item } from '../types'
 import { ItemCard } from './ItemCard'
@@ -9,11 +9,12 @@ const SOLD = 'sold'
 // Items with one row of filters: everything, each category that has items, and sold.
 export function ItemBrowser({ items, sold, limit }: { items: Item[]; sold: Item[]; limit?: number }) {
   const { t } = useI18n()
+  const cat = useCategories()
   const [pick, setPick] = useState('')
-  const cats = sortCategories(Array.from(new Set(items.map(i => i.category))))
+  const cats = cat.sort(Array.from(new Set(items.map(i => i.category))))
   const chips = [
     { key: '', label: t('col.allCategories') },
-    ...(cats.length > 1 ? cats.map(c => ({ key: c, label: t(categoryKey(c)) })) : []),
+    ...(cats.length > 1 ? cats.map(c => ({ key: c, label: cat.name(c) })) : []),
     ...(sold.length > 0 ? [{ key: SOLD, label: t('item.sold') }] : []),
   ]
   const shown = pick === SOLD ? sold : items.filter(i => !pick || i.category === pick)

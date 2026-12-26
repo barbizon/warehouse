@@ -8,7 +8,7 @@ import { PencilIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import { useSession } from '../../session'
 import { PromoteButton } from '../../components/Promote'
-import { CATEGORIES, categoryKey } from '../../categories'
+import { NO_CATEGORY, useCategories } from '../../categories'
 import type { Item } from '../../types'
 import { fmtPrice, parsePrice, useAction, useAsync } from '../../util'
 
@@ -16,6 +16,7 @@ const FILTER_LABEL = { all: 'common.all', available: 'item.available', sold: 'it
 
 function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | null; onDone: () => void; onCancel: () => void }) {
   const { t } = useI18n()
+  const cat = useCategories()
   const [name, setName] = useState(item?.name ?? '')
   const [description, setDescription] = useState(item?.description ?? '')
   const [category, setCategory] = useState<string>(item?.category ?? 'unspecified')
@@ -49,7 +50,8 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
       <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
       <Field label={t('common.category')}>
         <select value={category} onChange={e => setCategory(e.target.value)}>
-          {CATEGORIES.map(c => <option key={c} value={c}>{t(categoryKey(c))}</option>)}
+          <option value={NO_CATEGORY}>{t('cat.unspecified')}</option>
+                      {cat.list.map(c => <option key={c.slug} value={c.slug}>{cat.label(c)}</option>)}
         </select>
       </Field>
       <div className="two">
@@ -71,6 +73,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
 
 export default function Inventory({ wid }: { wid: string }) {
   const { t } = useI18n()
+  const cat = useCategories()
   const superadmin = useSession().user?.role === 'superadmin'
   const [filter, setFilter] = useState<'all' | 'available' | 'sold'>('all')
   const { data, error, loading, reload, mutate } = useAsync(() => api.get<Item[]>(`/admin/warehouses/${wid}/items?status=all`), [wid])
@@ -130,7 +133,7 @@ export default function Inventory({ wid }: { wid: string }) {
             </a>
             <div className="inv-main">
               <strong>{it.name}</strong>
-              <span className="muted small">{it.category !== 'unspecified' && <>{t(categoryKey(it.category))} · </>}<bdi>{fmtPrice(it.price, it.currency)}</bdi>{it.fav_count > 0 && <> · <span className="fav-meta" aria-label={t('fav.count', { count: it.fav_count })}>♥ {it.fav_count}</span></>}{it.site_discount > 0 && <> · <span className="disc-meta"><bdi dir="ltr">{it.site_discount}%</bdi> {t('discount.usedBy', { count: it.discount_uses })}</span></>}</span>
+              <span className="muted small">{it.category !== 'unspecified' && <>{cat.name(it.category)} · </>}<bdi>{fmtPrice(it.price, it.currency)}</bdi>{it.fav_count > 0 && <> · <span className="fav-meta" aria-label={t('fav.count', { count: it.fav_count })}>♥ {it.fav_count}</span></>}{it.site_discount > 0 && <> · <span className="disc-meta"><bdi dir="ltr">{it.site_discount}%</bdi> {t('discount.usedBy', { count: it.discount_uses })}</span></>}</span>
             </div>
             {confirmId === it.id ? (
               <div className="inv-confirm">

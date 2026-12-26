@@ -181,4 +181,4 @@ export type Promotion = {
   ends_at: string
 }
 
-export type Collection = { id: string; slug: string; name: string; tagline: string; categories: string[]; color: string; active: boolean }
+export type Collection = { id: string; slug: string; name: string; name_en: string; tagline: string; color: string; active: boolean }

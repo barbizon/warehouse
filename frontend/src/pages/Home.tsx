@@ -7,6 +7,7 @@ import { ItemCard } from '../components/ItemCard'
 import { getLocale, useI18n } from '../i18n'
 import type { Collection, Item, Warehouse, WarehouseEvent } from '../types'
 import { catsQuery, useCollections } from '../collections'
+import { useCategories } from '../categories'
 import { useAsync } from '../util'
 import { hoursStatus } from '../hours'
 import type { OpenRange } from '../hours'
@@ -21,6 +22,7 @@ export default function Home({ collection = null }: { collection?: Collection | 
   const { t } = useI18n()
   const cq = catsQuery(collection)
   const cols = useCollections()
+  const cat = useCategories()
   const [allSales, setAllSales] = useState(false)
   const [allOpen, setAllOpen] = useState(false)
   const data = useAsync(async () => {
@@ -55,11 +57,11 @@ export default function Home({ collection = null }: { collection?: Collection | 
   return (
     <>
       {collection?.tagline && <p className="col-line"><bdi>{collection.tagline}</bdi></p>}
-      {!collection && cols.list.length > 0 && (
+      {!collection && cols.list.some(c => c.active) && (
         <nav className="col-strip" aria-label={t('col.strip')}>
-          {cols.list.map(c => (
+          {cols.list.filter(c => c.active).map(c => (
             <a key={c.id} href={`#/c/${c.slug}`} className="col-chip" style={{ ['--col' as string]: c.color }}>
-              <span className="col-dot" aria-hidden="true" /><bdi>{c.name}</bdi>
+              <span className="col-dot" aria-hidden="true" /><bdi>{cat.label(c)}</bdi>
             </a>
           ))}
         </nav>

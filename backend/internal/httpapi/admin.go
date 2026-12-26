@@ -368,11 +368,7 @@ type itemInput struct {
 // allowed: questions are on unless the owner turned them off.
 func allowed(b *bool) bool { return b == nil || *b }
 
-// itemCategories is the fixed category list; the frontend translates each key.
-// An item saved without a category is "unspecified".
-var itemCategories = []string{"furniture", "tableware", "kitchen", "lighting", "decor", "textiles", "unspecified"}
-
-func (s *Server) validateItem(in *itemInput) error {
+func (s *Server) validateItem(ctx context.Context, in *itemInput) error {
 	var err error
 	if in.Name, err = requiredText("name", in.Name, 120); err != nil {
 		return err
@@ -381,9 +377,9 @@ func (s *Server) validateItem(in *itemInput) error {
 		return err
 	}
 	if in.Category == "" {
-		in.Category = "unspecified"
+		in.Category = noCategory
 	}
-	if err = oneOf("category", in.Category, itemCategories...); err != nil {
+	if err = s.checkCategory(ctx, in.Category); err != nil {
 		return err
 	}
 	if err = checkPrice(in.Price); err != nil {
@@ -427,7 +423,7 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 	if err := parseBody(c, &in); err != nil {
 		return err
 	}
-	if err := s.validateItem(&in); err != nil {
+	if err := s.validateItem(c.UserContext(), &in); err != nil {
 		return err
 	}
 	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
@@ -457,7 +453,7 @@ func (s *Server) updateItem(c *fiber.Ctx) error {
 	if err := parseBody(c, &in); err != nil {
 		return err
 	}
-	if err := s.validateItem(&in); err != nil {
+	if err := s.validateItem(c.UserContext(), &in); err != nil {
 		return err
 	}
 	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {

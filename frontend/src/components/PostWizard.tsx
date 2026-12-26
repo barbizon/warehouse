@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { api, imageSrc } from '../api'
-import { CATEGORIES, categoryKey } from '../categories'
+import { NO_CATEGORY, useCategories } from '../categories'
 import { useI18n } from '../i18n'
 import { uploadImages } from '../image'
 import { navigate } from '../router'
@@ -20,6 +20,7 @@ type Kind = 'sale' | 'item'
 export function PostWizard({ onClose }: { onClose: () => void }) {
   const { user } = useSession()
   const { t } = useI18n()
+  const cat = useCategories()
   const [kind, setKind] = useState<Kind>('item')
   const [step, setStepRaw] = useState(1)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
@@ -131,7 +132,8 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
                   <Field label={t('discount.short')}><input inputMode="numeric" dir="ltr" maxLength={2} placeholder="0" value={discount} onChange={e => setDiscount(e.target.value.replace(/\D/g, ''))} /></Field>
                   <Field label={t('common.category')}>
                     <select value={category} onChange={e => setCategory(e.target.value)}>
-                      {CATEGORIES.map(c => <option key={c} value={c}>{t(categoryKey(c))}</option>)}
+                      <option value={NO_CATEGORY}>{t('cat.unspecified')}</option>
+                      {cat.list.map(c => <option key={c.slug} value={c.slug}>{cat.label(c)}</option>)}
                     </select>
                   </Field>
                 </div>

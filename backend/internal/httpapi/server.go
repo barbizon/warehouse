@@ -154,7 +154,6 @@ func (s *Server) App() *fiber.App {
 	platform.Post("/promotions", s.createPromotion)
 	platform.Put("/promotions/:id", s.updatePromotion)
 	platform.Delete("/promotions/:id", s.deletePromotion)
-	platform.Get("/collections", s.platformCollections)
 	platform.Post("/collections", s.createCollection)
 	platform.Put("/collections/:id", s.updateCollection)
 	platform.Delete("/collections/:id", s.deleteCollection)
