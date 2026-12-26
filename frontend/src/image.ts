@@ -1,4 +1,6 @@
-import { api } from './api'
+import { api, API_BASE, ApiError } from './api'
+import { clearSession, getToken } from './auth-store'
+import { uploadProgress } from './uploadProgress'
 import { translate } from './i18n'
 
 const MAX_EDGE = 1600
@@ -50,9 +52,47 @@ export async function uploadAvatar(file: File): Promise<string> {
   return res.avatar_url
 }
 
+/** Sends one prepared photo, reporting how much has gone up. */
+function sendWithProgress(blob: Blob, name: string, onProgress: (frac: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append('file', blob, name)
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', API_BASE + '/admin/images')
+    const token = getToken()
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total) }
+    xhr.onerror = () => reject(new ApiError('', 0))
+    xhr.onload = () => {
+      let data: { url?: string; error?: string } = {}
+      try { data = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300 && data.url) return resolve(data.url)
+      if (xhr.status === 401 && token) clearSession()
+      reject(new ApiError(data.error ?? '', xhr.status))
+    }
+    xhr.send(form)
+  })
+}
+
+/** Uploads photos one after another with the progress ring on screen, ending in a green check. */
+export async function uploadImages(files: File[]): Promise<string[]> {
+  uploadProgress.start(files.length)
+  const urls: string[] = []
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const blob = await prepareImage(files[i])
+      const base = files[i].name.replace(/\.[^.]+$/, '') || 'photo'
+      urls.push(await sendWithProgress(blob, `${base}.jpg`, f => uploadProgress.step(i, f)))
+      uploadProgress.step(i + 1, 0)
+    }
+  } catch (e) {
+    uploadProgress.finish(false)
+    throw e
+  }
+  uploadProgress.finish(true)
+  return urls
+}
+
 export async function uploadImage(file: File): Promise<string> {
-  const blob = await prepareImage(file)
-  const base = file.name.replace(/\.[^.]+$/, '') || 'photo'
-  const res = await api.upload(blob, `${base}.jpg`)
-  return res.url
+  return (await uploadImages([file]))[0]
 }

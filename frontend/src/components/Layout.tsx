@@ -10,6 +10,7 @@ import { BellIcon, GearIcon, GridIcon, HeartIcon, HomeIcon, InboxIcon, InfoIcon,
 import { setFavoritesUser, useFavorites } from '../favorites'
 import { PostWizard } from './PostWizard'
 import { SearchBar } from '../pages/Search'
+import { UploadOverlay } from './UploadOverlay'
 
 type Tab = { href: string; label: string; icon: ReactNode; active: boolean }
 
@@ -40,6 +41,7 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <button type="button" className="skip" onClick={skip}>{t('nav.skip')}</button>
+      <UploadOverlay />
       <header className="wrap top">
         <a className="brand" href="#/">{t('brand.name')}</a>
         <div className="top-actions">

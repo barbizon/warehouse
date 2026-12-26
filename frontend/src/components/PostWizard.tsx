@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react'
 import { api, imageSrc } from '../api'
 import { CATEGORIES, categoryKey } from '../categories'
 import { useI18n } from '../i18n'
-import { uploadImage } from '../image'
+import { uploadImages } from '../image'
 import { navigate } from '../router'
 import { useSession } from '../session'
 import { usePhotoLimit, useStandingAllowed } from '../pages/admin/LimitsEditor'
@@ -64,8 +64,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
     e.target.value = ''
     if (files.length === 0) return
     upload.run(async () => {
-      const added: string[] = []
-      for (const f of files) added.push(await uploadImage(f))
+      const added = await uploadImages(files)
       setPhotos(p => [...p, ...added].slice(0, MAX_PHOTOS))
     })
   }

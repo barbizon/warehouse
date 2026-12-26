@@ -2,7 +2,7 @@ import { useId } from 'react'
 import type { ChangeEvent } from 'react'
 import { imageSrc } from '../api'
 import { useI18n } from '../i18n'
-import { uploadImage } from '../image'
+import { uploadImage, uploadImages } from '../image'
 import { useAction } from '../util'
 import { Msg } from './Feedback'
 
@@ -49,11 +49,7 @@ export function PhotoListField({ label, value, onChange, max }: { label: string;
     e.target.value = ''
     if (files.length === 0) return
     act.run(async () => {
-      const added: string[] = []
-      for (const f of files) {
-        added.push(await uploadImage(f))
-      }
-      onChange([...value, ...added])
+      onChange([...value, ...(await uploadImages(files))])
     })
   }
   const move = (i: number, d: number) => {
