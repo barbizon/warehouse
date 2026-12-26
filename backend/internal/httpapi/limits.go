@@ -41,26 +41,27 @@ type Usage struct {
 }
 
 type warehouseLimits struct {
-	Trusted     bool           `json:"trusted"`
-	Plan        *string        `json:"plan"`
-	Price       *int           `json:"price"`
-	AllowHours  bool           `json:"allow_hours"`
-	AllowNotify bool           `json:"allow_notify"`
-	Defaults    Limits         `json:"defaults"`
-	Overrides   LimitOverrides `json:"overrides"`
-	Limits      Limits         `json:"limits"`
-	Used        Usage          `json:"used"`
+	Trusted       bool           `json:"trusted"`
+	Plan          *string        `json:"plan"`
+	Price         *int           `json:"price"`
+	AllowHours    bool           `json:"allow_hours"`
+	AllowNotify   bool           `json:"allow_notify"`
+	AllowStanding bool           `json:"allow_standing"`
+	Defaults      Limits         `json:"defaults"`
+	Overrides     LimitOverrides `json:"overrides"`
+	Limits        Limits         `json:"limits"`
+	Used          Usage          `json:"used"`
 }
 
 // A sale counts as active while it is published and not over; months follow Israel time.
 const (
-	activeSaleCond = `status='published' AND COALESCE(ends_at, starts_at) > now()`
+	activeSaleCond = `status='published' AND COALESCE(ends_at, starts_at, 'infinity') > now()`
 	thisMonthCond  = `created_at >= date_trunc('month', now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem'`
 )
 
 func (s *Server) loadLimits(ctx context.Context, wid string) (warehouseLimits, error) {
 	var l warehouseLimits
-	err := s.db.QueryRow(ctx, `SELECT w.trusted, w.plan, w.price, w.allow_hours OR w.trusted, w.allow_notify OR w.trusted,
+	err := s.db.QueryRow(ctx, `SELECT w.trusted, w.plan, w.price, w.allow_hours OR w.trusted, w.allow_notify OR w.trusted, w.allow_standing OR w.trusted,
 		p.max_active_items, p.max_active_sales, p.items_per_month, p.sales_per_month, p.photos_per_post, p.max_warehouses,
 		w.max_active_items, w.max_active_sales, w.items_per_month, w.sales_per_month, w.photos_per_post, w.max_warehouses,
 		(SELECT count(*) FROM inventory_items WHERE warehouse_id=w.id AND status='available'),
@@ -69,7 +70,7 @@ func (s *Server) loadLimits(ctx context.Context, wid string) (warehouseLimits, e
 		(SELECT count(*) FROM opening_events WHERE warehouse_id=w.id AND `+thisMonthCond+`),
 		(SELECT COALESCE(max(n), 0) FROM (SELECT count(*) n FROM staff_warehouses x
 			WHERE x.staff_id IN (SELECT staff_id FROM staff_warehouses WHERE warehouse_id=w.id) GROUP BY x.staff_id) t)
-		FROM warehouses w, platform_limits p WHERE w.id=$1`, wid).Scan(&l.Trusted, &l.Plan, &l.Price, &l.AllowHours, &l.AllowNotify,
+		FROM warehouses w, platform_limits p WHERE w.id=$1`, wid).Scan(&l.Trusted, &l.Plan, &l.Price, &l.AllowHours, &l.AllowNotify, &l.AllowStanding,
 		&l.Defaults.MaxActiveItems, &l.Defaults.MaxActiveSales, &l.Defaults.ItemsPerMonth, &l.Defaults.SalesPerMonth, &l.Defaults.PhotosPerPost, &l.Defaults.MaxWarehouses,
 		&l.Overrides.MaxActiveItems, &l.Overrides.MaxActiveSales, &l.Overrides.ItemsPerMonth, &l.Overrides.SalesPerMonth, &l.Overrides.PhotosPerPost, &l.Overrides.MaxWarehouses,
 		&l.Used.ActiveItems, &l.Used.ActiveSales, &l.Used.ItemsMonth, &l.Used.SalesMonth, &l.Used.Warehouses)
@@ -171,9 +172,10 @@ func (s *Server) setWarehouseLimits(c *fiber.Ctx) error {
 	}
 	var in struct {
 		LimitOverrides
-		AllowHours  *bool `json:"allow_hours"`
-		AllowNotify *bool `json:"allow_notify"`
-		Price       *int  `json:"price"`
+		AllowHours    *bool `json:"allow_hours"`
+		AllowNotify   *bool `json:"allow_notify"`
+		AllowStanding *bool `json:"allow_standing"`
+		Price         *int  `json:"price"`
 	}
 	if err := parseBody(c, &in); err != nil {
 		return err
@@ -194,11 +196,11 @@ func (s *Server) setWarehouseLimits(c *fiber.Ctx) error {
 	}
 	// A warehouse on a plan whose values are changed by hand moves to 'custom'.
 	tag, err := s.db.Exec(c.UserContext(), `UPDATE warehouses SET max_active_items=$2, max_active_sales=$3, items_per_month=$4, sales_per_month=$5, photos_per_post=$6,
-		allow_hours=COALESCE($7, allow_hours), allow_notify=COALESCE($8, allow_notify), price=$9, max_warehouses=$10,
-		plan=CASE WHEN plan IS NOT NULL AND (max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, allow_hours, allow_notify, price, max_warehouses)
-			IS DISTINCT FROM ($2, $3, $4, $5, $6, COALESCE($7, allow_hours), COALESCE($8, allow_notify), $9, $10) THEN 'custom' ELSE plan END
+		allow_hours=COALESCE($7, allow_hours), allow_notify=COALESCE($8, allow_notify), price=$9, max_warehouses=$10, allow_standing=COALESCE($11, allow_standing),
+		plan=CASE WHEN plan IS NOT NULL AND (max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, allow_hours, allow_notify, price, max_warehouses, allow_standing)
+			IS DISTINCT FROM ($2, $3, $4, $5, $6, COALESCE($7, allow_hours), COALESCE($8, allow_notify), $9, $10, COALESCE($11, allow_standing)) THEN 'custom' ELSE plan END
 		WHERE id=$1`,
-		id, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.AllowHours, in.AllowNotify, in.Price, in.MaxWarehouses)
+		id, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.AllowHours, in.AllowNotify, in.Price, in.MaxWarehouses, in.AllowStanding)
 	if err != nil {
 		return err
 	}
@@ -290,11 +292,12 @@ func (s *Server) rateWarehouse(c *fiber.Ctx) error {
 }
 
 // saleNotOver: a sale with these times still counts as active once published.
-func saleNotOver(starts time.Time, ends *time.Time) bool {
+func saleNotOver(starts, ends *time.Time) bool {
 	if ends != nil {
 		return ends.After(time.Now())
 	}
-	return starts.After(time.Now())
+	// No time at all is a standing sale: never over.
+	return starts == nil || starts.After(time.Now())
 }
 
 // itemBecomesActive checks the active-items limit when a sold item is put back up for sale.
@@ -333,8 +336,8 @@ func (s *Server) checkPhotos(c *fiber.Ctx, n int) error {
 
 // A new warehouse starts on the Free plan, with the plan's values copied onto it.
 const (
-	freePlanCols = `plan, price, max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, allow_hours, allow_notify, max_warehouses`
-	freePlanVals = `'free', p.price, p.max_active_items, p.max_active_sales, p.items_per_month, p.sales_per_month, p.photos_per_post, p.hours, p.notify, p.max_warehouses
+	freePlanCols = `plan, price, max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, allow_hours, allow_notify, max_warehouses, allow_standing`
+	freePlanVals = `'free', p.price, p.max_active_items, p.max_active_sales, p.items_per_month, p.sales_per_month, p.photos_per_post, p.hours, p.notify, p.max_warehouses, p.standing
 		FROM plans p WHERE p.key='free'`
 )
 
@@ -375,7 +378,7 @@ func (s *Server) setWarehousePlan(c *fiber.Ctx) error {
 	err := s.db.QueryRow(c.UserContext(), `UPDATE warehouses w SET plan=$2,
 		max_active_items=COALESCE(p.max_active_items, w.max_active_items), max_active_sales=COALESCE(p.max_active_sales, w.max_active_sales),
 		items_per_month=COALESCE(p.items_per_month, w.items_per_month), sales_per_month=COALESCE(p.sales_per_month, w.sales_per_month),
-		photos_per_post=COALESCE(p.photos_per_post, w.photos_per_post), price=COALESCE(p.price, w.price), allow_hours=COALESCE(p.hours, w.allow_hours), allow_notify=COALESCE(p.notify, w.allow_notify),
+		photos_per_post=COALESCE(p.photos_per_post, w.photos_per_post), price=COALESCE(p.price, w.price), allow_hours=COALESCE(p.hours, w.allow_hours), allow_notify=COALESCE(p.notify, w.allow_notify), allow_standing=COALESCE(p.standing, w.allow_standing),
 		max_warehouses=COALESCE(p.max_warehouses, w.max_warehouses)
 		FROM (SELECT 1) one LEFT JOIN plans p ON p.key=$2
 		WHERE w.id=$1 RETURNING w.id::text, w.plan`, id, in.Plan).Scan(&out.WarehouseID, &out.Plan)
@@ -393,13 +396,14 @@ type PlanDef struct {
 	Key   string `json:"key"`
 	Price int    `json:"price"`
 	Limits
-	Hours  bool `json:"hours"`
-	Notify bool `json:"notify"`
+	Hours    bool `json:"hours"`
+	Notify   bool `json:"notify"`
+	Standing bool `json:"standing"`
 }
 
 // GET /platform/plan-defs
 func (s *Server) planDefs(c *fiber.Ctx) error {
-	rows, err := s.db.Query(c.UserContext(), `SELECT key, price, max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, max_warehouses, hours, notify FROM plans ORDER BY sort`)
+	rows, err := s.db.Query(c.UserContext(), `SELECT key, price, max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, max_warehouses, hours, notify, standing FROM plans ORDER BY sort`)
 	if err != nil {
 		return err
 	}
@@ -407,7 +411,7 @@ func (s *Server) planDefs(c *fiber.Ctx) error {
 	out := []PlanDef{}
 	for rows.Next() {
 		var p PlanDef
-		if err := rows.Scan(&p.Key, &p.Price, &p.MaxActiveItems, &p.MaxActiveSales, &p.ItemsPerMonth, &p.SalesPerMonth, &p.PhotosPerPost, &p.MaxWarehouses, &p.Hours, &p.Notify); err != nil {
+		if err := rows.Scan(&p.Key, &p.Price, &p.MaxActiveItems, &p.MaxActiveSales, &p.ItemsPerMonth, &p.SalesPerMonth, &p.PhotosPerPost, &p.MaxWarehouses, &p.Hours, &p.Notify, &p.Standing); err != nil {
 			return err
 		}
 		out = append(out, p)
@@ -431,8 +435,8 @@ func (s *Server) setPlanDef(c *fiber.Ctx) error {
 		return badRequest("the price must be from 0 to 100000")
 	}
 	in.Key = c.Params("key")
-	tag, err := s.db.Exec(c.UserContext(), `UPDATE plans SET price=$2, max_active_items=$3, max_active_sales=$4, items_per_month=$5, sales_per_month=$6, photos_per_post=$7, hours=$8, notify=$9, max_warehouses=$10 WHERE key=$1`,
-		in.Key, in.Price, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.Hours, in.Notify, in.MaxWarehouses)
+	tag, err := s.db.Exec(c.UserContext(), `UPDATE plans SET price=$2, max_active_items=$3, max_active_sales=$4, items_per_month=$5, sales_per_month=$6, photos_per_post=$7, hours=$8, notify=$9, max_warehouses=$10, standing=$11 WHERE key=$1`,
+		in.Key, in.Price, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.Hours, in.Notify, in.MaxWarehouses, in.Standing)
 	if err != nil {
 		return err
 	}
@@ -444,8 +448,8 @@ func (s *Server) setPlanDef(c *fiber.Ctx) error {
 		max_active_items=GREATEST(max_active_items, $2), max_active_sales=GREATEST(max_active_sales, $3),
 		items_per_month=GREATEST(items_per_month, $4), sales_per_month=GREATEST(sales_per_month, $5),
 		photos_per_post=GREATEST(photos_per_post, $6), allow_hours=allow_hours OR $7, allow_notify=allow_notify OR $8,
-		max_warehouses=GREATEST(max_warehouses, $9)
-		WHERE plan=$1`, in.Key, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.Hours, in.Notify, in.MaxWarehouses); err != nil {
+		max_warehouses=GREATEST(max_warehouses, $9), allow_standing=allow_standing OR $10
+		WHERE plan=$1`, in.Key, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.Hours, in.Notify, in.MaxWarehouses, in.Standing); err != nil {
 		return err
 	}
 	return c.JSON(in)
@@ -462,6 +466,21 @@ func (s *Server) requireHours(c *fiber.Ctx) error {
 	}
 	if !l.AllowHours {
 		return fiber.NewError(403, "your plan does not include opening hours")
+	}
+	return nil
+}
+
+// requireDates stops an owner whose plan does not include sales without dates from saving one.
+func (s *Server) requireDates(c *fiber.Ctx, starts *time.Time) error {
+	if starts != nil || currentStaff(c).Role != roleOwner {
+		return nil
+	}
+	l, err := s.loadLimits(c.UserContext(), scopedWarehouse(c))
+	if err != nil {
+		return err
+	}
+	if !l.AllowStanding {
+		return badRequest("set the sale date and time")
 	}
 	return nil
 }

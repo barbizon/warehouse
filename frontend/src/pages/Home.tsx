@@ -35,7 +35,7 @@ export default function Home() {
   const openNow = hours.filter(w => hoursStatus(w.hours).open)
   // A sale under way shows with the open warehouses; the sales list keeps only those still to come.
   const now = Date.now()
-  const isLive = (e: WarehouseEvent) => !!e.ends_at && new Date(e.starts_at).getTime() <= now && new Date(e.ends_at).getTime() > now
+  const isLive = (e: WarehouseEvent) => !!e.starts_at && !!e.ends_at && new Date(e.starts_at).getTime() <= now && new Date(e.ends_at).getTime() > now
   const liveSales = allEvents.filter(isLive)
   const events = allEvents.filter(e => !isLive(e))
   // "14:00" when the sale ends today, "26.12, 14:00" when it ends on a later day.

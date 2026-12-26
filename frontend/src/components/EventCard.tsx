@@ -73,7 +73,7 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
           <p className="sale-tile-when">
             {cancelled ? <Badge tone="warn">{t('event.cancelled')}</Badge> : <>
               <span>{fmtSaleDay(ev.starts_at)}</span>
-              <span className="sale-tile-hours"><bdi dir="ltr">{fmtSaleHours(ev.starts_at, ev.ends_at)}</bdi></span>
+              {ev.starts_at && <span className="sale-tile-hours"><bdi dir="ltr">{fmtSaleHours(ev.starts_at, ev.ends_at)}</bdi></span>}
             </>}
           </p>
           {ev.coming_count > 0 && <p className="sale-tile-count">{t('event.coming', { count: ev.coming_count })}</p>}

@@ -23,7 +23,7 @@ func (s *Server) adminWarehouse(c *fiber.Ctx) error {
 		PendingRequests int `json:"pending_requests"`
 	}
 	err = s.db.QueryRow(c.UserContext(), `SELECT
-		(SELECT count(*) FROM opening_events WHERE warehouse_id=$1 AND status='published' AND COALESCE(ends_at, starts_at) > now()),
+		(SELECT count(*) FROM opening_events WHERE warehouse_id=$1 AND status='published' AND COALESCE(ends_at, starts_at, 'infinity') > now()),
 		(SELECT count(*) FROM inventory_items WHERE warehouse_id=$1 AND status='available'),
 		(SELECT count(*) FROM inventory_items WHERE warehouse_id=$1 AND status='sold'),
 		-- Open requests this warehouse has not answered yet: general ones and questions about its items.
@@ -132,11 +132,14 @@ func (s *Server) validateEvent(in *eventInput) error {
 	if (in.Lat == nil) != (in.Lng == nil) || (in.Lat != nil && (*in.Lat < -90 || *in.Lat > 90 || *in.Lng < -180 || *in.Lng > 180)) {
 		return badRequest("the map position is not valid")
 	}
-	if in.starts, err = parseTime("starts_at", in.StartsAt, true); err != nil {
+	if in.starts, err = parseTime("starts_at", in.StartsAt, false); err != nil {
 		return err
 	}
 	if in.ends, err = parseTime("ends_at", in.EndsAt, false); err != nil {
 		return err
+	}
+	if in.ends != nil && in.starts == nil {
+		return badRequest("set a start time before an end time")
 	}
 	if in.ends != nil && !in.ends.After(*in.starts) {
 		return badRequest("the end time must be after the start time")
@@ -188,7 +191,10 @@ func (s *Server) createEvent(c *fiber.Ctx) error {
 	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
 		return err
 	}
-	if err := s.checkLimits(c, true, true, in.Status == "published" && saleNotOver(*in.starts, in.ends)); err != nil {
+	if err := s.requireDates(c, in.starts); err != nil {
+		return err
+	}
+	if err := s.checkLimits(c, true, true, in.Status == "published" && saleNotOver(in.starts, in.ends)); err != nil {
 		return err
 	}
 	wid := scopedWarehouse(c)
@@ -219,11 +225,14 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
 		return err
 	}
+	if err := s.requireDates(c, in.starts); err != nil {
+		return err
+	}
 	wid, id := scopedWarehouse(c), c.Params("id")
 	if !isUUID(id) {
 		return fiber.NewError(404, "opening not found")
 	}
-	if in.Status == "published" && saleNotOver(*in.starts, in.ends) {
+	if in.Status == "published" && saleNotOver(in.starts, in.ends) {
 		var activeNow bool
 		err := s.db.QueryRow(c.UserContext(), `SELECT `+activeSaleCond+` FROM opening_events WHERE id=$1 AND warehouse_id=$2`, id, wid).Scan(&activeNow)
 		if err == pgx.ErrNoRows {
@@ -259,15 +268,19 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 
 // notifyNewOpening pushes to visitors who already RSVP'd to or asked this warehouse something.
 func (s *Server) notifyNewOpening(ctx context.Context, ev Event) {
-	if ev.StartsAt.Before(time.Now()) || !s.notifyOn(ctx, "new_sale") {
+	if (ev.StartsAt != nil && ev.StartsAt.Before(time.Now())) || !s.notifyOn(ctx, "new_sale") {
 		return
 	}
 	ids, err := s.warehouseFollowers(ctx, ev.WarehouseID)
 	if err == nil {
-		at := ev.StartsAt.In(israelTime)
+		en, he := ev.Title+" — always on sale", ev.Title+" — תמיד במכירה"
+		if ev.StartsAt != nil {
+			at := ev.StartsAt.In(israelTime)
+			en, he = ev.Title+" — "+at.Format("Mon 2 Jan, 15:04"), ev.Title+" — "+at.Format("02.01 בשעה 15:04")
+		}
 		err = s.enqueue(ctx, "new_sale", ids, pushPayload{URL: "/#/w/" + ev.WarehouseSlug, Text: map[string]pushText{
-			"en": {Title: ev.WarehouseName + ": new opening day", Body: ev.Title + " — " + at.Format("Mon 2 Jan, 15:04")},
-			"he": {Title: ev.WarehouseName + ": יום פתיחה חדש", Body: ev.Title + " — " + at.Format("02.01 בשעה 15:04")},
+			"en": {Title: ev.WarehouseName + ": new opening day", Body: en},
+			"he": {Title: ev.WarehouseName + ": יום פתיחה חדש", Body: he},
 		}})
 	}
 	if err != nil {

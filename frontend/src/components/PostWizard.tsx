@@ -6,7 +6,7 @@ import { useI18n } from '../i18n'
 import { uploadImage } from '../image'
 import { navigate } from '../router'
 import { useSession } from '../session'
-import { usePhotoLimit } from '../pages/admin/LimitsEditor'
+import { usePhotoLimit, useStandingAllowed } from '../pages/admin/LimitsEditor'
 import type { Item, WarehouseEvent } from '../types'
 import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
@@ -32,6 +32,9 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const [category, setCategory] = useState('unspecified')
   const [price, setPrice] = useState('')
   const [date, setDate] = useState('')
+  const canStanding = useStandingAllowed(wid)
+  const [standing, setStanding] = useState(false)
+  const noDates = standing && canStanding
   const [from, setFrom] = useState('09:00')
   const [to, setTo] = useState('14:00')
   const [photos, setPhotos] = useState<string[]>([])
@@ -51,8 +54,8 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const toPhotos = () => {
     if (!title.trim()) return act.fail(kind === 'sale' ? t('openings.titleRequired') : t('inventory.nameRequired'))
     if (kind === 'item' && parsePrice(price).error) return act.fail(parsePrice(price).error)
-    if (kind === 'sale' && (!date || !from)) return act.fail(t('post.dateRequired'))
-    if (kind === 'sale' && to && to <= from) return act.fail(t('openings.endBeforeStart'))
+    if (kind === 'sale' && !noDates && (!date || !from)) return act.fail(t('post.dateRequired'))
+    if (kind === 'sale' && !noDates && to && to <= from) return act.fail(t('openings.endBeforeStart'))
     act.reset()
     setStep(kind === 'sale' ? 4 : 3)
   }
@@ -79,7 +82,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
         const ev = await api.post<WarehouseEvent>(`/admin/warehouses/${wid}/events`, {
           title: title.trim(), description: description.trim(), photo_urls: photos, status: 'published', questions_allowed: questions,
           address: place.address.trim(), lat: place.lat, lng: place.lng,
-          starts_at: fromLocalInput(`${date}T${from}`), ends_at: to ? fromLocalInput(`${date}T${to}`) : null,
+          starts_at: noDates ? null : fromLocalInput(`${date}T${from}`), ends_at: noDates || !to ? null : fromLocalInput(`${date}T${to}`),
         })
         navigate(`/sale/${ev.id}`)
       }
@@ -130,11 +133,12 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
                 </div>
               ) : (
                 <>
-                  <div className="wz-when">
+                  {canStanding && <label className="check small"><input type="checkbox" checked={standing} onChange={e => setStanding(e.target.checked)} /> {t('sale.standing')}</label>}
+                  {!noDates && <div className="wz-when">
                     <Field label={t('post.date')}><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
                     <Field label={t('post.from')}><input type="time" value={from} onChange={e => setFrom(e.target.value)} /></Field>
                     <Field label={t('post.to')}><input type="time" value={to} onChange={e => setTo(e.target.value)} /></Field>
-                  </div>
+                  </div>}
                 </>
               )}
               <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>

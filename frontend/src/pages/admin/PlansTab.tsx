@@ -20,6 +20,7 @@ type PlanDef = {
   max_warehouses: number
   hours: boolean
   notify: boolean
+  standing: boolean
 }
 type WarehousePlan = { warehouse_id: string; plan: string | null }
 
@@ -53,6 +54,7 @@ export default function PlansTab() {
                 {NUMS.map(k => <li key={k}><b><bdi dir="ltr">{p[k] as number}</bdi></b> {t(NUM_LABEL[k])}</li>)}
                 <li className={p.hours ? '' : 'is-off'}>{t('plans.hours')}</li>
                 <li className={p.notify ? '' : 'is-off'}>{t('plans.notify')}</li>
+                <li className={p.standing ? '' : 'is-off'}>{t('plans.standing')}</li>
               </ul>
             </article>
           ),
@@ -117,6 +119,7 @@ function PlanForm({ plan, onDone, onCancel }: { plan: PlanDef; onDone: () => voi
       </div>
       <label className="check"><input type="checkbox" checked={v.hours} onChange={e => setV({ ...v, hours: e.target.checked })} /> {t('plans.hours')}</label>
       <label className="check"><input type="checkbox" checked={v.notify} onChange={e => setV({ ...v, notify: e.target.checked })} /> {t('plans.notify')}</label>
+      <label className="check"><input type="checkbox" checked={v.standing} onChange={e => setV({ ...v, standing: e.target.checked })} /> {t('plans.standing')}</label>
       <p className="muted small">{t('plans.editHint')}</p>
       <div className="form-actions">
         <button className="btn btn-sm" type="submit" disabled={act.busy}>{t('common.save')}</button>

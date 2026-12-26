@@ -16,12 +16,12 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
   const { t } = useI18n()
   const { data } = useAsync(() => api.get<WarehouseLimits>(`/platform/warehouses/${wid}/limits`), [wid])
   const [vals, setVals] = useState<Record<string, string> | null>(null)
-  const [feat, setFeat] = useState<{ allow_hours: boolean; allow_notify: boolean } | null>(null)
+  const [feat, setFeat] = useState<{ allow_hours: boolean; allow_notify: boolean; allow_standing: boolean } | null>(null)
   const [price, setPrice] = useState<string | null>(null)
   const act = useAction()
   if (!data) return null
   const v = vals ?? Object.fromEntries(KEYS.map(k => [k, data.overrides[k] == null ? '' : String(data.overrides[k])]))
-  const f = feat ?? { allow_hours: data.allow_hours, allow_notify: data.allow_notify }
+  const f = feat ?? { allow_hours: data.allow_hours, allow_notify: data.allow_notify, allow_standing: data.allow_standing }
   const pr = price ?? (data.price == null ? '' : String(data.price))
   const save = (e: FormEvent) => {
     e.preventDefault()
@@ -50,6 +50,7 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
       </div>
       <label className="check"><input type="checkbox" checked={f.allow_hours} onChange={e => setFeat({ ...f, allow_hours: e.target.checked })} /> {t('plans.hours')}</label>
       <label className="check"><input type="checkbox" checked={f.allow_notify} onChange={e => setFeat({ ...f, allow_notify: e.target.checked })} /> {t('plans.notify')}</label>
+      <label className="check"><input type="checkbox" checked={f.allow_standing} onChange={e => setFeat({ ...f, allow_standing: e.target.checked })} /> {t('plans.standing')}</label>
       <div className="form-actions">
         <button className="btn btn-sm" type="submit" disabled={act.busy}>{t('common.save')}</button>
         <button className="btn btn-sm btn-ghost" type="button" onClick={onDone}>{t('common.cancel')}</button>
@@ -100,6 +101,12 @@ export function UsageLines({ wid }: { wid: string }) {
 }
 
 /** How many photos one item or sale of this warehouse may have (its plan's number; 12 when trusted). null while loading. */
+/** Whether this warehouse's plan allows a sale without dates. */
+export function useStandingAllowed(wid: string): boolean {
+  const { data } = useAsync(() => (wid ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid])
+  return !!data?.allow_standing
+}
+
 export function usePhotoLimit(wid: string): number | null {
   const { data } = useAsync(() => (wid ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid])
   return data ? data.limits.photos_per_post : null

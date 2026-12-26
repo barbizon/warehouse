@@ -51,7 +51,7 @@ export type WarehouseEvent = {
   address: string
   lat: number | null
   lng: number | null
-  starts_at: string
+  starts_at: string | null
   ends_at: string | null
   status: EventStatus
   coming_count: number
@@ -150,6 +150,7 @@ export type WarehouseLimits = {
   trusted: boolean
   allow_hours: boolean
   allow_notify: boolean
+  allow_standing: boolean
   plan: string | null
   price: number | null
   defaults: Limits

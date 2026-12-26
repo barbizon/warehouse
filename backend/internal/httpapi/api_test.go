@@ -1223,3 +1223,25 @@ func TestMyNotificationPrefs(t *testing.T) {
 	}
 	e.do("PUT", "/api/v1/me/notifications/warehouse_request", admin, map[string]any{"enabled": false}, 204, nil)
 }
+
+func TestStandingSaleWithoutTime(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "standing")
+	// The Free plan always asks for dates; a paid plan may leave them out.
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "free"}, 200, nil)
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]any{"title": "Everything must go"}, 400, nil)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "basic"}, 200, nil)
+	var sale Event
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]any{"title": "Everything must go", "status": "published"}, 201, &sale)
+	if sale.StartsAt != nil {
+		t.Fatalf("standing sale got a time: %+v", sale)
+	}
+	// An end time alone makes no sense.
+	e.do("POST", "/api/v1/admin/warehouses/"+w.ID+"/events", owner, map[string]any{"title": "x", "ends_at": future(4)}, 400, nil)
+	var list []Event
+	e.do("GET", "/api/v1/warehouses/standing/events", "", nil, 200, &list)
+	if len(list) != 1 || list[0].ID != sale.ID {
+		t.Fatalf("standing sale not listed: %+v", list)
+	}
+}

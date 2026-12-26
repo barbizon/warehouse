@@ -44,7 +44,7 @@ type Event struct {
 	Address          string     `json:"address"`
 	Lat              *float64   `json:"lat"`
 	Lng              *float64   `json:"lng"`
-	StartsAt         time.Time  `json:"starts_at"`
+	StartsAt         *time.Time `json:"starts_at"`
 	EndsAt           *time.Time `json:"ends_at"`
 	Status           string     `json:"status"`
 	QuestionsAllowed bool       `json:"questions_allowed"`
@@ -66,7 +66,7 @@ const eventSelect = `SELECT e.id::text, e.warehouse_id::text, w.slug, w.name, e.
 	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id)
 	FROM opening_events e JOIN warehouses w ON w.id=e.warehouse_id `
 
-const upcomingCondition = `e.status='published' AND w.active AND COALESCE(e.ends_at, e.starts_at) > now() - interval '12 hours'`
+const upcomingCondition = `e.status='published' AND w.active AND COALESCE(e.ends_at, e.starts_at, 'infinity') > now() - interval '12 hours'`
 
 type Item struct {
 	ID               string     `json:"id"`

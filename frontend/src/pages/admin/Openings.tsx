@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
-import { usePhotoLimit } from './LimitsEditor'
+import { usePhotoLimit, useStandingAllowed } from './LimitsEditor'
 import { MapPicker } from '../../components/MapPicker'
 import type { Place } from '../../components/MapPicker'
 import { useI18n } from '../../i18n'
@@ -28,7 +28,7 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
   const { t } = useI18n()
   const src = event ?? copyOf ?? null
   const startsCopy = copyOf ? nextWeek(copyOf.starts_at) : null
-  const endsCopy = copyOf && copyOf.ends_at && startsCopy ? new Date(new Date(startsCopy).getTime() + (new Date(copyOf.ends_at).getTime() - new Date(copyOf.starts_at).getTime())).toISOString() : null
+  const endsCopy = copyOf && copyOf.starts_at && copyOf.ends_at && startsCopy ? new Date(new Date(startsCopy).getTime() + (new Date(copyOf.ends_at).getTime() - new Date(copyOf.starts_at).getTime())).toISOString() : null
   const [title, setTitle] = useState(src?.title ?? '')
   const [description, setDescription] = useState(src?.description ?? '')
   const maxPhotos = usePhotoLimit(wid)
@@ -36,6 +36,8 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
   const [questions, setQuestions] = useState(src?.questions_allowed ?? true)
   const [starts, setStarts] = useState(toLocalInput(copyOf ? startsCopy : event?.starts_at))
   const [ends, setEnds] = useState(toLocalInput(copyOf ? endsCopy : event?.ends_at))
+  const canStanding = useStandingAllowed(wid)
+  const [standing, setStanding] = useState(!!src && !src.starts_at)
   const [status, setStatus] = useState<EventStatus>(copyOf ? 'published' : event?.status ?? 'draft')
   const [place, setPlace] = useState<Place>({ address: src?.address ?? '', lat: src?.lat ?? null, lng: src?.lng ?? null })
   const act = useAction()
@@ -43,8 +45,9 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return act.fail(t('openings.titleRequired'))
-    if (!starts) return act.fail(t('openings.startRequired'))
-    if (ends && new Date(ends) < new Date(starts)) return act.fail(t('openings.endBeforeStart'))
+    const noDates = standing && canStanding
+    if (!noDates && !starts) return act.fail(t('openings.startRequired'))
+    if (!noDates && ends && new Date(ends) < new Date(starts)) return act.fail(t('openings.endBeforeStart'))
     return act.run(async () => {
       const body = {
         title: title.trim(),
@@ -54,8 +57,8 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
         address: place.address.trim(),
         lat: place.lat,
         lng: place.lng,
-        starts_at: fromLocalInput(starts),
-        ends_at: ends ? fromLocalInput(ends) : null,
+        starts_at: noDates ? null : fromLocalInput(starts),
+        ends_at: noDates || !ends ? null : fromLocalInput(ends),
         status,
       }
       if (event) await api.put<WarehouseEvent>(`/admin/warehouses/${wid}/events/${event.id}`, body)
@@ -70,10 +73,11 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
       {copyOf && <p className="muted small">{t('openings.repeatHint')}</p>}
       <Field label={t('common.title')}><input value={title} onChange={e => setTitle(e.target.value)} /></Field>
       <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
-      <div className="two">
+      {canStanding && <label className="check small"><input type="checkbox" checked={standing} onChange={e => setStanding(e.target.checked)} /> {t('sale.standing')}</label>}
+      {!(standing && canStanding) && <div className="two">
         <Field label={t('openings.starts')}><input type="datetime-local" value={starts} onChange={e => setStarts(e.target.value)} /></Field>
         <Field label={t('openings.ends')}><input type="datetime-local" value={ends} onChange={e => setEnds(e.target.value)} /></Field>
-      </div>
+      </div>}
       <Field label={t('common.status')}>
         <select value={status} onChange={e => setStatus(e.target.value as EventStatus)}>
           <option value="draft">{t('openings.draft')}</option>
