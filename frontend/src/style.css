@@ -1599,3 +1599,19 @@ header.top { position: relative; }
 .me-head .me-mail { justify-self: start; max-width: 100%; }
 /* The top bar and its dotted line stay in place while the page scrolls. */
 header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
+/* Main admin dashboard: one row per warehouse; quiet ones amber, disabled ones faded. */
+.dash-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.dash-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; border-inline-start: 4px solid #2f9e5b; }
+.dash-row .wh-logo { width: 40px; height: 40px; flex: none; }
+.dash-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.dash-name { font-weight: 700; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-nums { font-size: .82rem; color: var(--ink-soft); }
+.dash-side { display: grid; justify-items: end; gap: 3px; flex: none; }
+.dash-state { font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+.dash-state.is-live { background: #e6f4ec; color: #1f7a45; }
+.dash-state.is-quiet { background: #fdf1dc; color: #9a5b00; }
+.dash-state.is-off { background: var(--bg-soft); color: var(--ink-soft); }
+.dash-last { font-size: .78rem; color: var(--ink-soft); white-space: nowrap; }
+.dash-row.is-quiet { border-inline-start-color: #e0a030; background: #fffaf0; }
+.dash-row.is-off { border-inline-start-color: #c4c6cb; background: var(--bg-soft); opacity: .7; }
+.dash-row.is-off .wh-logo { filter: grayscale(1); }

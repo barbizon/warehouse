@@ -1456,3 +1456,20 @@ func TestCollectionsFilterByCategory(t *testing.T) {
 		t.Fatalf("deleted category's items = %+v", items)
 	}
 }
+
+func TestPlatformDashboard(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	busy, owner := e.warehouse(admin, "busy")
+	quiet, _ := e.warehouse(admin, "quiet")
+	e.do("POST", "/api/v1/admin/warehouses/"+busy.ID+"/items", owner, map[string]any{"name": "Lamp"}, 201, nil)
+	e.do("GET", "/api/v1/platform/dashboard", owner, nil, 403, nil)
+	var rows []DashboardRow
+	e.do("GET", "/api/v1/platform/dashboard", admin, nil, 200, &rows)
+	if len(rows) != 2 || rows[0].ID != busy.ID || rows[0].ItemsAvailable != 1 || rows[0].LastPostAt == nil {
+		t.Fatalf("dashboard = %+v", rows)
+	}
+	if rows[1].ID != quiet.ID || rows[1].LastPostAt != nil {
+		t.Fatalf("quiet warehouse = %+v", rows[1])
+	}
+}

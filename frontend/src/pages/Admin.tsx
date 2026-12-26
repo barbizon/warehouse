@@ -17,9 +17,10 @@ import Platform, { WarehousesTab } from './admin/Platform'
 import PlansTab from './admin/PlansTab'
 import PromotionsTab from './admin/PromotionsTab'
 import CollectionsTab from './admin/CollectionsTab'
+import DashboardTab from './admin/DashboardTab'
 import Profile from './admin/Profile'
 
-type TabKey = 'overview' | 'openings' | 'inventory' | 'hours' | 'profile' | 'warehouses' | 'platform' | 'plans' | 'notifications' | 'promotions' | 'collections'
+type TabKey = 'overview' | 'openings' | 'inventory' | 'hours' | 'profile' | 'warehouses' | 'platform' | 'plans' | 'notifications' | 'promotions' | 'collections' | 'dashboard'
 
 const sv = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
 const TAB_ICON: Record<TabKey, JSX.Element> = {
@@ -30,13 +31,14 @@ const TAB_ICON: Record<TabKey, JSX.Element> = {
   profile: <svg {...sv}><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></svg>,
   warehouses: <svg {...sv}><path d="M2 20h20M4 20V9l8-5 8 5v11" /><path d="M9 20v-6h6v6" /><path d="M8 11h.01M16 11h.01" /></svg>,
   notifications: <svg {...sv}><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></svg>,
+  dashboard: <svg {...sv}><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>,
   collections: <svg {...sv}><rect x="3" y="3" width="7.5" height="7.5" rx="2" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" /><circle cx="17.25" cy="17.25" r="3.75" /></svg>,
   promotions: <svg {...sv}><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>,
   plans: <svg {...sv}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>,
   platform: <svg {...sv}><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17.5" cy="9" r="2.5" /><path d="M16 14.3A5 5 0 0 1 21 19" /></svg>,
 }
 
-const TAB_KEYS: TabKey[] = ['overview', 'openings', 'inventory', 'hours', 'profile', 'warehouses', 'platform', 'plans', 'notifications', 'promotions', 'collections']
+const TAB_KEYS: TabKey[] = ['overview', 'openings', 'inventory', 'hours', 'profile', 'warehouses', 'platform', 'plans', 'notifications', 'promotions', 'collections', 'dashboard']
 
 const TABS: { key: TabKey; label: Key }[] = [
   { key: 'overview', label: 'tab.overview' },
@@ -100,10 +102,10 @@ function Shell({ user }: { user: User }) {
 
   const warehouses = list.data ?? []
   const wid = superadmin ? (warehouses.find(w => w.id === picked) ?? warehouses[0])?.id ?? '' : user.warehouse_id ?? ''
-  const tabs = superadmin ? [...TABS, { key: 'warehouses' as TabKey, label: 'platform.warehouses' as Key }, { key: 'platform' as TabKey, label: 'platform.staff' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }, { key: 'promotions' as TabKey, label: 'tab.promotions' as Key }, { key: 'collections' as TabKey, label: 'tab.collections' as Key }, { key: 'notifications' as TabKey, label: 'tab.notifications' as Key }] : TABS
+  const tabs = superadmin ? [...TABS, { key: 'dashboard' as TabKey, label: 'tab.dashboard' as Key }, { key: 'warehouses' as TabKey, label: 'platform.warehouses' as Key }, { key: 'platform' as TabKey, label: 'platform.staff' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }, { key: 'promotions' as TabKey, label: 'tab.promotions' as Key }, { key: 'collections' as TabKey, label: 'tab.collections' as Key }, { key: 'notifications' as TabKey, label: 'tab.notifications' as Key }] : TABS
   // A disabled warehouse: its owner sees only the overview, with a notice.
   const disabled = !superadmin && user.warehouse_active === false
-  const sysTab = (k: TabKey) => k === 'platform' || k === 'plans' || k === 'warehouses' || k === 'notifications' || k === 'promotions' || k === 'collections'
+  const sysTab = (k: TabKey) => k === 'platform' || k === 'plans' || k === 'warehouses' || k === 'notifications' || k === 'promotions' || k === 'collections' || k === 'dashboard'
   const active: TabKey = !wid && !sysTab(tab) ? 'platform' : disabled ? 'overview' : tab
 
   return (
@@ -116,7 +118,7 @@ function Shell({ user }: { user: User }) {
         {superadmin && wid && (
           <div className="seg admin-seg" role="group">
             <button type="button" aria-pressed={!sysTab(active)} className={!sysTab(active) ? 'is-active' : ''} onClick={() => setTab('overview')}>{t('admin.groupWarehouse')}</button>
-            <button type="button" aria-pressed={sysTab(active)} className={sysTab(active) ? 'is-active' : ''} onClick={() => setTab('warehouses')}>{t('admin.groupSite')}</button>
+            <button type="button" aria-pressed={sysTab(active)} className={sysTab(active) ? 'is-active' : ''} onClick={() => setTab('dashboard')}>{t('admin.groupSite')}</button>
           </div>
         )}
         {superadmin && warehouses.length > 0 && !sysTab(active) && (
@@ -151,6 +153,7 @@ function Shell({ user }: { user: User }) {
         {superadmin && active === 'notifications' && <NotificationsTab />}
         {superadmin && active === 'promotions' && <PromotionsTab />}
         {superadmin && active === 'collections' && <CollectionsTab />}
+        {superadmin && active === 'dashboard' && <DashboardTab />}
       </div>
     </>
   )
