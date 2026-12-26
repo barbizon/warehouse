@@ -111,7 +111,7 @@ export default function Home() {
             )}
           </div>
           <div className="sale-grid">
-            {(allSales ? events : events.slice(0, 2)).map(e => <EventCard key={e.id} event={e} showWarehouse tile openUntil={untilOf(hours.find(w => w.id === e.warehouse_id)?.hours ?? [])} />)}
+            {(allSales ? events : events.slice(0, 2)).map(e => <EventCard key={e.id} event={e} showWarehouse tile />)}
           </div>
         </section>
       )}

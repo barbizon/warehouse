@@ -167,7 +167,6 @@ export const en = {
   'sold.none': "Nothing sold yet.",
   'sold.link': "Sold ({count})",
   'profile.soldPrices': "Show the price of sold items",
-  'hours.openNowUntil': "Open now · until {time}",
   'overview.monthly': "Sales by month",
   'overview.itemsSold': { one: "{count} item", other: "{count} items" } as Plural,
   'tab.promotions': "Promotions",

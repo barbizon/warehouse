@@ -10,7 +10,8 @@ import { OpenStatus } from './OpenStatus'
 import type { OpenRange } from '../hours'
 
 /** The item's warehouse: name and a link to its page always shown; details open on tap. */
-export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
+/** showHours: false on a sale without dates, so the warehouse's hours are not read as the sale's. */
+export function WarehouseBox({ slug, name, showHours = true }: { slug: string; name: string; showHours?: boolean }) {
   const { t } = useI18n()
   const { user } = useSession()
   const [open, setOpen] = useState(false)
@@ -32,7 +33,7 @@ export function WarehouseBox({ slug, name }: { slug: string; name: string }) {
               <span className="wh-box-name"><bdi>{name}</bdi></span>
               {w?.trusted && <TrustedBadge />}
             </span>
-            {hours && <OpenStatus hours={hours} />}
+            {showHours && hours && <OpenStatus hours={hours} />}
           </span>
           {hasDetails && <span className="wh-box-chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span>}
         </button>

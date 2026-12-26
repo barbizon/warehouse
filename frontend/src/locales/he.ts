@@ -164,7 +164,6 @@ export const he: Dict = {
   'sold.none': "עדיין לא נמכר כלום.",
   'sold.link': "נמכרו ({count})",
   'profile.soldPrices': "להציג מחיר בפריטים שנמכרו",
-  'hours.openNowUntil': "פתוח עכשיו · עד {time}",
   'overview.monthly': "מכירות לפי חודש",
   'overview.itemsSold': { one: "פריט אחד", other: "{count} פריטים" },
   'tab.promotions': "קידום",

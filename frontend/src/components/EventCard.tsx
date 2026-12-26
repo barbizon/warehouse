@@ -9,7 +9,7 @@ import type { WarehouseEvent } from '../types'
 import { fmtRange, fmtSaleDay, fmtSaleHours, useAction } from '../util'
 import { Badge, Msg } from './Feedback'
 
-export function EventCard({ event, showWarehouse = false, compact = false, tile = false, noImage = false, openUntil = '' }: { event: WarehouseEvent; showWarehouse?: boolean; compact?: boolean; tile?: boolean; noImage?: boolean; /** The warehouse is open now until this time (sales without dates). */ openUntil?: string }) {
+export function EventCard({ event, showWarehouse = false, compact = false, tile = false, noImage = false }: { event: WarehouseEvent; showWarehouse?: boolean; compact?: boolean; tile?: boolean; noImage?: boolean }) {
   const { user } = useSession()
   const { t, rich } = useI18n()
   const [ev, setEv] = useState(event)
@@ -71,7 +71,6 @@ export function EventCard({ event, showWarehouse = false, compact = false, tile 
           <h3><a className="event-link" href={`#/sale/${ev.id}`}>{ev.title}</a></h3>
           {showWarehouse && <p className="sale-tile-wh"><bdi>{ev.warehouse_name}</bdi>{ev.warehouse_trusted && <TrustedBadge />}</p>}
           {!ev.starts_at && ev.address && <p className="sale-tile-addr"><bdi>{ev.address}</bdi></p>}
-          {!ev.starts_at && !cancelled && openUntil && <p className="sale-tile-open">{t('hours.openNowUntil', { time: openUntil })}</p>}
           {(cancelled || ev.starts_at) && <p className="sale-tile-when">
             {cancelled ? <Badge tone="warn">{t('event.cancelled')}</Badge> : <>
               <span>{fmtSaleDay(ev.starts_at)}</span>

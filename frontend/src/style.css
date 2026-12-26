@@ -1415,7 +1415,6 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 .photo-badges { align-items: center; }
 .photo-badges .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; line-height: 1; box-sizing: border-box; }
 .sale-tile-addr { margin: 2px 0 0; color: var(--muted, #6b6b6b); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sale-tile-open { margin: 4px 0 0; color: #2f8a57; font-size: .8rem; font-weight: 700; }
 /* Item card badges: one height (26px), text centred; discount in the bottom corner opposite the rating. */
 .item-photo .card-price, .item-cell .fav-btn, .item-photo .card-rating, .item-photo .card-disc, .item-photo .asked-tag {
   display: inline-flex; align-items: center; justify-content: center; height: 26px; min-width: 26px; padding: 0 9px; line-height: 1; box-sizing: border-box; font-size: .78rem; border-radius: 99px;
