@@ -1372,3 +1372,4 @@ main.main > .home-sec:first-child { margin-top: 12px !important; }
 .up-pct { font-size: 11px; font-weight: 700; fill: #2f7d4f; direction: ltr; }
 .sent-card p.up-text { color: #3d3d3a; }
 .upload-overlay, .sent-overlay { z-index: 120; }
+main.main > .home-sec:first-child { margin-top: 0 !important; }

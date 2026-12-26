@@ -4,7 +4,7 @@ import { WarehouseLogo } from '../components/WarehouseLogo'
 import { LogoUpload } from '../components/LogoUpload'
 import { navigate } from '../router'
 import type { User } from '../types'
-import { Empty, ErrorBox, Loading } from '../components/Feedback'
+import { ErrorBox, Loading } from '../components/Feedback'
 import { useI18n } from '../i18n'
 import { ItemCard } from '../components/ItemCard'
 import { RequestForm } from '../components/RequestForm'
@@ -71,13 +71,14 @@ export default function WarehousePage({ slug }: { slug: string }) {
         </section>
       )}
 
-      <section className="home-sec" aria-labelledby="col-h">
-        <h2 id="col-h" className="home-label is-items">{t('home.fresh')}</h2>
-        {items.length === 0 && <Empty>{t('wh.emptyShelves')}</Empty>}
-        <div className="grid grid-items">
-          {items.map(i => <ItemCard key={i.id} item={i} />)}
-        </div>
-      </section>
+      {items.length > 0 && (
+        <section className="home-sec" aria-labelledby="col-h">
+          <h2 id="col-h" className="home-label is-items">{t('home.fresh')}</h2>
+          <div className="grid grid-items">
+            {items.map(i => <ItemCard key={i.id} item={i} />)}
+          </div>
+        </section>
+      )}
 
       <RequestForm title={t('wh.lookingTitle')} placeholder={t('wh.lookingPlaceholder')} />
     </>

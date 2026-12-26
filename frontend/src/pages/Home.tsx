@@ -106,11 +106,12 @@ export default function Home() {
         </section>
       )}
 
-      <section aria-labelledby="items-h" className="home-sec">
-        <h2 id="items-h" className="home-label is-items">{t('home.fresh')}</h2>
-        {items.length === 0 && <p className="empty">{t('home.noItems')}</p>}
-        <MoreItems first={items} />
-      </section>
+      {items.length > 0 && (
+        <section aria-labelledby="items-h" className="home-sec">
+          <h2 id="items-h" className="home-label is-items">{t('home.fresh')}</h2>
+          <MoreItems first={items} />
+        </section>
+      )}
 
     </>
   )
