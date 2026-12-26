@@ -9,6 +9,7 @@ import { StoreRequests } from './StoreRequests'
 import { WarehouseLimitsEditor } from './LimitsEditor'
 import { PlanPicker, usePlans } from './PlansTab'
 import { EMAIL_RE, useAction, useAsync } from '../../util'
+import { PasswordInput } from '../../components/PasswordInput'
 
 /** Chips for the warehouses of an owner, or the owners of a warehouse: × removes one, the picker adds one. */
 function LinkChips({ label, items, options, addLabel, onAdd, onRemove, busy }: {
@@ -194,7 +195,7 @@ function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: W
       )}
       {mode === 'password' && (
         <form className="form inline-form inv-more" onSubmit={reset} noValidate>
-          <Field label={t('account.new')} hint={t('account.atLeast', { min: 10 })}><input type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></Field>
+          <Field label={t('account.new')} hint={t('account.atLeast', { min: 10 })}><PasswordInput autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></Field>
           <div className="form-actions">
             <button className="btn btn-sm" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('platform.setPassword')}</button>
             <button className="btn btn-sm btn-ghost" type="button" onClick={() => { setMode(''); setPw('') }} disabled={act.busy}>{t('common.cancel')}</button>
@@ -246,7 +247,7 @@ function StaffSection({ warehouses, adding, setAdding }: { warehouses: Warehouse
       {adding && <form className="form panel" onSubmit={submit} noValidate>
         <Field label={t('common.email')}><input type="email" dir="ltr" autoCapitalize="none" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></Field>
         <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
-        <Field label={t('common.password')} hint={t('account.atLeast', { min: 10 })}><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+        <Field label={t('common.password')} hint={t('account.atLeast', { min: 10 })}><PasswordInput autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
         <Field label={t('common.role')}>
           <select value={role} onChange={e => setRole(e.target.value as 'owner' | 'superadmin')}>
             <option value="owner">{t('role.owner')}</option>

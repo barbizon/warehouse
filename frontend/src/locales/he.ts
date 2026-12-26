@@ -134,6 +134,8 @@ export const he: Dict = {
   'sale.always': "תמיד במכירה",
   'sale.standing': "בלי תאריכים: תמיד במכירה, קונים יוצרים קשר",
   'plans.standing': "מכירה בלי תאריכים",
+  'common.showPassword': "הצג סיסמה",
+  'common.hidePassword': "הסתר סיסמה",
   'storeApply.open': "פתיחת מחסן",
   'storeApply.openHint': "למכור כאן פריטים משלכם",
   'storeApply.lede': "כתבו את שם המחסן. אחרי האישור נכנסים עם אותו אימייל וסיסמה ומנהלים אותו.",

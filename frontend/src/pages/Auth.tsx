@@ -7,6 +7,7 @@ import { navigate, safeNext, useRoute } from '../router'
 import { useSession } from '../session'
 import type { AuthResult } from '../types'
 import { EMAIL_RE, useAction } from '../util'
+import { PasswordInput } from '../components/PasswordInput'
 
 function useAuthForm(defaultNext: (role: string) => string) {
   const { signIn } = useSession()
@@ -44,7 +45,7 @@ export function Login() {
       <h1>{t('nav.signIn')}</h1>
       <form className="form" onSubmit={onSubmit} noValidate>
         <Field label={t('common.email')}><input type="text" inputMode="email" dir="ltr" autoCapitalize="none" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></Field>
-        <Field label={t('common.password')}><input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+        <Field label={t('common.password')}><PasswordInput autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('login.signingIn') : t('nav.signIn')}</button>
         <Msg error={act.error} />
       </form>
@@ -77,7 +78,7 @@ export function Register() {
       <form className="form" onSubmit={onSubmit} noValidate>
         <Field label={t('common.name')}><input autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></Field>
         <Field label={t('common.email')}><input type="email" dir="ltr" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
-        <Field label={t('common.password')} hint={t('account.atLeast', { min: 8 })}><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+        <Field label={t('common.password')} hint={t('account.atLeast', { min: 8 })}><PasswordInput autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
         <label className="check terms-check">
           <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
           <span>{rich('terms.agree', [c => <a href="#/terms" target="_blank" rel="noopener">{c}</a>])}</span>

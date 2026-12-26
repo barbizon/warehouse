@@ -137,6 +137,8 @@ export const en = {
   'sale.always': "Always on sale",
   'sale.standing': "No dates: always on sale, buyers contact you",
   'plans.standing': "Sales without dates",
+  'common.showPassword': "Show password",
+  'common.hidePassword': "Hide password",
   'storeApply.open': "Open a warehouse",
   'storeApply.openHint': "Sell your own items here",
   'storeApply.lede': "Tell us the warehouse name. Once approved, you sign in with the same email and password and manage it.",

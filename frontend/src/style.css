@@ -1354,3 +1354,8 @@ main.main > .home-sec:first-child { margin-top: 12px !important; }
 .notif-device-dot { width: 8px; height: 8px; border-radius: 50%; background: #2f8a57; }
 .notif-device .link-btn { margin-inline-start: auto; font-size: .8rem; }
 .notif-site-off { color: var(--danger, #b42318) !important; font-weight: 600; }
+/* Password box with a show/hide eye on the inner end. */
+.pw-box { position: relative; display: block; }
+.pw-box input { width: 100%; padding-inline-end: 44px; }
+.pw-box .pw-eye { position: absolute; inset-block: 0; inset-inline-end: 4px; width: 38px; display: grid; place-items: center; background: none; border: 0; color: var(--muted, #6b6b6b); cursor: pointer; padding: 0; }
+.pw-box .pw-eye[aria-pressed="true"] { color: var(--accent, #c2410c); }

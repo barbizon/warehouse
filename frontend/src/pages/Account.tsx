@@ -9,6 +9,7 @@ import { useSession } from '../session'
 import { useAction } from '../util'
 import { navigate } from '../router'
 import { StoreApply } from '../components/StoreApply'
+import { PasswordInput } from '../components/PasswordInput'
 
 export default function Account() {
   const { user, updateUser, signOut } = useSession()
@@ -84,9 +85,9 @@ export default function Account() {
       </div>
 
       <form className="form" onSubmit={submit} noValidate>
-        <Field label={t('account.current')}><input type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></Field>
-        <Field label={t('account.new')} hint={t('account.atLeast', { min: user.role === 'visitor' ? 8 : 10 })}><input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
-        <Field label={t('account.repeat')}><input type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></Field>
+        <Field label={t('account.current')}><PasswordInput autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></Field>
+        <Field label={t('account.new')} hint={t('account.atLeast', { min: user.role === 'visitor' ? 8 : 10 })}><PasswordInput autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
+        <Field label={t('account.repeat')}><PasswordInput autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></Field>
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('account.changePassword')}</button>
         <Msg error={act.error} ok={act.ok} />
       </form>
@@ -97,7 +98,7 @@ export default function Account() {
       {user.role === 'visitor' && (deleting ? (
         <form className="form delete-account" onSubmit={removeAccount} noValidate>
           <p className="small">{t('account.deleteWarn')}</p>
-          <Field label={t('account.password')}><input type="password" autoComplete="current-password" value={delPassword} onChange={e => setDelPassword(e.target.value)} /></Field>
+          <Field label={t('account.password')}><PasswordInput autoComplete="current-password" value={delPassword} onChange={e => setDelPassword(e.target.value)} /></Field>
           <div className="form-actions">
             <button className="btn btn-danger" type="submit" disabled={del.busy}>{t('account.deleteConfirm')}</button>
             <button className="btn btn-ghost" type="button" onClick={() => { setDeleting(false); setDelPassword('') }}>{t('common.cancel')}</button>
