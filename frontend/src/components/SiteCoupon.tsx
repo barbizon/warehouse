@@ -28,7 +28,7 @@ export function SiteCoupon({ item }: { item: Item }) {
   return (
     <section className="coupon" aria-label={t('coupon.title', { pct: item.site_discount })}>
       <div className="coupon-top">
-        <span className="coupon-pct" dir="ltr">-{item.site_discount}%</span>
+        <span className="coupon-pct" dir="ltr">{item.site_discount}%</span>
         <div>
           <strong>{t('coupon.title', { pct: item.site_discount })}</strong>
           <span>{t('coupon.show')}</span>
