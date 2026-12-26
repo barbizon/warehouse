@@ -2,13 +2,14 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
-import { BellIcon, GaugeIcon, HomeIcon, KeyIcon, ShieldIcon, TrashIcon } from '../../components/Icons'
+import { BellIcon, GaugeIcon, HomeIcon, KeyIcon, LockIcon, ShieldIcon, TrashIcon, UnlockIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
-import type { StaffAccount, StoreApplication, Warehouse } from '../../types'
+import type { StaffAccount, StoreApplication, VisitorAccount, Warehouse } from '../../types'
+import { useSession } from '../../session'
 import { StoreRequests } from './StoreRequests'
 import { WarehouseLimitsEditor } from './LimitsEditor'
 import { PlanPicker, usePlans } from './PlansTab'
-import { EMAIL_RE, useAction, useAsync } from '../../util'
+import { EMAIL_RE, fmtDate, useAction, useAsync } from '../../util'
 import { PasswordInput } from '../../components/PasswordInput'
 
 /** Chips for the warehouses of an owner, or the owners of a warehouse: × removes one, the picker adds one. */
@@ -145,8 +146,22 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
   )
 }
 
+/** Lock / unlock button: a locked account cannot sign in and is signed out at once. */
+function LockButton({ path, locked, name, onChanged }: { path: string; locked: boolean; name: string; onChanged: () => void }) {
+  const { t } = useI18n()
+  const act = useAction()
+  const label = t(locked ? 'people.unlock' : 'people.lock')
+  return (
+    <button type="button" className={locked ? 'icon-btn is-locked' : 'icon-btn'} disabled={act.busy} aria-pressed={locked} aria-label={`${label}: ${name}`} title={label}
+      onClick={() => act.run(async () => { await api.patch(`${path}/locked`, { locked: !locked }); onChanged() })}>
+      {locked ? <LockIcon /> : <UnlockIcon />}
+    </button>
+  )
+}
+
 function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: Warehouse[]; onChanged: () => void }) {
   const { t } = useI18n()
+  const { user } = useSession()
   const links = useLinks(onChanged)
   const [mode, setMode] = useState<'' | 'password' | 'delete'>('')
   const [pw, setPw] = useState('')
@@ -170,10 +185,10 @@ function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: W
     })
 
   return (
-    <li className="inv-row inv-wrap">
+    <li className={s.locked ? 'inv-row inv-wrap is-locked' : 'inv-row inv-wrap'}>
       <span className="inv-thumb inv-ic inv-initial" aria-hidden="true">{s.name.trim().charAt(0).toUpperCase()}</span>
       <div className="inv-main">
-        <strong>{s.name}</strong>
+        <strong>{s.name}{s.locked && <span className="locked-tag">{t('people.locked')}</span>}</strong>
         <span className="muted small"><bdi dir="ltr">{s.email}</bdi>
           {owner && <> · <span className={s.warehouses.length > s.max_warehouses ? 'wh-count is-over' : 'wh-count'} title={s.warehouses.length >= s.max_warehouses ? t('links.atLimit') : undefined}>{t('links.whCount', { n: s.warehouses.length, max: s.max_warehouses })}</span></>}
         </span>
@@ -186,6 +201,7 @@ function StaffRow({ s, warehouses, onChanged }: { s: StaffAccount; warehouses: W
       ) : (
         <div className="inv-actions">
           <span className={`inv-status ${owner ? 'is-ok' : 'is-sold'}`}>{t(`role.${s.role}`)}</span>
+          {s.id !== user?.id && <LockButton path={`/platform/staff/${s.id}`} locked={s.locked} name={s.name} onChanged={onChanged} />}
           {owner && <>
             <button type="button" className={mode === 'password' ? 'icon-btn is-on' : 'icon-btn'} onClick={() => { act.reset(); setMode(mode === 'password' ? '' : 'password') }}
               aria-label={`${t('platform.resetPassword')}: ${s.name}`} title={t('platform.resetPassword')}><KeyIcon /></button>
@@ -303,17 +319,54 @@ export function WarehousesTab({ warehouses, onChanged }: { warehouses: Warehouse
   )
 }
 
-/** Admin tab: the people with admin access (owners and main admins). */
+function VisitorsSection() {
+  const { t } = useI18n()
+  const { data, error, loading, reload } = useAsync(() => api.get<VisitorAccount[]>('/platform/visitors'), [])
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const list = data?.filter(v => !needle || v.name.toLowerCase().includes(needle) || v.email.includes(needle))
+  return (
+    <section aria-label={t('people.users')}>
+      {data && data.length > 8 && <input className="people-search" type="search" placeholder={t('people.search')} value={q} onChange={e => setQ(e.target.value)} />}
+      {loading && !data && <Loading />}
+      {error && <ErrorBox message={error} onRetry={reload} />}
+      {list && list.length === 0 && <Empty>{t('people.noUsers')}</Empty>}
+      <ul className="inv-list">
+        {list?.map(v => (
+          <li key={v.id} className={v.locked ? 'inv-row is-locked' : 'inv-row'}>
+            <span className="inv-thumb inv-ic inv-initial" aria-hidden="true">{v.name.trim().charAt(0).toUpperCase()}</span>
+            <div className="inv-main">
+              <strong>{v.name}{v.locked && <span className="locked-tag">{t('people.locked')}</span>}</strong>
+              <span className="muted small"><bdi dir="ltr">{v.email}</bdi> · {t('people.joined', { date: fmtDate(v.created_at) })}</span>
+            </div>
+            <div className="inv-actions">
+              <LockButton path={`/platform/visitors/${v.id}`} locked={v.locked} name={v.name} onChanged={reload} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Admin tab: everyone with an account: staff (owners and main admins) and registered users. */
 export default function Platform({ warehouses }: { warehouses: Warehouse[] }) {
   const { t } = useI18n()
   const [adding, setAdding] = useState(false)
+  const [view, setView] = useState<'staff' | 'users'>('staff')
   return (
     <>
       <div className="section-head tab-head tab-head-split">
-        <h2 className="tab-title">{t('platform.staff')}</h2>
-        {!adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newOwner')}</button>}
+        <div className="seg" role="group">
+          {(['staff', 'users'] as const).map(v => (
+            <button key={v} type="button" className={view === v ? 'is-active' : ''} aria-pressed={view === v} onClick={() => { setView(v); setAdding(false) }}>
+              {t(v === 'staff' ? 'people.staff' : 'people.users')}
+            </button>
+          ))}
+        </div>
+        {view === 'staff' && !adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newOwner')}</button>}
       </div>
-      <StaffSection warehouses={warehouses} adding={adding} setAdding={setAdding} />
+      {view === 'staff' ? <StaffSection warehouses={warehouses} adding={adding} setAdding={setAdding} /> : <VisitorsSection />}
     </>
   )
 }

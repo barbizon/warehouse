@@ -52,7 +52,9 @@ func (s *Server) parseToken(raw string) (*claims, error) {
 func (s *Server) optionalAuth(c *fiber.Ctx) error {
 	header := c.Get(fiber.HeaderAuthorization)
 	if raw, ok := strings.CutPrefix(header, "Bearer "); ok && raw != "" {
-		if cl, err := s.parseToken(raw); err == nil {
+		if cl, err := s.parseToken(raw); err == nil && s.accountLocked(c, cl) {
+			c.Locals("lockedAccount", true)
+		} else if err == nil {
 			c.Locals("claims", cl)
 			// Staff who already asked or marked interest see their own marks on public pages.
 			if cl.Role != roleVisitor {
@@ -73,7 +75,21 @@ func currentClaims(c *fiber.Ctx) *claims {
 	return cl
 }
 
+// accountLocked: a locked account loses access at once, even with a session that has not expired.
+func (s *Server) accountLocked(c *fiber.Ctx, cl *claims) bool {
+	table := "staff_accounts"
+	if cl.Role == roleVisitor {
+		table = "visitors"
+	}
+	var locked bool
+	err := s.db.QueryRow(c.UserContext(), `SELECT locked FROM `+table+` WHERE id=$1`, cl.Subject).Scan(&locked)
+	return err == nil && locked
+}
+
 func unauthenticated(c *fiber.Ctx) error {
+	if c.Locals("lockedAccount") != nil {
+		return fiber.NewError(401, "this account is locked")
+	}
 	if c.Locals("badToken") != nil {
 		return fiber.NewError(401, "your session has expired, please sign in again")
 	}
@@ -238,11 +254,15 @@ func (s *Server) login(c *fiber.Ctx) error {
 	}
 	email := strings.ToLower(strings.TrimSpace(in.Email))
 	var id, name, hash, avatar string
-	err := s.db.QueryRow(c.UserContext(), `SELECT id::text, display_name, password_hash, avatar_url FROM visitors WHERE email=$1`, email).Scan(&id, &name, &hash, &avatar)
+	var locked bool
+	err := s.db.QueryRow(c.UserContext(), `SELECT id::text, display_name, password_hash, avatar_url, locked FROM visitors WHERE email=$1`, email).Scan(&id, &name, &hash, &avatar, &locked)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
 	if err == nil && bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) == nil {
+		if locked {
+			return fiber.NewError(403, "this account is locked")
+		}
 		tok, err := s.issueToken(roleVisitor, id)
 		if err != nil {
 			return err
@@ -255,6 +275,9 @@ func (s *Server) login(c *fiber.Ctx) error {
 	}
 	if err != nil || bcrypt.CompareHashAndPassword([]byte(staffHash), []byte(in.Password)) != nil {
 		return fiber.NewError(401, "wrong email or password")
+	}
+	if s.accountLocked(c, &claims{Role: u.Role, RegisteredClaims: jwt.RegisteredClaims{Subject: u.ID}}) {
+		return fiber.NewError(403, "this account is locked")
 	}
 	tok, err := s.issueToken(u.Role, u.ID)
 	if err != nil {

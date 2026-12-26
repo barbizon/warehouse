@@ -1245,3 +1245,40 @@ func TestStandingSaleWithoutTime(t *testing.T) {
 		t.Fatalf("standing sale not listed: %+v", list)
 	}
 }
+
+func TestAdminLocksAccounts(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "lockwh")
+	_ = w
+	vis := e.visitor("lockme@example.com")
+	var visitors []visitorAccount
+	e.do("GET", "/api/v1/platform/visitors", admin, nil, 200, &visitors)
+	if len(visitors) != 1 || visitors[0].Email != "lockme@example.com" {
+		t.Fatalf("visitors: %+v", visitors)
+	}
+	e.do("GET", "/api/v1/platform/visitors", owner, nil, 403, nil)
+
+	// Locking cuts the live session and blocks sign-in; unlocking restores both.
+	e.do("PATCH", "/api/v1/platform/visitors/"+visitors[0].ID+"/locked", admin, map[string]bool{"locked": true}, 204, nil)
+	e.do("GET", "/api/v1/auth/me", vis, nil, 401, nil)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "lockme@example.com", "password": "visitor-pass"}, 403, nil)
+	e.do("PATCH", "/api/v1/platform/visitors/"+visitors[0].ID+"/locked", admin, map[string]bool{"locked": false}, 204, nil)
+	e.do("GET", "/api/v1/auth/me", vis, nil, 200, nil)
+
+	var staff []staffAccount
+	e.do("GET", "/api/v1/platform/staff", admin, nil, 200, &staff)
+	var ownerID, adminID string
+	for i := range staff {
+		if staff[i].Email == "lockwh-owner@example.com" {
+			ownerID = staff[i].ID
+		}
+		if staff[i].Email == "admin" {
+			adminID = staff[i].ID
+		}
+	}
+	e.do("PATCH", "/api/v1/platform/staff/"+ownerID+"/locked", admin, map[string]bool{"locked": true}, 204, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+w.ID+"/usage", owner, nil, 401, nil)
+	e.do("POST", "/api/v1/auth/login", "", map[string]string{"email": "lockwh-owner@example.com", "password": "owner-password"}, 403, nil)
+	e.do("PATCH", "/api/v1/platform/staff/"+adminID+"/locked", admin, map[string]bool{"locked": true}, 400, nil)
+}

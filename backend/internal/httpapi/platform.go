@@ -83,6 +83,7 @@ type staffAccount struct {
 	// MaxWarehouses: how many warehouses an owner may run (see ownerAllowance).
 	MaxWarehouses int       `json:"max_warehouses"`
 	CreatedAt     time.Time `json:"created_at"`
+	Locked        bool      `json:"locked"`
 }
 
 type staffWarehouse struct {
@@ -94,7 +95,7 @@ const staffSelect = `SELECT s.id::text, s.username, s.display_name, s.role, s.wa
 	COALESCE((SELECT json_agg(json_build_object('id', w2.id::text, 'name', w2.name) ORDER BY sw.created_at)
 		FROM staff_warehouses sw JOIN warehouses w2 ON w2.id=sw.warehouse_id WHERE sw.staff_id=s.id), '[]'::json),
 	(SELECT CASE WHEN bool_or(w3.trusted) THEN 50 ELSE COALESCE(max(COALESCE(w3.max_warehouses, p.max_warehouses)), 1) END
-		FROM staff_warehouses sw JOIN warehouses w3 ON w3.id=sw.warehouse_id CROSS JOIN platform_limits p WHERE sw.staff_id=s.id), s.created_at
+		FROM staff_warehouses sw JOIN warehouses w3 ON w3.id=sw.warehouse_id CROSS JOIN platform_limits p WHERE sw.staff_id=s.id), s.created_at, s.locked
 	FROM staff_accounts s LEFT JOIN warehouses w ON w.id=s.warehouse_id `
 
 func (s *Server) listStaff(c *fiber.Ctx) error {
@@ -334,4 +335,50 @@ func randomTail() string {
 		b[i] = letters[rand.IntN(len(letters))]
 	}
 	return string(b)
+}
+
+// visitorAccount is a registered visitor as the main admin sees it.
+type visitorAccount struct {
+	ID        string    `json:"id"`
+	Email     string    `json:"email"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+	Locked    bool      `json:"locked"`
+}
+
+// GET /platform/visitors: registered visitors (not the hidden profiles staff act through).
+func (s *Server) listVisitors(c *fiber.Ctx) error {
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[visitorAccount],
+		`SELECT id::text, email, display_name, created_at, locked FROM visitors WHERE staff_id IS NULL ORDER BY created_at DESC LIMIT 1000`)
+	if err != nil {
+		return err
+	}
+	return c.JSON(list)
+}
+
+// PATCH /platform/visitors/:id/locked and /platform/staff/:id/locked  {"locked": true}
+func (s *Server) setLocked(table string) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		id := c.Params("id")
+		if !isUUID(id) {
+			return fiber.NewError(404, "account not found")
+		}
+		if table == "staff_accounts" && id == currentStaff(c).ID {
+			return badRequest("you cannot lock your own account")
+		}
+		var in struct {
+			Locked bool `json:"locked"`
+		}
+		if err := parseBody(c, &in); err != nil {
+			return err
+		}
+		tag, err := s.db.Exec(c.UserContext(), `UPDATE `+table+` SET locked=$2 WHERE id=$1`, id, in.Locked)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return fiber.NewError(404, "account not found")
+		}
+		return c.SendStatus(204)
+	}
 }

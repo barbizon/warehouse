@@ -16,6 +16,8 @@ const EXACT: Record<string, Key> = {
   'you can only manage your own warehouse': 'srv.ownWarehouseOnly',
   'this email is already registered, please sign in': 'srv.emailTaken',
   'wrong email or password': 'srv.wrongEmailPassword',
+  'this account is locked': 'srv.accountLocked',
+  'you cannot lock your own account': 'srv.lockSelf',
   'wrong username or password': 'srv.wrongUsernamePassword',
   'this account no longer exists': 'srv.accountGone',
   'the current password is wrong': 'srv.currentPasswordWrong',

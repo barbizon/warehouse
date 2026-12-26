@@ -129,7 +129,10 @@ export type StaffAccount = {
   warehouses: { id: string; name: string }[]
   max_warehouses: number
   created_at: string
+  locked: boolean
 }
+
+export type VisitorAccount = { id: string; email: string; name: string; created_at: string; locked: boolean }
 
 export type AuthResult = { token: string; user: User }
 
