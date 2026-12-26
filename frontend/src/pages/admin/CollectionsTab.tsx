@@ -10,7 +10,7 @@ import { useAction, useAsync } from '../../util'
 
 const blank: Collection = { id: '', slug: '', name: '', tagline: '', categories: [], color: '#2a6f97', active: true }
 
-/** Main admin: subsites, each a few item categories with their own name, link and colour. */
+/** Main admin: category pages, each a few item types with their own name, link and colour. */
 export default function CollectionsTab() {
   const { t } = useI18n()
   const data = useAsync(() => api.get<Collection[]>('/platform/collections'), [])

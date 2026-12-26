@@ -1583,3 +1583,4 @@ header.top { position: relative; }
 .brand-col-x { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: none; opacity: .65; }
 .brand-col-x:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 18%, #fff); }
 .col-line { text-align: center; margin: -6px 0 14px; font-size: .85rem; color: var(--muted, #6b6f76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-seg { margin: 4px 0 12px; }
