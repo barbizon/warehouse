@@ -1471,3 +1471,4 @@ main.main > .home-sec:first-child { margin-top: 0 !important; }
 .promo-state.is-scheduled { background: #fff7e0; color: #b7791f; }
 .promo-state.is-ended { background: var(--bg-soft); color: var(--ink-soft); }
 @media (max-width: 480px) { .promo-dates { grid-template-columns: 1fr; } }
+.promo-add svg path { fill: #f5c542; stroke: #b7791f; }

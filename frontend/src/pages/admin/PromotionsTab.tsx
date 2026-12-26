@@ -27,7 +27,7 @@ export default function PromotionsTab({ warehouses }: { warehouses: Warehouse[] 
 
   return (
     <section>
-      <button type="button" className="btn btn-sm promo-add" onClick={() => setEditing('new')}><StarIcon /> {t('promo.new')}</button>
+      <button type="button" className="btn btn-ghost btn-sm promo-add" onClick={() => setEditing('new')}><StarIcon /> {t('promo.new')}</button>
       {promos.length === 0 && <Empty>{t('promo.none')}</Empty>}
       <ul className="inv-list">
         {promos.map(p => {
