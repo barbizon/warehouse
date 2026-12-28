@@ -817,6 +817,7 @@ export const he: Dict = {
   'quota.declined': "הבקשה האחרונה שלכם נדחתה.",
   'quota.period': "תקופה",
   'quota.perMonth': "₪{price} לחודש",
+  'quota.save': "חיסכון {percent}%",
   'quota.for.1': "לחודש",
   'quota.for.3': "ל־3 חודשים",
   'quota.for.6': "לחצי שנה",

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { api } from '../api'
 import { useI18n } from '../i18n'
 import { useSession } from '../session'
-import { PlanCard, periodOf } from '../pages/admin/PlansTab'
+import { PeriodPicker, PlanCard, periodOf } from '../pages/admin/PlansTab'
 import { askForMore, closeAsk, requestSent, useAskState } from '../quota'
 import type { LimitKey, PlanDef, PlanPeriod, PlanRequest, WarehouseLimits } from '../types'
 import { useAction, useAsync } from '../util'
@@ -80,9 +80,9 @@ function Body({ wid, limit, data }: { wid: string; limit: LimitKey; data: Wareho
       </p>
       {data.business ? (
         <>
+          <PeriodPicker plans={data.offers} months={months} onMonths={setMonths} />
           {data.offers.map(o => (
-            <PlanCard key={o.key} plan={o} months={choice === o.key ? months : 1} selected={choice === o.key}
-              onSelect={() => setChoice(o.key)} onMonths={setMonths} />
+            <PlanCard key={o.key} plan={o} months={months} selected={choice === o.key} onSelect={() => setChoice(o.key)} />
           ))}
           <div className={choice === 'custom' ? 'quota-card is-on' : 'quota-card'}>
             <button type="button" className="quota-pick" aria-pressed={choice === 'custom'} onClick={() => setChoice('custom')}>

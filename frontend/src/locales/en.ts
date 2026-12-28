@@ -820,6 +820,7 @@ export const en = {
   'quota.declined': "Your last request was declined.",
   'quota.period': "Period",
   'quota.perMonth': "₪{price} a month",
+  'quota.save': "save {percent}%",
   'quota.for.1': "a month",
   'quota.for.3': "for 3 months",
   'quota.for.6': "for 6 months",

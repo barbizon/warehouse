@@ -35,13 +35,31 @@ export function PlanIncludes({ plan }: { plan: PlanDef }) {
   )
 }
 
-/** One plan's card, the same for the admin and the owner: price of the chosen period by the name, then the
- *  four periods (those not offered are greyed), then what is included. It keeps its size when a period changes. */
-export function PlanCard({ plan, months, onMonths, action, selected, onSelect }: {
-  plan: PlanDef; months: number; onMonths: (m: PlanPeriod['months']) => void; action?: ReactNode; selected?: boolean; onSelect?: () => void
+/** One line that picks the period for all the plan cards under it: the periods any of them offers. */
+export function PeriodPicker({ plans, months, onMonths }: { plans: PlanDef[]; months: number; onMonths: (m: PlanPeriod['months']) => void }) {
+  const { t } = useI18n()
+  const offered = MONTHS.filter(m => plans.some(p => p.periods.some(x => x.months === m)))
+  if (offered.length < 2) return null
+  return (
+    <div className="plan-periods" role="group" aria-label={t('quota.period')}>
+      {offered.map(m => (
+        <button key={m} type="button" className={m === months ? 'chip is-active' : 'chip'} aria-pressed={m === months} onClick={() => onMonths(m)}>
+          {t(`period.${m}`)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** One plan's card, the same for the admin and the owner: the price of the chosen period by the name (the
+ *  plan's shortest one if it lacks that period), what that comes to a month, then what is included. */
+export function PlanCard({ plan, months, action, selected, onSelect }: {
+  plan: PlanDef; months: number; action?: ReactNode; selected?: boolean; onSelect?: () => void
 }) {
   const { t } = useI18n()
   const period = periodOf(plan, months)
+  const monthly = plan.periods.find(x => x.months === 1)?.price
+  const saving = monthly ? Math.round(100 * (1 - period.price / (monthly * period.months))) : 0
   return (
     <article className={`card plan ${TONE[plan.key]}${selected ? ' is-on' : ''}${onSelect ? ' is-pickable' : ''}`} onClick={onSelect}>
       <header className="plan-head">
@@ -49,14 +67,12 @@ export function PlanCard({ plan, months, onMonths, action, selected, onSelect }:
         <p className="plan-price"><bdi dir="ltr">₪{period.price}</bdi> <span className="muted small">{t(`quota.for.${period.months}`)}</span></p>
         {action}
       </header>
-      <div className="plan-periods" role="group" aria-label={t('quota.period')}>
-        {MONTHS.map(m => (
-          <button key={m} type="button" className={m === period.months ? 'chip is-active' : 'chip'} aria-pressed={m === period.months} disabled={!plan.periods.some(x => x.months === m)} onClick={() => onMonths(m)}>
-            {t(`period.${m}`)}
-          </button>
-        ))}
-      </div>
-      <p className="plan-total muted small">{period.months > 1 ? t('quota.perMonth', { price: Math.round(period.price / period.months) }) : '\u00a0'}</p>
+      <p className="plan-total small">
+        {period.months > 1 ? <>
+          <span className="muted">{t('quota.perMonth', { price: Math.round(period.price / period.months) })}</span>
+          {saving > 0 && <b className="plan-save">{t('quota.save', { percent: saving })}</b>}
+        </> : '\u00a0'}
+      </p>
       <PlanIncludes plan={plan} />
     </article>
   )
@@ -64,15 +80,6 @@ export function PlanCard({ plan, months, onMonths, action, selected, onSelect }:
 
 /** The chosen period if this plan offers it, else its shortest. */
 export const periodOf = (plan: PlanDef, months: number) => plan.periods.find(p => p.months === months) ?? plan.periods[0]
-
-function AdminCard({ plan, onEdit }: { plan: PlanDef; onEdit: () => void }) {
-  const { t } = useI18n()
-  const [months, setMonths] = useState<number>(1)
-  return (
-    <PlanCard plan={plan} months={months} onMonths={setMonths}
-      action={<button type="button" className="icon-btn" aria-label={`${t('common.edit')}: ${t(PLAN_NAME[plan.key])}`} onClick={onEdit}><PencilIcon /></button>} />
-  )
-}
 
 function BusinessSwitch() {
   const { t } = useI18n()
@@ -102,16 +109,19 @@ export default function PlansTab() {
   const { t } = useI18n()
   const defs = useAsync(() => api.get<PlanDef[]>('/platform/plan-defs'), [])
   const [editing, setEditing] = useState('')
+  const [months, setMonths] = useState<number>(1)
   return (
     <section>
       <BusinessSwitch />
       <p className="msg plans-note">{t('plans.future')}</p>
+      <PeriodPicker plans={defs.data ?? []} months={months} onMonths={setMonths} />
       <div className="plans">
         {(defs.data ?? []).map(p =>
           editing === p.key ? (
             <PlanForm key={p.key} plan={p} onDone={() => { setEditing(''); defs.reload() }} onCancel={() => setEditing('')} />
           ) : (
-            <AdminCard key={p.key} plan={p} onEdit={() => setEditing(p.key)} />
+            <PlanCard key={p.key} plan={p} months={months}
+              action={<button type="button" className="icon-btn" aria-label={`${t('common.edit')}: ${t(PLAN_NAME[p.key])}`} onClick={() => setEditing(p.key)}><PencilIcon /></button>} />
           ),
         )}
       </div>
