@@ -29,6 +29,8 @@ type staffInfo struct {
 	ID          string
 	Role        string
 	WarehouseID *string
+	// Seller: a user without a warehouse acting on their hidden seller warehouse (see sellerScope).
+	Seller bool
 }
 
 func (s *Server) issueToken(role, userID string) (string, error) {

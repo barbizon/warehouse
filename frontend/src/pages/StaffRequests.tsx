@@ -16,7 +16,7 @@ export const REQUESTS_SEEN = 'warehouse:requests-seen'
 const TONE = { pending: 'warn', answered: 'ok', closed: 'muted' } as const
 const STATUS_LABEL = { all: 'common.all', pending: 'adminReq.pending', answered: 'adminReq.answered', closed: 'adminReq.closed' } as const
 
-function ReplyForm({ req, onSaved, onCancel }: { req: AdminRequest; onSaved: (r: AdminRequest) => void; onCancel: () => void }) {
+export function ReplyForm({ req, onSaved, onCancel, url = `/admin/requests/${req.id}/reply` }: { req: AdminRequest; onSaved: (r: AdminRequest) => void; onCancel: () => void; url?: string }) {
   const { t } = useI18n()
   const mine = req.replies[0]
   const [message, setMessage] = useState(mine?.message ?? '')
@@ -32,7 +32,7 @@ function ReplyForm({ req, onSaved, onCancel }: { req: AdminRequest; onSaved: (r:
     return act.run(async () => {
       const body: Record<string, unknown> = { message: message.trim(), price: p.value, photo_url: photo }
       if (p.value !== null && mine?.currency) body.currency = mine.currency
-      onSaved(await api.put<AdminRequest>(`/admin/requests/${req.id}/reply`, body))
+      onSaved(await api.put<AdminRequest>(url, body))
     })
   }
 

@@ -11,25 +11,28 @@ import type { Item, WarehouseEvent } from '../types'
 import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
 import { MapPicker } from './MapPicker'
-import { useLimitGate, useSalesOff } from './QuotaDialog'
+import { useLimitGate } from './QuotaDialog'
+import { ITEMS_CHANGED } from '../seller'
 import type { Place } from './MapPicker'
 import { markJustPosted } from './ShareButton'
 
 type Kind = 'sale' | 'item'
 
-// Short steps for a warehouse owner: what it is, the details, the place (sales only), up to three photos.
-export function PostWizard({ onClose }: { onClose: () => void }) {
+// Short steps for posting. A user without a warehouse (sellerPhotos set) posts items only; an owner: what it is, the details, the place (sales only), up to three photos.
+export function PostWizard({ onClose, sellerPhotos }: { onClose: () => void; sellerPhotos?: number }) {
+  const seller = sellerPhotos !== undefined
   const { user } = useSession()
   const { t } = useI18n()
   const cat = useCategories()
   const [kind, setKind] = useState<Kind>('item')
-  const [step, setStepRaw] = useState(1)
+  const [step, setStepRaw] = useState(seller ? 2 : 1)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
   // A sale gets one more step, its place (step 4), between the details and the photos.
-  const order = kind === 'sale' ? [1, 2, 4, 3] : [1, 2, 3]
+  const order = kind === 'sale' ? [1, 2, 4, 3] : seller ? [2, 3] : [1, 2, 3]
   const setStep = (n: number) => { setDir(order.indexOf(n) > order.indexOf(step) ? 'fwd' : 'back'); setStepRaw(n) }
   const wid = user?.warehouse_id ?? ''
-  const photoLimit = usePhotoLimit(wid)
+  const ownerPhotos = usePhotoLimit(wid)
+  const photoLimit = sellerPhotos ?? ownerPhotos
   const MAX_PHOTOS = photoLimit ?? 0
   const morePhotos = useMorePhotos(wid, photoLimit)
   const [title, setTitle] = useState('')
@@ -47,10 +50,6 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const [questions, setQuestions] = useState(true)
   const upload = useAction()
   const act = useAction()
-
-  // Items only: there is nothing to choose, so go straight to the item.
-  const salesOff = useSalesOff(wid)
-  useEffect(() => { if (salesOff) choose('item') }, [salesOff])
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -90,11 +89,17 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const publish = () =>
     act.run(async () => {
       if (kind === 'item') {
-        const it = await api.post<Item>(`/admin/warehouses/${wid}/items`, {
+        const it = await api.post<Item>(seller ? '/me/items' : `/admin/warehouses/${wid}/items`, {
           name: title.trim(), description: description.trim(), category, price: parsePrice(price).value, photo_urls: photos, questions_allowed: questions, site_discount: Number(discount || 0),
         })
-        markJustPosted(it.id)
-        navigate(`/item/${it.id}`)
+        if (seller) {
+          // It is public only once approved, so show it in the user's own list.
+          window.dispatchEvent(new Event(ITEMS_CHANGED))
+          navigate('/my-items')
+        } else {
+          markJustPosted(it.id)
+          navigate(`/item/${it.id}`)
+        }
       } else {
         const ev = await api.post<WarehouseEvent>(`/admin/warehouses/${wid}/events`, {
           title: title.trim(), description: description.trim(), photo_urls: photos, status: 'published', questions_allowed: questions,
@@ -118,7 +123,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
         </div>
         <div key={step} className={`wizard-step wz-${dir}`}>
 
-        {step === 1 && !salesOff && (
+        {step === 1 && (
           <>
             <h2 id="wz-h">{t('post.title')}</h2>
             <div className="wizard-choices">
@@ -165,7 +170,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
             </div>
             <Msg error={act.error} />
             <div className="wizard-foot">
-              <button type="button" className="btn btn-ghost" onClick={() => { if (salesOff) return onClose(); act.reset(); setStep(1) }}>{t('post.back')}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => { if (seller) return onClose(); act.reset(); setStep(1) }}>{t('post.back')}</button>
               <button type="button" className="btn" onClick={toPhotos}>{t('post.next')}</button>
             </div>
           </>
@@ -214,7 +219,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
             <Msg error={upload.error || act.error} />
             <div className="wizard-foot">
               <button type="button" className="btn btn-ghost" onClick={() => setStep(kind === 'sale' ? 4 : 2)}>{t('post.back')}</button>
-              <button type="button" className="btn" disabled={act.busy || upload.busy || !wid} onClick={publish}>{act.busy ? t('post.publishing') : t('post.publish')}</button>
+              <button type="button" className="btn" disabled={act.busy || upload.busy || (!wid && !seller)} onClick={publish}>{act.busy ? t('post.publishing') : t('post.publish')}</button>
             </div>
           </>
         )}

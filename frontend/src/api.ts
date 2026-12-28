@@ -69,7 +69,7 @@ export const api = {
   upload: (file: Blob, name: string) => {
     const form = new FormData()
     form.append('file', file, name)
-    return request<{ url: string }>('POST', '/admin/images', { form })
+    return request<{ url: string }>('POST', '/images', { form })
   },
   avatar: (file: Blob) => {
     const form = new FormData()

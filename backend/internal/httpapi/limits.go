@@ -56,8 +56,7 @@ type warehouseLimits struct {
 	PlanUntil     *time.Time     `json:"plan_until"`
 	// Filled by usageView only.
 	Business bool `json:"business"`
-	// SalesOpen is the site-wide switch; AllowSales and AllowItems are this warehouse's own (from its plan).
-	SalesOpen  bool         `json:"sales_open"`
+	// AllowSales and AllowItems are this warehouse's own (from its plan).
 	AllowSales bool         `json:"allow_sales"`
 	AllowItems bool         `json:"allow_items"`
 	Request    *PlanRequest `json:"request"`

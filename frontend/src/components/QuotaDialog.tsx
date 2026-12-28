@@ -158,10 +158,3 @@ export function useLimitGate(wid: string) {
 }
 
 type CountedLimit = 'max_active_items' | 'max_active_sales' | 'items_per_month' | 'sales_per_month'
-
-/** Whether this owner may only post items, by the site-wide setting. */
-export function useSalesOff(wid: string): boolean {
-  const owner = useSession().user?.role === 'owner'
-  const { data } = useAsync(() => (owner && wid ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid, owner])
-  return data?.sales_open === false
-}

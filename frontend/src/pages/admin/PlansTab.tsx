@@ -84,7 +84,7 @@ export function PlanCard({ plan, months, action, selected, onSelect }: {
 export const periodOf = (plan: PlanDef, months: number) => plan.periods.find(p => p.months === months) ?? plan.periods[0]
 
 /** A site-wide on/off setting: GET and PUT /platform/{name} as {[name]: bool}. */
-function SiteSwitch({ name }: { name: 'business' | 'sales' }) {
+function SiteSwitch({ name }: { name: 'business' | 'user_items' }) {
   const { t } = useI18n()
   const { data, mutate, error } = useAsync(() => api.get<Record<string, boolean>>(`/platform/${name}`), [name])
   const act = useAction()
@@ -116,7 +116,7 @@ export default function PlansTab() {
   return (
     <section>
       <SiteSwitch name="business" />
-      <SiteSwitch name="sales" />
+      <SiteSwitch name="user_items" />
       <p className="msg plans-note">{t('plans.future')}</p>
       <PeriodPicker plans={defs.data ?? []} months={months} onMonths={setMonths} />
       <div className="plans">

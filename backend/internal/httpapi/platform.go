@@ -21,7 +21,7 @@ func isUniqueViolation(err error) bool {
 }
 
 func (s *Server) platformWarehouses(c *fiber.Ctx) error {
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Warehouse], warehouseSelect+`ORDER BY name`)
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Warehouse], warehouseSelect+`WHERE seller_id IS NULL ORDER BY name`)
 	if err != nil {
 		return err
 	}

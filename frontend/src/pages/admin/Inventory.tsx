@@ -15,7 +15,8 @@ import { fmtPrice, parsePrice, useAction, useAsync } from '../../util'
 
 const FILTER_LABEL = { all: 'common.all', available: 'item.available', sold: 'item.sold' } as const
 
-function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | null; onDone: () => void; onCancel: () => void }) {
+/** base and photos: a user without a warehouse posts to their own items, with their own photo limit. */
+export function ItemForm({ wid, item, onDone, onCancel, base = `/admin/warehouses/${wid}/items`, photos: photoMax }: { wid: string; item: Item | null; onDone: () => void; onCancel: () => void; base?: string; photos?: number }) {
   const { t } = useI18n()
   const cat = useCategories()
   const [name, setName] = useState(item?.name ?? '')
@@ -24,7 +25,8 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
   const [price, setPrice] = useState(item?.price != null ? String(item.price) : '')
   const [currency, setCurrency] = useState(item?.currency ?? '')
   const [discount, setDiscount] = useState(item?.site_discount ? String(item.site_discount) : '')
-  const maxPhotos = usePhotoLimit(wid)
+  const ownPhotos = usePhotoLimit(wid)
+  const maxPhotos = photoMax ?? ownPhotos
   const morePhotos = useMorePhotos(wid, maxPhotos)
   const [photos, setPhotos] = useState<string[]>(item?.photo_urls ?? [])
   const [questions, setQuestions] = useState(item?.questions_allowed ?? true)
@@ -40,8 +42,8 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
     return act.run(async () => {
       const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), category, price: p.value, photo_urls: photos, questions_allowed: questions, site_discount: disc }
       if (currency.trim()) body.currency = currency.trim().toUpperCase()
-      if (item) await api.put<Item>(`/admin/warehouses/${wid}/items/${item.id}`, body)
-      else await api.post<Item>(`/admin/warehouses/${wid}/items`, body)
+      if (item) await api.put<Item>(`${base}/${item.id}`, body)
+      else await api.post<Item>(base, body)
       onDone()
     })
   }

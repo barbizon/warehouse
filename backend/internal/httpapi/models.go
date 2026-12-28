@@ -97,6 +97,11 @@ type Item struct {
 	DiscountUses int `json:"discount_uses"`
 	// ShowSoldPrice: the warehouse shows the price once the item is sold.
 	ShowSoldPrice bool `json:"show_sold_price"`
+	// Approval: pending, approved or declined; only approved items are public.
+	Approval      string `json:"approval"`
+	DeclineReason string `json:"decline_reason,omitempty"`
+	// UserItem: posted by a user without a warehouse.
+	UserItem bool `json:"user_item"`
 }
 
 const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.name, i.description, i.category,
@@ -104,7 +109,8 @@ const itemSelect = `SELECT i.id::text, i.warehouse_id::text, w.slug, w.name, i.n
 	(SELECT count(*) FROM item_favorites f WHERE f.item_id=i.id)::int, w.trusted,
 	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id), i.site_discount,
-	(SELECT count(*)::int FROM discount_uses d WHERE d.item_id=i.id), w.show_sold_prices
+	(SELECT count(*)::int FROM discount_uses d WHERE d.item_id=i.id), w.show_sold_prices,
+	i.approval, CASE WHEN i.reason_sent THEN i.decline_reason ELSE '' END, w.seller_id IS NOT NULL
 	FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id `
 
 type RequestItem struct {

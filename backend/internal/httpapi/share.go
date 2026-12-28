@@ -75,7 +75,7 @@ func (s *Server) shareItem(c *fiber.Ctx) error {
 	if !isUUID(id) {
 		return fiber.NewError(404, "item not found")
 	}
-	it, err := one(c.UserContext(), s, "item not found", pgx.RowToStructByPos[Item], itemSelect+`WHERE i.id=$1 AND w.active`, id)
+	it, err := one(c.UserContext(), s, "item not found", pgx.RowToStructByPos[Item], itemSelect+`WHERE i.id=$1 AND w.active AND i.approval='approved'`, id)
 	if err != nil {
 		return err
 	}

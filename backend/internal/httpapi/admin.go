@@ -456,9 +456,13 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 	}
 	wid := scopedWarehouse(c)
 	var id string
-	err := s.db.QueryRow(c.UserContext(), `INSERT INTO inventory_items(warehouse_id, name, description, category, price, currency, status, photo_urls, sold_at, questions_allowed, site_discount)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $7='sold' THEN now() END, $9, $10) RETURNING id::text`,
-		wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed), in.SiteDiscount).Scan(&id)
+	approval := "approved"
+	if currentStaff(c).Seller {
+		approval = "pending"
+	}
+	err := s.db.QueryRow(c.UserContext(), `INSERT INTO inventory_items(warehouse_id, name, description, category, price, currency, status, photo_urls, sold_at, questions_allowed, site_discount, approval)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $7='sold' THEN now() END, $9, $10, $11) RETURNING id::text`,
+		wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed), in.SiteDiscount, approval).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -466,7 +470,11 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	s.notifyNewItem(c.UserContext(), item)
+	if item.Approval == "pending" {
+		s.notifyPendingItem(c.UserContext(), item)
+	} else {
+		s.notifyNewItem(c.UserContext(), item)
+	}
 	return c.Status(201).JSON(item)
 }
 
@@ -488,9 +496,16 @@ func (s *Server) updateItem(c *fiber.Ctx) error {
 	if err := s.itemBecomesActive(c, wid, id, in.Status); err != nil {
 		return err
 	}
+	var was string
+	if err := s.db.QueryRow(c.UserContext(), `SELECT COALESCE((SELECT approval FROM inventory_items WHERE id=$1 AND warehouse_id=$2), '')`, id, wid).Scan(&was); err != nil {
+		return err
+	}
+	// A user who changes what was approved (name, description, photos) sends the item back to be approved.
 	tag, err := s.db.Exec(c.UserContext(), `UPDATE inventory_items SET name=$3, description=$4, category=$5, price=$6, currency=$7, status=$8,
-		photo_urls=$9, sold_at=CASE WHEN $8='sold' THEN COALESCE(sold_at, now()) END, questions_allowed=$10, site_discount=$11, updated_at=now() WHERE id=$1 AND warehouse_id=$2`,
-		id, wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed), in.SiteDiscount)
+		photo_urls=$9, sold_at=CASE WHEN $8='sold' THEN COALESCE(sold_at, now()) END, questions_allowed=$10, site_discount=$11, updated_at=now(),
+		approval=CASE WHEN $12 AND (name, description, photo_urls) IS DISTINCT FROM ($3::text, $4::text, $9::text[]) THEN 'pending' ELSE approval END
+		WHERE id=$1 AND warehouse_id=$2`,
+		id, wid, in.Name, in.Description, in.Category, in.Price, in.Currency, in.Status, in.PhotoURLs, allowed(in.QuestionsAllowed), in.SiteDiscount, currentStaff(c).Seller)
 	if err != nil {
 		return err
 	}
@@ -500,6 +515,9 @@ func (s *Server) updateItem(c *fiber.Ctx) error {
 	item, err := s.itemByID(c.UserContext(), wid, id)
 	if err != nil {
 		return err
+	}
+	if item.Approval == "pending" && was != "pending" {
+		s.notifyPendingItem(c.UserContext(), item)
 	}
 	return c.JSON(item)
 }

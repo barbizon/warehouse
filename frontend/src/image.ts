@@ -58,7 +58,7 @@ function sendWithProgress(blob: Blob, name: string, onProgress: (frac: number) =
     const form = new FormData()
     form.append('file', blob, name)
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', API_BASE + '/admin/images')
+    xhr.open('POST', API_BASE + '/images')
     const token = getToken()
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total) }

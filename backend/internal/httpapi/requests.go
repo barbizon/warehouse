@@ -36,7 +36,7 @@ func (s *Server) createRequest(c *fiber.Ctx) error {
 	var warehouseID *string
 	if in.ItemID != nil {
 		if warehouseID, err = s.askTarget(c, *in.ItemID, "item not found",
-			`SELECT i.warehouse_id::text, i.questions_allowed FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.id=$1 AND w.active`); err != nil {
+			`SELECT i.warehouse_id::text, i.questions_allowed FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.id=$1 AND w.active AND i.approval='approved'`); err != nil {
 			return err
 		}
 	}
@@ -101,6 +101,16 @@ func (s *Server) notifyStaff(ctx context.Context, r ItemRequest) {
 	}
 	if !s.notifyOn(ctx, kind) {
 		return
+	}
+	if r.Item != nil {
+		// A user's item has no owner account to tell; tell the user.
+		var wid string
+		if err := s.db.QueryRow(ctx, `SELECT warehouse_id::text FROM item_requests WHERE id=$1`, r.ID).Scan(&wid); err == nil {
+			s.notifySeller(ctx, kind, wid, map[string]pushText{
+				"en": {Title: "Question about " + r.Item.Name, Body: truncate(r.Description, 140)},
+				"he": {Title: "שאלה על " + r.Item.Name, Body: truncate(r.Description, 140)},
+			})
+		}
 	}
 	var rows pgx.Rows
 	var err error
@@ -190,7 +200,7 @@ func (s *Server) visibleRequest(c *fiber.Ctx) (visitor string, warehouseID *stri
 	st := currentStaff(c)
 	if isUUID(id) {
 		err = s.db.QueryRow(c.UserContext(), `SELECT visitor_id::text, warehouse_id::text FROM item_requests WHERE id=$1`, id).Scan(&visitor, &warehouseID)
-		if err == nil && (warehouseID == nil || st.Role == roleSuperadmin || (st.WarehouseID != nil && *st.WarehouseID == *warehouseID)) {
+		if err == nil && ((warehouseID == nil && !st.Seller) || st.Role == roleSuperadmin || (st.WarehouseID != nil && *st.WarehouseID == *warehouseID)) {
 			return visitor, warehouseID, nil
 		}
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {

@@ -22,7 +22,7 @@ const EXACT: Record<string, Key> = {
   'this account no longer exists': 'srv.accountGone',
   'the current password is wrong': 'srv.currentPasswordWrong',
   "the price must be from 0 to 100000": 'srv.priceRange',
-  'only items can be posted at the moment': 'srv.salesOff',
+  'posting items is not open to users': 'srv.userItemsClosed',
   'sales are not included for your warehouse': 'srv.noSales',
   'items are not included for your warehouse': 'srv.noItems',
   "your plan does not include opening hours": 'srv.planNoHours',

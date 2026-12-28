@@ -71,50 +71,10 @@ func (s *Server) setBusiness(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"business": in.Business})
 }
 
-func (s *Server) salesAllowed(ctx context.Context) (bool, error) {
-	var v string
-	err := s.db.QueryRow(ctx, `SELECT value FROM site_settings WHERE key='sales'`).Scan(&v)
-	return v == "on", err
-}
-
-// GET /platform/sales
-func (s *Server) getSales(c *fiber.Ctx) error {
-	on, err := s.salesAllowed(c.UserContext())
-	if err != nil {
-		return err
-	}
-	return c.JSON(fiber.Map{"sales": on})
-}
-
-// PUT /platform/sales {"sales": bool}
-func (s *Server) setSales(c *fiber.Ctx) error {
-	var in struct {
-		Sales bool `json:"sales"`
-	}
-	if err := parseBody(c, &in); err != nil {
-		return err
-	}
-	v := "off"
-	if in.Sales {
-		v = "on"
-	}
-	if _, err := s.db.Exec(c.UserContext(), `UPDATE site_settings SET value=$1 WHERE key='sales'`, v); err != nil {
-		return err
-	}
-	return c.JSON(fiber.Map{"sales": in.Sales})
-}
-
-// requireSales stops an owner from posting a sale while the site or their warehouse does not allow sales.
+// requireSales stops an owner from posting a sale while their warehouse does not allow sales.
 func (s *Server) requireSales(c *fiber.Ctx) error {
 	if currentStaff(c).Role != roleOwner {
 		return nil
-	}
-	on, err := s.salesAllowed(c.UserContext())
-	if err != nil {
-		return err
-	}
-	if !on {
-		return fiber.NewError(403, "only items can be posted at the moment")
 	}
 	l, err := s.loadLimits(c.UserContext(), scopedWarehouse(c))
 	if err == nil && !l.AllowSales {
@@ -142,9 +102,6 @@ func (s *Server) usageView(ctx context.Context, wid string) (warehouseLimits, er
 		return l, err
 	}
 	if l.Business, err = s.businessOn(ctx); err != nil {
-		return l, err
-	}
-	if l.SalesOpen, err = s.salesAllowed(ctx); err != nil {
 		return l, err
 	}
 	r, err := one(ctx, s, "none", pgx.RowToStructByPos[PlanRequest], planRequestSelect+`WHERE r.warehouse_id=$1 ORDER BY r.created_at DESC LIMIT 1`, wid)

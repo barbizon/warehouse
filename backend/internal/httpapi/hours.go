@@ -66,7 +66,7 @@ func (s *Server) allHours(c *fiber.Ctx) error {
 	rows, err := s.db.Query(c.UserContext(), `SELECT w.id::text, w.slug, w.name, w.address, w.trusted, w.logo_url,
 		(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
 		(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id),
-		ARRAY(SELECT i.photo_urls[1] FROM inventory_items i WHERE i.warehouse_id=w.id AND i.status='available' AND cardinality(i.photo_urls) > 0
+		ARRAY(SELECT i.photo_urls[1] FROM inventory_items i WHERE i.warehouse_id=w.id AND i.status='available' AND i.approval='approved' AND cardinality(i.photo_urls) > 0
 			ORDER BY i.created_at DESC LIMIT 4),
 		h.weekday, to_char(h.opens, 'HH24:MI'), to_char(h.closes, 'HH24:MI')
 		FROM warehouse_hours h JOIN warehouses w ON w.id=h.warehouse_id

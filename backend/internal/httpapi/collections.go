@@ -49,7 +49,7 @@ func catsParam(c *fiber.Ctx) ([]string, error) {
 // warehouseHasCats is the SQL condition "the warehouse has an item in one of the categories" (or no filter).
 func warehouseHasCats(idExpr, param string) string {
 	return `(cardinality(` + param + `::text[])=0 OR EXISTS (SELECT 1 FROM inventory_items ci WHERE ci.warehouse_id=` + idExpr +
-		` AND ci.category=ANY(` + param + `::text[])))`
+		` AND ci.approval='approved' AND ci.category=ANY(` + param + `::text[])))`
 }
 
 // checkCategory accepts a managed category or "unspecified".

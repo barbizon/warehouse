@@ -70,6 +70,9 @@ export type WarehouseEvent = {
 export type ItemStatus = 'available' | 'sold'
 
 export type Item = {
+  approval: 'pending' | 'approved' | 'declined'
+  decline_reason?: string
+  user_item: boolean
   id: string
   warehouse_id: string
   warehouse_slug: string
@@ -189,7 +192,6 @@ export type PlanRequest = {
   reason_sent: boolean
 }
 export type WarehouseLimits = {
-  sales_open: boolean
   allow_sales: boolean
   allow_items: boolean
   business: boolean

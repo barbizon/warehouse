@@ -154,7 +154,14 @@ type PlanRequest = { id: string; warehouse_id: string; warehouse_name: string; w
 | GET | `/platform/plan-defs` | — | `PlanDef[]` |
 | PUT | `/platform/plan-defs/:key` | `PlanDef` (at least one period; `price` is set from the shortest one) | `PlanDef` |
 | GET | `/platform/plan-requests` | — | pending `PlanRequest[]`, oldest first |
-| GET/PUT | `/platform/sales` | `{sales: bool}` | `{sales}`; off: owners post items only |
+| GET/PUT | `/platform/user_items` | `{user_items: bool}` | `{user_items}`; on: users without a warehouse may post items |
+| GET | `/platform/pending-items` | – | users' items waiting for approval |
+| POST | `/platform/pending-items/:id/approve` | – | 204 |
+| POST | `/platform/pending-items/:id/decline` | `{reason?, send_reason?}` | 204; also takes a live user item down |
+| GET | `/me/items` | – | `{open, max_photos, items, questions}` (users without a warehouse) |
+| POST/PUT/PATCH/DELETE | `/me/items[/:id[/status]]` | as the owner item routes | the item; new and renamed items are `pending` |
+| PUT | `/me/items/questions/:id/reply` | as the owner reply | the question |
+| POST | `/images` | multipart `file` | `{url}` (any signed-in account that may post) |
 | POST | `/platform/plan-requests/:id/approve` | — | 204 (`plan` requests only): moves the warehouse to the plan and period; queues a push to the owner |
 | POST | `/platform/plan-requests/:id/decline` | `{reason?, send_reason?}` | 204; queues a push to the owner, with the reason if `send_reason` |
 

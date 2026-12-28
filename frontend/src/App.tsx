@@ -13,6 +13,7 @@ import Requests from './pages/Requests'
 import Search from './pages/Search'
 import About from './pages/About'
 import Favorites from './pages/Favorites'
+import MyItems from './pages/MyItems'
 import Terms from './pages/Terms'
 import WarehousePage from './pages/Warehouse'
 import { LanguageProvider, useI18n } from './i18n'
@@ -57,6 +58,7 @@ function Routes() {
   if (a === 'about' && p.length === 1) return <About />
   if (a === 'terms' && p.length === 1) return <Terms />
   if (a === 'favorites' && p.length === 1) return <Favorites />
+  if (a === 'my-items' && p.length === 1) return <MyItems />
   if (a === 'login' && p.length === 1) return <Login />
   if (a === 'register' && p.length === 1) return <Register />
   if (a === 'account' && p.length === 1) return <Account />

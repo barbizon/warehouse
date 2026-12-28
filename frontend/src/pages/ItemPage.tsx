@@ -13,9 +13,15 @@ import { fmtDate, fmtPrice, useAsync } from '../util'
 import { SiteCoupon } from '../components/SiteCoupon'
 import { JustPostedShare, ShareButtons } from '../components/ShareButton'
 import { shareText } from '../util'
+import { useState } from 'react'
+import { navigate } from '../router'
+import { useSession } from '../session'
+import { DeclineForm } from './admin/StoreRequests'
 
 export default function ItemPage({ id }: { id: string }) {
   const { t } = useI18n()
+  const superadmin = useSession().user?.role === 'superadmin'
+  const [takingDown, setTakingDown] = useState(false)
   const asked = useAsked()
   const { data: item, error, loading, reload } = useAsync(() => api.get<Item>(`/items/${id}`), [id])
   const cat = useCategories()
@@ -49,6 +55,9 @@ export default function ItemPage({ id }: { id: string }) {
           <ShareButtons kind="item" id={item.id} title={item.name} text={shareText(item.name, item.price != null && !sold ? fmtPrice(item.price, item.currency) : '', item.description)} />
           {!sold && item.site_discount > 0 && <SiteCoupon item={item} />}
           <WarehouseBox slug={item.warehouse_slug} name={item.warehouse_name} />
+          {superadmin && item.user_item && (takingDown
+            ? <DeclineForm url={`/platform/pending-items/${item.id}/decline`} onDone={() => navigate('/')} onCancel={() => setTakingDown(false)} />
+            : <button type="button" className="btn btn-sm btn-ghost" onClick={() => setTakingDown(true)}>{t('pending.takeDown')}</button>)}
         </div>
       </div>
       {item.questions_allowed && <RequestForm

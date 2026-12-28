@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { api } from '../../api'
+import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
-import type { PlanRequest, StoreApplication } from '../../types'
-import { fmtDate, useAction, useAsync } from '../../util'
+import type { Item, PlanRequest, StoreApplication } from '../../types'
+import { fmtDate, fmtPrice, useAction, useAsync } from '../../util'
 import { WarehouseLimitsEditor } from './LimitsEditor'
 import { PLAN_NAME } from './PlansTab'
 
 /** Decline with an optional reason; the tick decides whether the person who asked is told it. */
-function DeclineForm({ url, onDone, onCancel }: { url: string; onDone: () => void; onCancel: () => void }) {
+export function DeclineForm({ url, onDone, onCancel }: { url: string; onDone: () => void; onCancel: () => void }) {
   const { t } = useI18n()
   const [reason, setReason] = useState('')
   const [send, setSend] = useState(false)
@@ -114,6 +114,42 @@ function PlanRequestRow({ req, onDone }: { req: PlanRequest; onDone: () => void 
   )
 }
 
+/** A user's item waiting to be shown on the site. */
+function ItemRow({ item, onDone }: { item: Item; onDone: () => void }) {
+  const { t } = useI18n()
+  const act = useAction()
+  const [declining, setDeclining] = useState(false)
+  const approve = () => act.run(async () => {
+    await api.post(`/platform/pending-items/${item.id}/approve`)
+    onDone()
+  })
+  return (
+    <li className="inv-row inv-wrap store-req-row">
+      <span className="inv-thumb">{item.photo_urls[0] ? <img src={imageSrc(item.photo_urls[0])} alt="" /> : <span className="thumb-empty" aria-hidden="true" />}</span>
+      <div className="inv-main">
+        <strong>{item.name}</strong>
+        <span className="small">{t('pending.item')} · <bdi>{item.warehouse_name}</bdi> · <bdi>{fmtPrice(item.price, item.currency)}</bdi></span>
+        <span className="muted small">{fmtDate(item.created_at)}</span>
+      </div>
+      <div className="inv-more store-req">
+        {item.description && <p className="prewrap small" dir="auto">{item.description}</p>}
+        {item.photo_urls.length > 1 && (
+          <div className="pending-photos">{item.photo_urls.map(u => <a key={u} href={imageSrc(u)} target="_blank" rel="noreferrer"><img src={imageSrc(u)} alt="" /></a>)}</div>
+        )}
+        {declining ? (
+          <DeclineForm url={`/platform/pending-items/${item.id}/decline`} onDone={onDone} onCancel={() => setDeclining(false)} />
+        ) : (
+          <div className="form-actions">
+            <button type="button" className="btn btn-sm" disabled={act.busy} onClick={approve}>{t('planReq.approve')}</button>
+            <button type="button" className="btn btn-sm btn-ghost" disabled={act.busy} onClick={() => setDeclining(true)}>{t('storeReq.decline')}</button>
+          </div>
+        )}
+        <Msg error={act.error} />
+      </div>
+    </li>
+  )
+}
+
 /** One answered request: what was asked, the answer, when, and why if it was declined. */
 function HistoryRow({ name, what, status, at, note, reason, sent }: {
   name: string; what: ReactNode; status: string; at: string; note: string; reason: string; sent: boolean
@@ -174,16 +210,18 @@ function Waiting({ onChanged }: { onChanged: () => void }) {
   const { t } = useI18n()
   const apps = useAsync(() => api.get<StoreApplication[]>('/platform/store-applications'), [])
   const plans = useAsync(() => api.get<PlanRequest[]>('/platform/plan-requests'), [])
-  const error = apps.error || plans.error
-  const reload = () => { apps.reload(); plans.reload() }
-  if ((apps.loading && !apps.data) || (plans.loading && !plans.data)) return <Loading inline />
-  if (error || !apps.data || !plans.data) return <ErrorBox message={error} onRetry={reload} />
-  if (apps.data.length + plans.data.length === 0) return <Empty>{t('storeReq.none')}</Empty>
+  const items = useAsync(() => api.get<Item[]>('/platform/pending-items'), [])
+  const error = apps.error || plans.error || items.error
+  const reload = () => { apps.reload(); plans.reload(); items.reload() }
+  if ((apps.loading && !apps.data) || (plans.loading && !plans.data) || (items.loading && !items.data)) return <Loading inline />
+  if (error || !apps.data || !plans.data || !items.data) return <ErrorBox message={error} onRetry={reload} />
+  if (apps.data.length + plans.data.length + items.data.length === 0) return <Empty>{t('storeReq.none')}</Empty>
   const done = () => { reload(); onChanged() }
   return (
     <ul className="inv-list">
       {apps.data.map(a => <RequestRow key={a.id} app={a} onDone={done} />)}
       {plans.data.map(r => <PlanRequestRow key={r.id} req={r} onDone={done} />)}
+      {items.data.map(i => <ItemRow key={i.id} item={i} onDone={done} />)}
     </ul>
   )
 }

@@ -44,7 +44,7 @@ func (s *Server) platformDashboard(c *fiber.Ctx) error {
 		GREATEST((SELECT max(i.created_at) FROM inventory_items i WHERE i.warehouse_id=w.id),
 		         (SELECT max(e.created_at) FROM opening_events e WHERE e.warehouse_id=w.id)) AS last_post,
 		w.created_at
-		FROM warehouses w ORDER BY last_post DESC NULLS LAST, w.name`)
+		FROM warehouses w WHERE w.seller_id IS NULL ORDER BY last_post DESC NULLS LAST, w.name`)
 	if err != nil {
 		return err
 	}

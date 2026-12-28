@@ -13,6 +13,7 @@ import { setFavoritesUser, useFavorites } from '../favorites'
 import { PostWizard } from './PostWizard'
 import { SearchBar } from '../pages/Search'
 import { UploadOverlay } from './UploadOverlay'
+import { useMyItems } from '../seller'
 
 type Tab = { href: string; label: string; icon: ReactNode; active: boolean }
 
@@ -21,6 +22,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n()
   const { path } = useRoute()
   const [posting, setPosting] = useState(false)
+  // A user without a warehouse gets + while posting is open to users, and "My items" once they have any.
+  const mine = useMyItems(path).data
   const [searching, setSearching] = useState(false)
   useEffect(() => setSearching(false), [path])
   useEffect(() => {
@@ -59,14 +62,14 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         </span>
         <div className="top-actions">
-          {user?.role === 'owner' && user.warehouse_active !== false && (
+          {((user?.role === 'owner' && user.warehouse_active !== false) || mine?.open) && (
             <button type="button" className="me add" aria-label={t('post.add')} title={t('post.add')} onClick={() => setPosting(true)}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
           )}
-          <MeMenu unseen={unseen} />
+          <MeMenu unseen={unseen} myItems={!!mine && (mine.open || mine.items.length > 0)} />
         </div>
-        {posting && <PostWizard onClose={() => setPosting(false)} />}
+        {posting && <PostWizard sellerPhotos={user?.role === 'visitor' ? mine?.max_photos : undefined} onClose={() => setPosting(false)} />}
       </header>
       {searching && (
         <div className="float-search">
@@ -119,7 +122,7 @@ function useUnseenRequests(staff: boolean, path: string) {
   return n
 }
 
-function MeMenu({ unseen }: { unseen: number }) {
+function MeMenu({ unseen, myItems }: { unseen: number; myItems: boolean }) {
   const { user, signOut } = useSession()
   useEffect(() => setFavoritesUser(user?.id ?? null), [user?.id])
   const favCount = useFavorites().length
@@ -175,6 +178,7 @@ function MeMenu({ unseen }: { unseen: number }) {
                 <a role="menuitem" href="#/admin"><span className="me-ic"><GridIcon /></span>{t('nav.admin')}</a>
               </>
             )}
+            {user?.role === 'visitor' && myItems && <a role="menuitem" href="#/my-items"><span className="me-ic"><GridIcon /></span>{t('myItems.title')}</a>}
             {user?.role === 'visitor' && <a role="menuitem" href="#/requests"><span className="me-ic"><InboxIcon /></span>{t('nav.requests')}</a>}
             {user && <a role="menuitem" href="#/notifications"><span className="me-ic"><BellIcon /></span>{t('push.title')}</a>}
             {user && <a role="menuitem" href="#/account"><span className="me-ic"><GearIcon /></span>{t('nav.account')}</a>}

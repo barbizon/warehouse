@@ -1191,7 +1191,7 @@ func TestMyNotificationPrefs(t *testing.T) {
 	v := e.visitor("v@example.com")
 	var mine []myNotifySetting
 	e.do("GET", "/api/v1/me/notifications", v, nil, 200, &mine)
-	if len(mine) != 3 || mine[0].Kind != "new_sale" || !mine[0].Enabled || mine[1].SiteEnabled {
+	if len(mine) != 4 || mine[0].Kind != "new_sale" || !mine[0].Enabled || mine[1].SiteEnabled {
 		t.Fatalf("visitor defaults: %+v", mine)
 	}
 	e.do("PUT", "/api/v1/me/notifications/new_request", v, map[string]any{"enabled": false}, 404, nil) // not a visitor kind
@@ -1219,7 +1219,7 @@ func TestMyNotificationPrefs(t *testing.T) {
 	var staff []myNotifySetting
 	e.do("GET", "/api/v1/me/notifications", admin, nil, 200, &staff)
 	// The main admin is also a visitor and may own warehouses: admin, owner and visitor switches, in that order.
-	if len(staff) != 7 || staff[0].Kind != "warehouse_request" || staff[0].Group != "admin" || staff[5].Group != "visitor" {
+	if len(staff) != 8 || staff[0].Kind != "warehouse_request" || staff[0].Group != "admin" || staff[5].Group != "visitor" {
 		t.Fatalf("admin kinds: %+v", staff)
 	}
 	e.do("PUT", "/api/v1/me/notifications/warehouse_request", admin, map[string]any{"enabled": false}, 204, nil)
@@ -1676,35 +1676,85 @@ func TestDeclineReasonAndHistory(t *testing.T) {
 	}
 }
 
-func TestItemsOnly(t *testing.T) {
+func TestSalesAndItemsPerPlan(t *testing.T) {
 	e := newEnv(t)
 	admin := e.staffLogin("admin", "admin-password-123")
 	w, owner := e.warehouse(admin, "alpha")
 	url := "/api/v1/admin/warehouses/" + w.ID
 	sale := map[string]any{"title": "Yard", "status": "published", "starts_at": future(48)}
-	var live, draft Event
-	e.do("POST", url+"/events", owner, sale, 201, &live)
-	sale["status"] = "draft"
-	e.do("POST", url+"/events", owner, sale, 201, &draft)
-
-	e.do("PUT", "/api/v1/platform/sales", admin, map[string]bool{"sales": false}, 200, nil)
-	var usage warehouseLimits
-	e.do("GET", url+"/usage", owner, nil, 200, &usage)
-	if usage.SalesOpen {
-		t.Fatal("sales still allowed")
-	}
-	e.do("POST", url+"/events", owner, sale, 403, nil)
-	e.do("POST", url+"/events", admin, sale, 201, nil)
-	sale["status"] = "published"
-	e.do("PUT", url+"/events/"+draft.ID, owner, sale, 403, nil)
-	e.do("PUT", url+"/events/"+live.ID, owner, sale, 200, nil)
-	e.do("POST", url+"/items", owner, map[string]any{"name": "Lamp"}, 201, nil)
-
-	// Per plan: what a plan leaves out is refused for its warehouses.
-	e.do("PUT", "/api/v1/platform/sales", admin, map[string]bool{"sales": true}, 200, nil)
 	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"allow_sales": false, "allow_items": false}, 200, nil)
 	e.do("POST", url+"/events", owner, sale, 403, nil)
 	e.do("POST", url+"/items", owner, map[string]any{"name": "Clock"}, 403, nil)
 	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "basic"}, 200, nil)
 	e.do("POST", url+"/items", owner, map[string]any{"name": "Clock"}, 201, nil)
+}
+
+func TestUserItems(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	seller := e.visitor("seller@example.com")
+	buyer := e.visitor("buyer@example.com")
+	lamp := map[string]any{"name": "Lamp", "price": 20}
+
+	e.do("POST", "/api/v1/me/items", seller, lamp, 403, nil) // switched off
+	e.do("PUT", "/api/v1/platform/user_items", admin, map[string]bool{"user_items": true}, 200, nil)
+	var it Item
+	e.do("POST", "/api/v1/me/items", seller, lamp, 201, &it)
+	if it.Approval != "pending" {
+		t.Fatalf("approval = %q", it.Approval)
+	}
+
+	// Waiting: nowhere public, and the seller warehouse is in no warehouse list.
+	var list []Item
+	e.do("GET", "/api/v1/items", "", nil, 200, &list)
+	if len(list) != 0 {
+		t.Fatalf("pending item is public: %+v", list)
+	}
+	e.do("GET", "/api/v1/items/"+it.ID, "", nil, 404, nil)
+	e.do("POST", "/api/v1/requests", buyer, map[string]any{"item_id": it.ID, "description": "?"}, 404, nil)
+	var stores []Warehouse
+	e.do("GET", "/api/v1/warehouses", "", nil, 200, &stores)
+	e.do("GET", "/api/v1/platform/warehouses", admin, nil, 200, &stores)
+	if len(stores) != 0 {
+		t.Fatalf("seller warehouse is listed: %+v", stores)
+	}
+
+	var waiting []Item
+	e.do("GET", "/api/v1/platform/pending-items", admin, nil, 200, &waiting)
+	if len(waiting) != 1 {
+		t.Fatalf("waiting = %+v", waiting)
+	}
+	e.do("POST", "/api/v1/platform/pending-items/"+it.ID+"/approve", admin, nil, 204, nil)
+	e.do("GET", "/api/v1/items/"+it.ID, "", nil, 200, nil)
+
+	// A question reaches the seller, who answers; another user cannot.
+	var q ItemRequest
+	e.do("POST", "/api/v1/requests", buyer, map[string]any{"item_id": it.ID, "description": "Does it work?"}, 201, &q)
+	e.do("PUT", "/api/v1/me/items/questions/"+q.ID+"/reply", buyer, map[string]any{"message": "yes"}, 404, nil)
+	e.do("PUT", "/api/v1/me/items/questions/"+q.ID+"/reply", seller, map[string]any{"message": "Yes"}, 200, nil)
+	var mine myItems
+	e.do("GET", "/api/v1/me/items", seller, nil, 200, &mine)
+	if len(mine.Items) != 1 || len(mine.Questions) != 1 || len(mine.Questions[0].Replies) != 1 {
+		t.Fatalf("mine = %+v", mine)
+	}
+
+	// A price change stays live, a new name waits again; a decline shows its reason only when sent.
+	lamp["price"] = 15
+	e.do("PUT", "/api/v1/me/items/"+it.ID, seller, lamp, 200, &it)
+	if it.Approval != "approved" {
+		t.Fatalf("after price change: %q", it.Approval)
+	}
+	lamp["name"] = "Brass lamp"
+	e.do("PUT", "/api/v1/me/items/"+it.ID, seller, lamp, 200, &it)
+	if it.Approval != "pending" {
+		t.Fatalf("after rename: %q", it.Approval)
+	}
+	e.do("POST", "/api/v1/platform/pending-items/"+it.ID+"/decline", admin, map[string]any{"reason": "No photo", "send_reason": true}, 204, nil)
+	e.do("GET", "/api/v1/me/items", seller, nil, 200, &mine)
+	if mine.Items[0].Approval != "declined" || mine.Items[0].DeclineReason != "No photo" {
+		t.Fatalf("declined = %+v", mine.Items[0])
+	}
+	e.do("GET", "/api/v1/items/"+it.ID, "", nil, 404, nil)
+	e.do("DELETE", "/api/v1/me/items/"+it.ID, buyer, nil, 404, nil)
+	e.do("DELETE", "/api/v1/me/items/"+it.ID, seller, nil, 204, nil)
 }

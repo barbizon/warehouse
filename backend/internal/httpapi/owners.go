@@ -199,6 +199,19 @@ func (s *Server) approveStoreApplication(c *fiber.Ctx) error {
 		VALUES($1,$2,$3,'owner',$4,$5) RETURNING id::text`, email, display, hash, warehouseID, avatar).Scan(&staffID); err != nil {
 		return err
 	}
+	// Items posted before opening a warehouse move into it.
+	for _, q := range []string{
+		`UPDATE inventory_items SET warehouse_id=$2 WHERE warehouse_id=(SELECT id FROM warehouses WHERE seller_id=$1)`,
+		`UPDATE item_requests SET warehouse_id=$2 WHERE warehouse_id=(SELECT id FROM warehouses WHERE seller_id=$1)`,
+		`UPDATE request_replies SET warehouse_id=$2 WHERE warehouse_id=(SELECT id FROM warehouses WHERE seller_id=$1)`,
+	} {
+		if _, err = tx.Exec(ctx, q, visitorID, warehouseID); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM warehouses WHERE seller_id=$1`, visitorID); err != nil {
+		return err
+	}
 	// The visitor row becomes the owner's hidden visitor profile: sign-in now finds the owner account.
 	if _, err = tx.Exec(ctx, `INSERT INTO staff_warehouses(staff_id, warehouse_id) VALUES($1,$2)`, staffID, warehouseID); err != nil {
 		return err
