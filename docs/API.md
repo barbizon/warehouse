@@ -130,6 +130,35 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 | PUT | `/platform/staff/:id/password` | `{password}` | 204 |
 | DELETE | `/platform/staff/:id` | — | 204 (owners only) |
 
+## Business switch, plans and requests
+
+With Business off (the default) an owner asks for more quota; with it on, for a plan upgrade or a custom plan.
+
+```ts
+type PlanPeriod = { months: 1|3|6|12; price: number }   // price is a month
+type PlanDef = { key: 'free'|'basic'|'pro'; price: number; max_active_items: number; max_active_sales: number;
+  items_per_month: number; sales_per_month: number; photos_per_post: number; max_warehouses: number;
+  hours: boolean; notify: boolean; standing: boolean; periods: PlanPeriod[] }
+type PlanRequest = { id: string; warehouse_id: string; warehouse_name: string; warehouse_slug: string;
+  kind: 'quota'|'plan'|'custom'; plan: string|null; months: number|null; price: number|null;
+  limit_key: ''|'max_active_items'|'max_active_sales'|'items_per_month'|'sales_per_month'|'photos_per_post'|'max_warehouses';
+  note: string; status: 'pending'|'approved'|'declined'; created_at: string; decided_at: string|null }
+```
+
+| Method | Path | Body | Result |
+|---|---|---|---|
+| GET | `/admin/warehouses/:wid/usage` | — | Limits and usage, plus `business`, `plan_months`, `plan_until`, `request` (latest `PlanRequest` while pending or declined, else `null`) and `offers` (`PlanDef[]` above the current plan; `[]` with Business off). `GET /platform/warehouses/:id/limits` returns the same |
+| POST | `/admin/warehouses/:wid/plan-request` | `{kind, plan?, months?, limit_key?, note?}` (owner only; `quota` with Business off, `plan`/`custom` with it on; note ≤ 1000) | 201 `PlanRequest`; one waiting per warehouse (409); queues a push to the main admin |
+| GET | `/platform/business` | — | `{business}` |
+| PUT | `/platform/business` | `{business: boolean}` | `{business}` |
+| GET | `/platform/plan-defs` | — | `PlanDef[]` |
+| PUT | `/platform/plan-defs/:key` | `PlanDef` (at least one period; `price` is set from the shortest one) | `PlanDef` |
+| GET | `/platform/plan-requests` | — | pending `PlanRequest[]`, oldest first |
+| POST | `/platform/plan-requests/:id/approve` | — | 204 (`plan` requests only): moves the warehouse to the plan and period; queues a push to the owner |
+| POST | `/platform/plan-requests/:id/decline` | — | 204; queues a push to the owner |
+
+`PUT /platform/warehouses/:id/limits` marks a waiting `quota` or `custom` request approved. `PATCH /platform/warehouses/:id/plan` clears `plan_months` and `plan_until`.
+
 ## Push payload (what the service worker receives)
 
 `{"title": string, "body": string, "url": string}` — `url` is a frontend hash route such as `/#/requests`.

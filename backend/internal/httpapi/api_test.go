@@ -996,7 +996,7 @@ func TestPlanDefsCopyOnMove(t *testing.T) {
 	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 403, nil)
 
 	// Raising the plan raises the warehouse; lowering it or a new price does not touch the warehouse.
-	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"price": 9, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "max_warehouses": 1, "hours": true, "notify": false}, 200, nil)
+	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"periods": []PlanPeriod{{Months: 1, Price: 9}}, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "max_warehouses": 1, "hours": true, "notify": false}, 200, nil)
 	e.do("GET", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, nil, 200, &l)
 	if l.Limits.ItemsPerMonth != 9 || l.Limits.MaxActiveItems != 5 || l.Limits.PhotosPerPost != 2 || !l.AllowHours || l.AllowNotify || l.Price == nil || *l.Price != 0 {
 		t.Fatalf("plan edit: %+v", l)
@@ -1219,7 +1219,7 @@ func TestMyNotificationPrefs(t *testing.T) {
 	var staff []myNotifySetting
 	e.do("GET", "/api/v1/me/notifications", admin, nil, 200, &staff)
 	// The main admin is also a visitor and may own warehouses: admin, owner and visitor switches, in that order.
-	if len(staff) != 6 || staff[0].Kind != "warehouse_request" || staff[0].Group != "admin" || staff[5].Group != "visitor" {
+	if len(staff) != 7 || staff[0].Kind != "warehouse_request" || staff[0].Group != "admin" || staff[5].Group != "visitor" {
 		t.Fatalf("admin kinds: %+v", staff)
 	}
 	e.do("PUT", "/api/v1/me/notifications/warehouse_request", admin, map[string]any{"enabled": false}, 204, nil)
@@ -1482,5 +1482,163 @@ func TestPlatformDashboard(t *testing.T) {
 	e.do("GET", "/api/v1/platform/dashboard", admin, nil, 200, &d)
 	if d.QuietDays != 14 {
 		t.Fatalf("quiet days not saved: %d", d.QuietDays)
+	}
+}
+
+// jobs counts the queued pushes of one staff account that open url.
+func (e *env) jobs(email, url string) int {
+	e.t.Helper()
+	var n int
+	if err := e.pool.QueryRow(context.Background(), `SELECT count(*) FROM notification_jobs j JOIN staff_accounts s ON s.id=j.staff_id
+		WHERE s.username=$1 AND j.payload->>'url'=$2`, email, url).Scan(&n); err != nil {
+		e.t.Fatal(err)
+	}
+	return n
+}
+
+func TestQuotaRequests(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	ask := "/api/v1/admin/warehouses/" + w.ID + "/plan-request"
+	usage := "/api/v1/admin/warehouses/" + w.ID + "/usage"
+	limits := "/api/v1/platform/warehouses/" + w.ID + "/limits"
+
+	var u warehouseLimits
+	e.do("GET", usage, owner, nil, 200, &u)
+	if u.Business || u.Request != nil || u.Offers == nil || len(u.Offers) != 0 {
+		t.Fatalf("usage with business off: %+v", u)
+	}
+	e.do("POST", ask, admin, map[string]any{"kind": "quota"}, 403, nil)
+	e.do("POST", ask, owner, map[string]any{"kind": "custom"}, 400, nil)
+	e.do("POST", ask, owner, map[string]any{"kind": "plan", "plan": "pro", "months": 1}, 400, nil)
+	e.do("POST", ask, owner, map[string]any{"kind": "quota", "limit_key": "nope"}, 400, nil)
+
+	var r PlanRequest
+	e.do("POST", ask, owner, map[string]any{"kind": "quota", "limit_key": "items_per_month", "note": " more please "}, 201, &r)
+	if r.Status != "pending" || r.Note != "more please" || r.LimitKey != "items_per_month" || r.WarehouseSlug != "alpha" || r.Plan != nil || r.Price != nil {
+		t.Fatalf("request: %+v", r)
+	}
+	e.do("POST", ask, owner, map[string]any{"kind": "quota"}, 409, nil)
+	if n := e.jobs("admin", "/#/admin?tab=warehouses"); n != 1 {
+		t.Fatalf("admin pushes = %d", n)
+	}
+	var list []PlanRequest
+	e.do("GET", "/api/v1/platform/plan-requests", owner, nil, 403, nil)
+	e.do("GET", "/api/v1/platform/plan-requests", admin, nil, 200, &list)
+	if len(list) != 1 || list[0].ID != r.ID {
+		t.Fatalf("pending: %+v", list)
+	}
+	one := "/api/v1/platform/plan-requests/" + r.ID
+	e.do("POST", one+"/approve", admin, nil, 400, nil) // answered by setting limits, not approved
+	e.do("POST", one+"/decline", admin, nil, 204, nil)
+	e.do("POST", one+"/decline", admin, nil, 404, nil)
+	e.do("GET", usage, owner, nil, 200, &u)
+	if u.Request == nil || u.Request.Status != "declined" || u.Request.DecidedAt == nil {
+		t.Fatalf("declined: %+v", u.Request)
+	}
+
+	// Saving the warehouse's limits closes the waiting request.
+	e.do("POST", ask, owner, map[string]any{"kind": "quota"}, 201, &r)
+	e.do("PUT", limits, admin, map[string]any{"items_per_month": 500}, 200, &u)
+	if u.Request != nil {
+		t.Fatalf("after limits save: %+v", u.Request)
+	}
+	var status string
+	if err := e.pool.QueryRow(context.Background(), `SELECT status FROM plan_requests WHERE id=$1`, r.ID).Scan(&status); err != nil || status != "approved" {
+		t.Fatalf("status %q %v", status, err)
+	}
+	if n := e.jobs("alpha-owner@example.com", "/#/admin"); n != 2 {
+		t.Fatalf("owner pushes = %d, want 2", n)
+	}
+
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/trusted", admin, map[string]bool{"trusted": true}, 200, nil)
+	e.do("POST", ask, owner, map[string]any{"kind": "quota"}, 403, nil)
+}
+
+func TestPlanUpgradeRequests(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	plan := "/api/v1/platform/warehouses/" + w.ID + "/plan"
+	e.do("PATCH", plan, admin, map[string]any{"plan": "free"}, 200, nil)
+	ask := "/api/v1/admin/warehouses/" + w.ID + "/plan-request"
+	usage := "/api/v1/admin/warehouses/" + w.ID + "/usage"
+
+	var b struct {
+		Business bool `json:"business"`
+	}
+	e.do("PUT", "/api/v1/platform/business", owner, map[string]bool{"business": true}, 403, nil)
+	e.do("PUT", "/api/v1/platform/business", admin, map[string]bool{"business": true}, 200, &b)
+	e.do("GET", "/api/v1/platform/business", admin, nil, 200, &b)
+	if !b.Business {
+		t.Fatal("business not on")
+	}
+
+	// Periods: at least one; the plan's price follows the 1-month one, else the shortest.
+	var defs []PlanDef
+	e.do("GET", "/api/v1/platform/plan-defs", admin, nil, 200, &defs)
+	if len(defs[1].Periods) != 1 || defs[1].Periods[0] != (PlanPeriod{Months: 1, Price: 29}) {
+		t.Fatalf("seeded periods: %+v", defs[1])
+	}
+	pro := defs[2]
+	def := "/api/v1/platform/plan-defs/pro"
+	pro.Periods = []PlanPeriod{}
+	e.do("PUT", def, admin, pro, 400, nil)
+	pro.Periods = []PlanPeriod{{Months: 2, Price: 1}}
+	e.do("PUT", def, admin, pro, 400, nil)
+	pro.Periods = []PlanPeriod{{Months: 12, Price: 50}, {Months: 3, Price: 70}}
+	var saved PlanDef
+	e.do("PUT", def, admin, pro, 200, &saved)
+	e.do("GET", "/api/v1/platform/plan-defs", admin, nil, 200, &defs)
+	if saved.Price != 70 || defs[2].Price != 70 || len(defs[2].Periods) != 2 || defs[2].Periods[0].Months != 3 {
+		t.Fatalf("saved periods: %+v", defs[2])
+	}
+
+	var u warehouseLimits
+	e.do("GET", usage, owner, nil, 200, &u)
+	if !u.Business || len(u.Offers) != 2 || u.Offers[0].Key != "basic" || u.Offers[1].Key != "pro" || u.PlanUntil != nil {
+		t.Fatalf("offers on free: %+v", u)
+	}
+	e.do("POST", ask, owner, map[string]any{"kind": "quota"}, 400, nil)
+	e.do("POST", ask, owner, map[string]any{"kind": "plan", "plan": "free", "months": 1}, 400, nil)
+	e.do("POST", ask, owner, map[string]any{"kind": "plan", "plan": "pro", "months": 1}, 400, nil)
+
+	var r PlanRequest
+	e.do("POST", ask, owner, map[string]any{"kind": "plan", "plan": "pro", "months": 12}, 201, &r)
+	if r.Plan == nil || *r.Plan != "pro" || r.Months == nil || *r.Months != 12 || r.Price == nil || *r.Price != 50 {
+		t.Fatalf("request: %+v", r)
+	}
+	// Saving limits leaves a plan request waiting.
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"items_per_month": 6}, 200, &u)
+	if u.Request == nil || u.Request.Status != "pending" {
+		t.Fatalf("plan request after limits save: %+v", u.Request)
+	}
+	one := "/api/v1/platform/plan-requests/" + r.ID
+	e.do("POST", one+"/approve", owner, nil, 403, nil)
+	e.do("POST", one+"/approve", admin, nil, 204, nil)
+	e.do("POST", one+"/approve", admin, nil, 404, nil)
+	e.do("POST", one+"/decline", admin, nil, 404, nil)
+	e.do("GET", usage, owner, nil, 200, &u)
+	if u.Plan == nil || *u.Plan != "pro" || u.Price == nil || *u.Price != 50 || u.Limits.ItemsPerMonth != 150 || u.Request != nil || len(u.Offers) != 0 {
+		t.Fatalf("after approval: %+v", u)
+	}
+	if u.PlanMonths == nil || *u.PlanMonths != 12 || u.PlanUntil == nil || u.PlanUntil.Before(time.Now().AddDate(0, 11, 0)) {
+		t.Fatalf("period: %v %v", u.PlanMonths, u.PlanUntil)
+	}
+	if n := e.jobs("alpha-owner@example.com", "/#/admin"); n != 1 {
+		t.Fatalf("owner pushes = %d, want 1", n)
+	}
+
+	// Moving the plan by hand ends the period; a custom plan is offered every paid plan.
+	e.do("PATCH", plan, admin, map[string]any{"plan": "custom"}, 200, nil)
+	e.do("GET", usage, owner, nil, 200, &u)
+	if u.PlanMonths != nil || u.PlanUntil != nil || len(u.Offers) != 2 {
+		t.Fatalf("after manual move: %+v", u)
+	}
+	e.do("POST", ask, owner, map[string]any{"kind": "custom", "note": "a bigger one"}, 201, &r)
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"items_per_month": 900}, 200, &u)
+	if u.Request != nil {
+		t.Fatalf("custom request after limits save: %+v", u.Request)
 	}
 }

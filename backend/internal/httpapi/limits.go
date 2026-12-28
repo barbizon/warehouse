@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -51,6 +52,12 @@ type warehouseLimits struct {
 	Overrides     LimitOverrides `json:"overrides"`
 	Limits        Limits         `json:"limits"`
 	Used          Usage          `json:"used"`
+	PlanMonths    *int           `json:"plan_months"`
+	PlanUntil     *time.Time     `json:"plan_until"`
+	// Filled by usageView only.
+	Business bool         `json:"business"`
+	Request  *PlanRequest `json:"request"`
+	Offers   []PlanDef    `json:"offers"`
 }
 
 // A sale counts as active while it is published and not over; months follow Israel time.
@@ -69,11 +76,13 @@ func (s *Server) loadLimits(ctx context.Context, wid string) (warehouseLimits, e
 		(SELECT count(*) FROM inventory_items WHERE warehouse_id=w.id AND `+thisMonthCond+`),
 		(SELECT count(*) FROM opening_events WHERE warehouse_id=w.id AND `+thisMonthCond+`),
 		(SELECT COALESCE(max(n), 0) FROM (SELECT count(*) n FROM staff_warehouses x
-			WHERE x.staff_id IN (SELECT staff_id FROM staff_warehouses WHERE warehouse_id=w.id) GROUP BY x.staff_id) t)
+			WHERE x.staff_id IN (SELECT staff_id FROM staff_warehouses WHERE warehouse_id=w.id) GROUP BY x.staff_id) t),
+		w.plan_months, w.plan_until
 		FROM warehouses w, platform_limits p WHERE w.id=$1`, wid).Scan(&l.Trusted, &l.Plan, &l.Price, &l.AllowHours, &l.AllowNotify, &l.AllowStanding,
 		&l.Defaults.MaxActiveItems, &l.Defaults.MaxActiveSales, &l.Defaults.ItemsPerMonth, &l.Defaults.SalesPerMonth, &l.Defaults.PhotosPerPost, &l.Defaults.MaxWarehouses,
 		&l.Overrides.MaxActiveItems, &l.Overrides.MaxActiveSales, &l.Overrides.ItemsPerMonth, &l.Overrides.SalesPerMonth, &l.Overrides.PhotosPerPost, &l.Overrides.MaxWarehouses,
-		&l.Used.ActiveItems, &l.Used.ActiveSales, &l.Used.ItemsMonth, &l.Used.SalesMonth, &l.Used.Warehouses)
+		&l.Used.ActiveItems, &l.Used.ActiveSales, &l.Used.ItemsMonth, &l.Used.SalesMonth, &l.Used.Warehouses,
+		&l.PlanMonths, &l.PlanUntil)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return l, fiber.NewError(404, "warehouse not found")
 	}
@@ -127,7 +136,7 @@ func (s *Server) checkLimits(c *fiber.Ctx, sale, newPost, becomesActive bool) er
 
 // warehouseUsage: limits and usage for the warehouse's own admin pages.
 func (s *Server) warehouseUsage(c *fiber.Ctx) error {
-	l, err := s.loadLimits(c.UserContext(), scopedWarehouse(c))
+	l, err := s.usageView(c.UserContext(), scopedWarehouse(c))
 	if err != nil {
 		return err
 	}
@@ -158,7 +167,7 @@ func (s *Server) platformWarehouseLimits(c *fiber.Ctx) error {
 	if !isUUID(id) {
 		return fiber.NewError(404, "warehouse not found")
 	}
-	l, err := s.loadLimits(c.UserContext(), id)
+	l, err := s.usageView(c.UserContext(), id)
 	if err != nil {
 		return err
 	}
@@ -206,6 +215,9 @@ func (s *Server) setWarehouseLimits(c *fiber.Ctx) error {
 	}
 	if tag.RowsAffected() == 0 {
 		return fiber.NewError(404, "warehouse not found")
+	}
+	if err := s.closeQuotaRequest(c.UserContext(), id); err != nil {
+		return err
 	}
 	return s.platformWarehouseLimits(c)
 }
@@ -358,6 +370,16 @@ func (s *Server) warehousePlans(c *fiber.Ctx) error {
 	return c.JSON(list)
 }
 
+// movePlanSQL moves warehouse $1 to plan $2. Moving to a plan copies its current values onto the warehouse;
+// "custom" and "no plan" keep what it has. Any earlier period ends.
+const movePlanSQL = `UPDATE warehouses w SET plan=$2, plan_months=NULL, plan_until=NULL,
+	max_active_items=COALESCE(p.max_active_items, w.max_active_items), max_active_sales=COALESCE(p.max_active_sales, w.max_active_sales),
+	items_per_month=COALESCE(p.items_per_month, w.items_per_month), sales_per_month=COALESCE(p.sales_per_month, w.sales_per_month),
+	photos_per_post=COALESCE(p.photos_per_post, w.photos_per_post), price=COALESCE(p.price, w.price), allow_hours=COALESCE(p.hours, w.allow_hours), allow_notify=COALESCE(p.notify, w.allow_notify), allow_standing=COALESCE(p.standing, w.allow_standing),
+	max_warehouses=COALESCE(p.max_warehouses, w.max_warehouses)
+	FROM (SELECT 1) one LEFT JOIN plans p ON p.key=$2
+	WHERE w.id=$1 RETURNING w.id::text, w.plan`
+
 // PATCH /platform/warehouses/:id/plan  {"plan": "basic"} or {"plan": null}
 func (s *Server) setWarehousePlan(c *fiber.Ctx) error {
 	id := c.Params("id")
@@ -373,15 +395,8 @@ func (s *Server) setWarehousePlan(c *fiber.Ctx) error {
 	if in.Plan != nil && !planNames[*in.Plan] {
 		return badRequest("choose a plan")
 	}
-	// Moving to a plan copies its current values onto the warehouse; "custom" and "no plan" keep what it has.
 	var out warehousePlan
-	err := s.db.QueryRow(c.UserContext(), `UPDATE warehouses w SET plan=$2,
-		max_active_items=COALESCE(p.max_active_items, w.max_active_items), max_active_sales=COALESCE(p.max_active_sales, w.max_active_sales),
-		items_per_month=COALESCE(p.items_per_month, w.items_per_month), sales_per_month=COALESCE(p.sales_per_month, w.sales_per_month),
-		photos_per_post=COALESCE(p.photos_per_post, w.photos_per_post), price=COALESCE(p.price, w.price), allow_hours=COALESCE(p.hours, w.allow_hours), allow_notify=COALESCE(p.notify, w.allow_notify), allow_standing=COALESCE(p.standing, w.allow_standing),
-		max_warehouses=COALESCE(p.max_warehouses, w.max_warehouses)
-		FROM (SELECT 1) one LEFT JOIN plans p ON p.key=$2
-		WHERE w.id=$1 RETURNING w.id::text, w.plan`, id, in.Plan).Scan(&out.WarehouseID, &out.Plan)
+	err := s.db.QueryRow(c.UserContext(), movePlanSQL, id, in.Plan).Scan(&out.WarehouseID, &out.Plan)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fiber.NewError(404, "warehouse not found")
 	}
@@ -399,24 +414,39 @@ type PlanDef struct {
 	Hours    bool `json:"hours"`
 	Notify   bool `json:"notify"`
 	Standing bool `json:"standing"`
+	// Periods the plan is offered for, shortest first.
+	Periods []PlanPeriod `json:"periods"`
 }
 
-// GET /platform/plan-defs
-func (s *Server) planDefs(c *fiber.Ctx) error {
-	rows, err := s.db.Query(c.UserContext(), `SELECT key, price, max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, max_warehouses, hours, notify, standing FROM plans ORDER BY sort`)
+// PlanPeriod is one period a plan is offered for; Price is a month.
+type PlanPeriod struct {
+	Months int `json:"months"`
+	Price  int `json:"price"`
+}
+
+func (s *Server) loadPlanDefs(ctx context.Context) ([]PlanDef, error) {
+	rows, err := s.db.Query(ctx, `SELECT key, price, max_active_items, max_active_sales, items_per_month, sales_per_month, photos_per_post, max_warehouses, hours, notify, standing,
+		(SELECT COALESCE(json_agg(json_build_object('months', months, 'price', price) ORDER BY months), '[]'::json) FROM plan_periods WHERE plan_key=plans.key)
+		FROM plans ORDER BY sort`)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
 	out := []PlanDef{}
 	for rows.Next() {
 		var p PlanDef
-		if err := rows.Scan(&p.Key, &p.Price, &p.MaxActiveItems, &p.MaxActiveSales, &p.ItemsPerMonth, &p.SalesPerMonth, &p.PhotosPerPost, &p.MaxWarehouses, &p.Hours, &p.Notify, &p.Standing); err != nil {
-			return err
+		if err := rows.Scan(&p.Key, &p.Price, &p.MaxActiveItems, &p.MaxActiveSales, &p.ItemsPerMonth, &p.SalesPerMonth, &p.PhotosPerPost, &p.MaxWarehouses, &p.Hours, &p.Notify, &p.Standing, &p.Periods); err != nil {
+			return nil, err
 		}
 		out = append(out, p)
 	}
-	if err := rows.Err(); err != nil {
+	return out, rows.Err()
+}
+
+// GET /platform/plan-defs
+func (s *Server) planDefs(c *fiber.Ctx) error {
+	out, err := s.loadPlanDefs(c.UserContext())
+	if err != nil {
 		return err
 	}
 	return c.JSON(out)
@@ -431,11 +461,28 @@ func (s *Server) setPlanDef(c *fiber.Ctx) error {
 	if err := validLimits(in.Limits); err != nil {
 		return err
 	}
-	if in.Price < 0 || in.Price > 100000 {
-		return badRequest("the price must be from 0 to 100000")
+	if len(in.Periods) == 0 {
+		return badRequest("choose at least one period")
 	}
+	for _, p := range in.Periods {
+		if p.Months != 1 && p.Months != 3 && p.Months != 6 && p.Months != 12 {
+			return badRequest("choose a period")
+		}
+		if p.Price < 0 || p.Price > 100000 {
+			return badRequest("the price must be from 0 to 100000")
+		}
+	}
+	// The plan's own price is the 1-month one, or that of the shortest period on offer.
+	slices.SortFunc(in.Periods, func(a, b PlanPeriod) int { return a.Months - b.Months })
+	in.Price = in.Periods[0].Price
 	in.Key = c.Params("key")
-	tag, err := s.db.Exec(c.UserContext(), `UPDATE plans SET price=$2, max_active_items=$3, max_active_sales=$4, items_per_month=$5, sales_per_month=$6, photos_per_post=$7, hours=$8, notify=$9, max_warehouses=$10, standing=$11 WHERE key=$1`,
+	ctx := c.UserContext()
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `UPDATE plans SET price=$2, max_active_items=$3, max_active_sales=$4, items_per_month=$5, sales_per_month=$6, photos_per_post=$7, hours=$8, notify=$9, max_warehouses=$10, standing=$11 WHERE key=$1`,
 		in.Key, in.Price, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.Hours, in.Notify, in.MaxWarehouses, in.Standing)
 	if err != nil {
 		return err
@@ -443,13 +490,24 @@ func (s *Server) setPlanDef(c *fiber.Ctx) error {
 	if tag.RowsAffected() == 0 {
 		return fiber.NewError(404, "plan not found")
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM plan_periods WHERE plan_key=$1`, in.Key); err != nil {
+		return err
+	}
+	for _, p := range in.Periods {
+		if _, err := tx.Exec(ctx, `INSERT INTO plan_periods(plan_key, months, price) VALUES($1,$2,$3)`, in.Key, p.Months, p.Price); err != nil {
+			return err
+		}
+	}
 	// Warehouses on the plan get any limit raised or feature added; nothing is taken away and their price stays.
-	if _, err := s.db.Exec(c.UserContext(), `UPDATE warehouses SET
+	if _, err := tx.Exec(ctx, `UPDATE warehouses SET
 		max_active_items=GREATEST(max_active_items, $2), max_active_sales=GREATEST(max_active_sales, $3),
 		items_per_month=GREATEST(items_per_month, $4), sales_per_month=GREATEST(sales_per_month, $5),
 		photos_per_post=GREATEST(photos_per_post, $6), allow_hours=allow_hours OR $7, allow_notify=allow_notify OR $8,
 		max_warehouses=GREATEST(max_warehouses, $9), allow_standing=allow_standing OR $10
 		WHERE plan=$1`, in.Key, in.MaxActiveItems, in.MaxActiveSales, in.ItemsPerMonth, in.SalesPerMonth, in.PhotosPerPost, in.Hours, in.Notify, in.MaxWarehouses, in.Standing); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
 	return c.JSON(in)

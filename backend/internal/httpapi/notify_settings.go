@@ -8,7 +8,7 @@ import (
 )
 
 // Kinds of push notification the main admin can switch off site-wide (the device test is always allowed).
-var notifyKinds = []string{"new_sale", "new_item", "new_request", "item_question", "request_reply", "warehouse_request", "warehouse_approved"}
+var notifyKinds = []string{"new_sale", "new_item", "new_request", "item_question", "request_reply", "warehouse_request", "warehouse_approved", "plan_request", "plan_request_decided"}
 
 // notifyOn: whether this kind is allowed. A kind with no setting is on; a failed lookup also lets it through.
 func (s *Server) notifyOn(ctx context.Context, kind string) bool {
@@ -86,14 +86,15 @@ func (s *Server) warehouseFollowers(ctx context.Context, warehouseID string) ([]
 // admin are also visitors (they follow other warehouses and ask questions), so they get the visitor kinds too.
 var kindsByRole = map[string][]string{
 	roleVisitor:    {"new_sale", "new_item", "request_reply"},
-	roleOwner:      {"new_request", "item_question", "new_sale", "new_item", "request_reply"},
-	roleSuperadmin: {"warehouse_request", "new_request", "item_question", "new_sale", "new_item", "request_reply"},
+	roleOwner:      {"new_request", "item_question", "plan_request_decided", "new_sale", "new_item", "request_reply"},
+	roleSuperadmin: {"warehouse_request", "plan_request", "new_request", "item_question", "new_sale", "new_item", "request_reply"},
 }
 
 // kindGroup: which hat a notification belongs to, for grouping the switches.
 var kindGroup = map[string]string{
 	"new_sale": "visitor", "new_item": "visitor", "request_reply": "visitor",
 	"new_request": "owner", "item_question": "owner", "warehouse_request": "admin",
+	"plan_request_decided": "owner", "plan_request": "admin",
 }
 
 type myNotifySetting struct {
