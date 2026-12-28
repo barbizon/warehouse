@@ -215,6 +215,14 @@ em { font-style: normal; }
 .form.inline-form { max-width: none; }
 .form.panel { margin: 1.5rem 0; }
 .inline-form { margin-top: 10px; }
+/* Wide screens: short fields two to a row; long ones, photos, maps and buttons take the whole row. */
+@media (min-width: 720px) {
+  .form.cols { max-width: none; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .form.cols > * { grid-column: 1 / -1; }
+  .form.cols > .field:not(:has(textarea, input[type='file'])), .form.cols > .check, .form.cols > .profile-logo { grid-column: auto; }
+  .form.cols.lead > label.field:first-of-type { grid-column: 1 / -1; }
+  .form.cols > .btn { justify-self: start; }
+}
 .field { display: grid; gap: 4px; margin: 0; font-size: .85rem; align-content: start; }
 .field-label { font-weight: 600; }
 .field-hint { font-size: .8rem; color: var(--ink-soft); }

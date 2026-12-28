@@ -74,16 +74,10 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
   }
 
   return (
-    <form className="form panel" onSubmit={submit} noValidate>
+    <form className="form panel cols" onSubmit={submit} noValidate>
       <h3>{event ? t('openings.edit') : copyOf ? t('openings.repeatTitle') : t('openings.new')}</h3>
       {copyOf && <p className="muted small">{t('openings.repeatHint')}</p>}
       <Field label={t('common.title')}><input value={title} onChange={e => setTitle(e.target.value)} /></Field>
-      <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
-      <div className="two">
-        <Field label={t('openings.starts')}><input type="datetime-local" value={starts} onChange={e => setStarts(e.target.value)} /></Field>
-        <Field label={t('openings.ends')}><input type="datetime-local" value={ends} onChange={e => setEnds(e.target.value)} /></Field>
-      </div>
-      {canStanding && <p className="muted small field-note">{t('sale.datesOptional')}</p>}
       <Field label={t('common.status')}>
         <select value={status} onChange={e => setStatus(e.target.value as EventStatus)}>
           <option value="draft">{t('openings.draft')}</option>
@@ -91,6 +85,12 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
           <option value="cancelled">{t('openings.cancelled')}</option>
         </select>
       </Field>
+      <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
+      <div className="two">
+        <Field label={t('openings.starts')}><input type="datetime-local" value={starts} onChange={e => setStarts(e.target.value)} /></Field>
+        <Field label={t('openings.ends')}><input type="datetime-local" value={ends} onChange={e => setEnds(e.target.value)} /></Field>
+      </div>
+      {canStanding && <p className="muted small field-note">{t('sale.datesOptional')}</p>}
       <MapPicker value={place} onChange={setPlace} />
       <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} max={maxPhotos} onMore={morePhotos} />
       <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>

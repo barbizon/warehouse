@@ -101,7 +101,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
   return (
     <section aria-label={t('platform.warehouses')}>
       {!adding && <Msg ok={create.ok} />}
-      {adding && <form className="form panel" onSubmit={submit} noValidate>
+      {adding && <form className="form panel cols lead" onSubmit={submit} noValidate>
         <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
         <Field label={t('common.tagline')}><input value={tagline} onChange={e => setTagline(e.target.value)} /></Field>
         <Field label={t('common.address')}><input value={address} onChange={e => setAddress(e.target.value)} /></Field>
@@ -262,7 +262,7 @@ function StaffSection({ warehouses, adding, setAdding }: { warehouses: Warehouse
   return (
     <section aria-label={t('platform.staff')}>
       {!adding && <Msg ok={create.ok} />}
-      {adding && <form className="form panel" onSubmit={submit} noValidate>
+      {adding && <form className="form panel cols lead" onSubmit={submit} noValidate>
         <Field label={t('common.email')}><input type="email" dir="ltr" autoCapitalize="none" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></Field>
         <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
         <Field label={t('common.password')} hint={t('account.atLeast', { min: 10 })}><PasswordInput autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>

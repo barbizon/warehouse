@@ -31,7 +31,7 @@ function ProfileForm({ w, wid, onSaved }: { w: Warehouse; wid: string; onSaved?:
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
+    <form className="form cols" onSubmit={submit} noValidate>
       <div className="profile-logo">
         <LogoUpload url={logo} onPicked={setLogo} />
         <span className="profile-logo-text">

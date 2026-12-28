@@ -47,7 +47,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
   }
 
   return (
-    <form className="form panel" onSubmit={submit} noValidate>
+    <form className="form panel cols lead" onSubmit={submit} noValidate>
       <h3>{item ? t('inventory.edit') : t('inventory.new')}</h3>
       <Field label={t('common.name')}><input value={name} onChange={e => setName(e.target.value)} /></Field>
       <Field label={t('common.category')}>
@@ -56,11 +56,11 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
                       {cat.list.map(c => <option key={c.slug} value={c.slug}>{cat.label(c)}</option>)}
         </select>
       </Field>
+      <Field label={t('discount.label')} hint={t('discount.hint')}><input dir="ltr" inputMode="numeric" maxLength={2} placeholder="0" value={discount} onChange={e => setDiscount(e.target.value.replace(/\D/g, ''))} /></Field>
       <div className="two">
         <Field label={t('common.price')} hint={t('inventory.priceHint')}><input dir="ltr" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></Field>
         <Field label={t('common.currency')} hint={t('inventory.currencyHint')}><input dir="ltr" maxLength={3} value={currency} onChange={e => setCurrency(e.target.value)} /></Field>
       </div>
-      <Field label={t('discount.label')} hint={t('discount.hint')}><input dir="ltr" inputMode="numeric" maxLength={2} placeholder="0" value={discount} onChange={e => setDiscount(e.target.value.replace(/\D/g, ''))} /></Field>
       <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
       <PhotoListField label={t('photos.label')} value={photos} onChange={setPhotos} max={maxPhotos} onMore={morePhotos} />
       <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
