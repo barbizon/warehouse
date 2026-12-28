@@ -174,7 +174,7 @@ Declining a store application takes the same body. `?decided=1` on `/platform/pl
 - `GET /platform/backup` — a zip with one `<table>.jsonl` per table (all but `notification_jobs` and `schema_migrations`). Holds password hashes.
 - `POST /platform/backup` — multipart `file`, `groups` (comma separated: `accounts,warehouses,sales,items,photos,questions,requests,settings`),
   a photos zip is accepted too (files named `<id>.<ext>`, in any folder); `replace=1` to overwrite rows that exist, `dry=1` to preview. Nothing is deleted. Answers `{group: {total, restored, skipped}}`. Up to 200 MB.
-- `POST /platform/backup/photos-link` — `{url, count}`; `url` downloads every photo as a zip without signing in, for one hour.
+- `POST /platform/backup/photos-link` — `{url, count}`; `url` downloads every photo as a zip without signing in, for one minute.
 
 ## Push payload (what the service worker receives)
 

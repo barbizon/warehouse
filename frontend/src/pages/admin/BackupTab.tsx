@@ -11,7 +11,6 @@ export default function BackupTab() {
   const { t } = useI18n()
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const [photos, setPhotos] = useState<{ url: string; count: number }>()
   const [file, setFile] = useState<File>()
   const [preview, setPreview] = useState<Counts>()
   const [picked, setPicked] = useState<Group[]>([])
@@ -38,6 +37,12 @@ export default function BackupTab() {
     a.download = `warehouse-backup-${new Date().toISOString().slice(0, 10)}.zip`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  })
+
+  // The browser downloads from a short-lived address, so a large zip is not held in the page.
+  const exportPhotos = () => run('photos', async () => {
+    const { url } = await api.post<{ url: string }>('/platform/backup/photos-link')
+    window.location.assign(API_ORIGIN + url)
   })
 
   const send = (chosen: File, fields: Record<string, string>) => {
@@ -76,13 +81,7 @@ export default function BackupTab() {
       <section className="panel form">
         <h2>{t('backup.photos')}</h2>
         <p className="muted">{t('backup.photosHint')}</p>
-        <button type="button" className="btn" disabled={!!busy} onClick={() => run('photos', async () => setPhotos(await api.post('/platform/backup/photos-link')))}>{busy === 'photos' ? t('backup.working') : t('backup.photosMake')}</button>
-        {photos && (
-          <>
-            <a href={API_ORIGIN + photos.url} download>{t('backup.photosGet', { count: photos.count })}</a>
-            <p className="muted">{t('backup.linkLife')}</p>
-          </>
-        )}
+        <button type="button" className="btn" disabled={!!busy} onClick={exportPhotos}>{busy === 'photos' ? t('backup.working') : t('backup.photosGet')}</button>
       </section>
 
       <section className="panel form">

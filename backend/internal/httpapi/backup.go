@@ -101,8 +101,8 @@ func (s *Server) exportBackup(c *fiber.Ctx) error {
 	return c.Send(buf.Bytes())
 }
 
-// photosLinkLife is how long a photo download link works.
-const photosLinkLife = time.Hour
+// photosLinkLife is how long the browser has to start a photo download.
+const photosLinkLife = time.Minute
 
 func (s *Server) photosSignature(expires string) string {
 	mac := hmac.New(sha256.New, []byte(s.cfg.SessionSecret))
