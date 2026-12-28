@@ -1622,3 +1622,35 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .promo-dialog.col-form { margin-top: 0; max-height: calc(100vh - 40px); overflow-y: auto; }
 .col-form h3 { margin: 0; }
 .col-add { margin: 4px 0 14px; }
+
+/* Ask for more / upgrade: a bottom sheet on phones. */
+.quota-sheet { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.quota-sheet h3 { margin: 0; }
+.quota-form { display: grid; gap: 12px; }
+.quota-form p, .quota-state { margin: 0; }
+.quota-limit { font-weight: 600; color: var(--err); }
+.quota-card { border: 1.5px solid var(--line); border-radius: 14px; }
+.quota-card.is-on { border-color: var(--accent); background: #fff9f6; }
+.quota-pick { display: grid; gap: 8px; width: 100%; min-height: 52px; padding: 12px 14px; background: none; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.quota-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.quota-periods { display: grid; gap: 8px; padding: 0 14px 12px; }
+.quota-periods .chip { min-height: 44px; }
+.quota-total { font-weight: 700; }
+.quota-send, .quota-send:hover:not(:disabled) { min-height: 48px; background: var(--accent); border-color: var(--accent); }
+.quota-ask { grid-column: 1 / -1; min-height: 44px; }
+.store-apply .quota-ask { width: 100%; }
+.store-apply .quota-state { margin: 0 0 8px; }
+.usage + .quota-state, .quota-state + .usage { margin-top: 10px; }
+.quota-link { justify-self: start; min-height: 44px; }
+.quota-business { margin-bottom: 14px; }
+.quota-business .notif-text { flex: 1; }
+.quota-prices { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; font-size: .9rem; }
+.quota-prices li { display: flex; justify-content: space-between; gap: 10px; }
+.quota-rows { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.quota-rows legend { font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+.quota-row { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 10px; }
+.quota-row .check { margin: 0; min-height: 44px; }
+@media (max-width: 640px) {
+  .quota-backdrop { place-items: end stretch; padding: 0; }
+  .quota-sheet { width: 100%; max-height: 90dvh; border-radius: 22px 22px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+}

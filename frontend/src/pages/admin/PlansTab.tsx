@@ -5,31 +5,58 @@ import { Field, Msg } from '../../components/Feedback'
 import { PencilIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import type { Key } from '../../i18n'
+import type { PlanDef, PlanPeriod } from '../../types'
 import { useAction, useAsync } from '../../util'
 
 // Plans the main admin configures. Moving a warehouse to a plan copies the plan's values onto it,
 // so editing a plan later leaves warehouses already on it as they are.
-type PlanDef = {
-  key: 'free' | 'basic' | 'pro'
-  price: number
-  max_active_items: number
-  max_active_sales: number
-  items_per_month: number
-  sales_per_month: number
-  photos_per_post: number
-  max_warehouses: number
-  hours: boolean
-  notify: boolean
-  standing: boolean
-}
 type WarehousePlan = { warehouse_id: string; plan: string | null }
 
-const NAME: Record<PlanDef['key'], Key> = { free: 'plans.free', basic: 'plans.basic', pro: 'plans.pro' }
+export const PLAN_NAME: Record<PlanDef['key'], Key> = { free: 'plans.free', basic: 'plans.basic', pro: 'plans.pro' }
 const TONE: Record<PlanDef['key'], string> = { free: 'is-free', basic: 'is-basic', pro: 'is-pro' }
-const NUMS: (keyof PlanDef)[] = ['items_per_month', 'max_active_items', 'sales_per_month', 'max_active_sales', 'photos_per_post', 'max_warehouses']
+const NUMS = ['items_per_month', 'max_active_items', 'sales_per_month', 'max_active_sales', 'photos_per_post', 'max_warehouses'] as const
 const NUM_LABEL: Record<string, Key> = {
   items_per_month: 'plans.itemsMonth', max_active_items: 'plans.activeItems', sales_per_month: 'plans.salesMonth',
   max_active_sales: 'plans.activeSales', photos_per_post: 'plans.photos', max_warehouses: 'plans.warehouses',
+}
+
+const MONTHS: PlanPeriod['months'][] = [1, 3, 6, 12]
+
+/** What a plan includes, as a ticked list. */
+export function PlanIncludes({ plan }: { plan: PlanDef }) {
+  const { t } = useI18n()
+  return (
+    <ul className="plan-list">
+      {NUMS.map(k => <li key={k}><b><bdi dir="ltr">{plan[k]}</bdi></b> {t(NUM_LABEL[k])}</li>)}
+      <li className={plan.hours ? '' : 'is-off'}>{t('plans.hours')}</li>
+      <li className={plan.notify ? '' : 'is-off'}>{t('plans.notify')}</li>
+      <li className={plan.standing ? '' : 'is-off'}>{t('plans.standing')}</li>
+    </ul>
+  )
+}
+
+function BusinessSwitch() {
+  const { t } = useI18n()
+  const { data, mutate, error } = useAsync(() => api.get<{ business: boolean }>('/platform/business'), [])
+  const act = useAction()
+  const toggle = () => act.run(async () => {
+    const saved = await api.put<{ business: boolean }>('/platform/business', { business: !data?.business })
+    mutate(() => saved)
+  })
+  return (
+    <>
+      <div className="notif-row quota-business">
+        <div className="notif-text">
+          <strong>{t('business.title')}</strong>
+          {data && <p>{t(data.business ? 'business.on' : 'business.off')}</p>}
+        </div>
+        <button type="button" role="switch" aria-checked={!!data?.business} aria-label={t('business.title')} className="switch" disabled={!data || act.busy} onClick={toggle}>
+          <span className="switch-knob" />
+        </button>
+      </div>
+      <Msg error={error || act.error} />
+    </>
+  )
 }
 
 export default function PlansTab() {
@@ -38,6 +65,7 @@ export default function PlansTab() {
   const [editing, setEditing] = useState('')
   return (
     <section>
+      <BusinessSwitch />
       <p className="msg plans-note">{t('plans.future')}</p>
       <div className="plans">
         {(defs.data ?? []).map(p =>
@@ -46,16 +74,13 @@ export default function PlansTab() {
           ) : (
             <article key={p.key} className={`card plan ${TONE[p.key]}`}>
               <header className="plan-head">
-                <h3>{t(NAME[p.key])}</h3>
-                <p className="plan-price"><bdi dir="ltr">₪{p.price}</bdi> <span className="muted small">{t('plans.perMonth')}</span></p>
-                <button type="button" className="icon-btn" aria-label={`${t('common.edit')}: ${t(NAME[p.key])}`} onClick={() => setEditing(p.key)}><PencilIcon /></button>
+                <h3>{t(PLAN_NAME[p.key])}</h3>
+                <button type="button" className="icon-btn" aria-label={`${t('common.edit')}: ${t(PLAN_NAME[p.key])}`} onClick={() => setEditing(p.key)}><PencilIcon /></button>
               </header>
-              <ul className="plan-list">
-                {NUMS.map(k => <li key={k}><b><bdi dir="ltr">{p[k] as number}</bdi></b> {t(NUM_LABEL[k])}</li>)}
-                <li className={p.hours ? '' : 'is-off'}>{t('plans.hours')}</li>
-                <li className={p.notify ? '' : 'is-off'}>{t('plans.notify')}</li>
-                <li className={p.standing ? '' : 'is-off'}>{t('plans.standing')}</li>
+              <ul className="quota-prices">
+                {p.periods.map(x => <li key={x.months}><span>{t(`period.${x.months}`)}</span> <b>{t('quota.perMonth', { price: x.price })}</b></li>)}
               </ul>
+              <PlanIncludes plan={p} />
             </article>
           ),
         )}
@@ -86,7 +111,7 @@ export function PlanPicker({ wid, name, defs, plans, onMoved }: { wid: string; n
     <>
       <select className="plan-pick" value={current} disabled={!plans || act.busy} aria-label={`${t('plans.plan')}: ${name}`} title={t('plans.plan')} onChange={e => move(e.target.value || null)}>
         <option value="">{t('plans.none')}</option>
-        {defs.map(p => <option key={p.key} value={p.key}>{t(NAME[p.key])}</option>)}
+        {defs.map(p => <option key={p.key} value={p.key}>{t(PLAN_NAME[p.key])}</option>)}
         <option value="custom">{t('plans.custom')}</option>
       </select>
       <Msg error={act.error} />
@@ -97,24 +122,40 @@ export function PlanPicker({ wid, name, defs, plans, onMoved }: { wid: string; n
 function PlanForm({ plan, onDone, onCancel }: { plan: PlanDef; onDone: () => void; onCancel: () => void }) {
   const { t } = useI18n()
   const [v, setV] = useState<PlanDef>(plan)
+  const [periods, setPeriods] = useState(() => MONTHS.map(months => {
+    const p = plan.periods.find(x => x.months === months)
+    return { months, on: !!p, price: p ? String(p.price) : '' }
+  }))
+  const setPeriod = (months: number, patch: { on?: boolean; price?: string }) => setPeriods(l => l.map(p => (p.months === months ? { ...p, ...patch } : p)))
   const act = useAction()
-  const num = (k: keyof PlanDef) => (
-    <Field key={k} label={k === 'price' ? t('plans.price') : t(NUM_LABEL[k])}>
+  const num = (k: (typeof NUMS)[number]) => (
+    <Field key={k} label={t(NUM_LABEL[k])}>
       <input inputMode="numeric" dir="ltr" value={String(v[k])} onChange={e => setV({ ...v, [k]: Number(e.target.value.replace(/\D/g, '') || 0) })} />
     </Field>
   )
   const save = (e: FormEvent) => {
     e.preventDefault()
+    const on = periods.filter(p => p.on)
+    if (on.length === 0) return act.fail(t('srv.periodsNone'))
+    if (on.some(p => p.price === '')) return act.fail(t('business.priceMissing'))
     return act.run(async () => {
-      await api.put(`/platform/plan-defs/${plan.key}`, v)
+      await api.put(`/platform/plan-defs/${plan.key}`, { ...v, periods: on.map(p => ({ months: p.months, price: Number(p.price) })) })
       onDone()
     })
   }
   return (
     <form className={`card plan plan-form ${TONE[plan.key]}`} onSubmit={save} noValidate>
-      <h3>{t(NAME[plan.key])}</h3>
+      <h3>{t(PLAN_NAME[plan.key])}</h3>
+      <fieldset className="quota-rows">
+        <legend>{t('business.periods')}</legend>
+        {periods.map(p => (
+          <div key={p.months} className="quota-row">
+            <label className="check"><input type="checkbox" checked={p.on} onChange={e => setPeriod(p.months, { on: e.target.checked })} /> {t(`period.${p.months}`)}</label>
+            <input inputMode="numeric" dir="ltr" aria-label={`${t('plans.price')}: ${t(`period.${p.months}`)}`} placeholder="₪" disabled={!p.on} value={p.price} onChange={e => setPeriod(p.months, { price: e.target.value.replace(/\D/g, '') })} />
+          </div>
+        ))}
+      </fieldset>
       <div className="limits-grid">
-        {num('price')}
         {NUMS.map(num)}
       </div>
       <label className="check"><input type="checkbox" checked={v.hours} onChange={e => setV({ ...v, hours: e.target.checked })} /> {t('plans.hours')}</label>

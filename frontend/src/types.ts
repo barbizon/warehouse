@@ -156,7 +156,38 @@ export type StoreApplication = {
 
 export type Limits = { max_active_items: number; max_active_sales: number; items_per_month: number; sales_per_month: number; photos_per_post: number; max_warehouses: number }
 export type LimitOverrides = { [K in keyof Limits]: number | null }
+export type LimitKey = keyof Limits
+export type PlanPeriod = { months: 1 | 3 | 6 | 12; price: number }
+export type PlanDef = Limits & {
+  key: 'free' | 'basic' | 'pro'
+  price: number
+  hours: boolean
+  notify: boolean
+  standing: boolean
+  /** Periods on offer, shortest first; each price is a month. */
+  periods: PlanPeriod[]
+}
+export type PlanRequest = {
+  id: string
+  warehouse_id: string
+  warehouse_name: string
+  warehouse_slug: string
+  kind: 'quota' | 'plan' | 'custom'
+  plan: PlanDef['key'] | null
+  months: PlanPeriod['months'] | null
+  price: number | null
+  limit_key: LimitKey | ''
+  note: string
+  status: 'pending' | 'approved' | 'declined'
+  created_at: string
+  decided_at: string | null
+}
 export type WarehouseLimits = {
+  business: boolean
+  plan_months: number | null
+  plan_until: string | null
+  request: PlanRequest | null
+  offers: PlanDef[]
   trusted: boolean
   allow_hours: boolean
   allow_notify: boolean

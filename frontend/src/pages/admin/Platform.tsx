@@ -4,7 +4,7 @@ import { api } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { BellIcon, GaugeIcon, HomeIcon, KeyIcon, LockIcon, ShieldIcon, TrashIcon, UnlockIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
-import type { StaffAccount, StoreApplication, VisitorAccount, Warehouse } from '../../types'
+import type { PlanRequest, StaffAccount, StoreApplication, VisitorAccount, Warehouse } from '../../types'
 import { useSession } from '../../session'
 import { StoreRequests } from './StoreRequests'
 import { WarehouseLimitsEditor } from './LimitsEditor'
@@ -301,7 +301,8 @@ export function WarehousesTab({ warehouses, onChanged }: { warehouses: Warehouse
   const [view, setView] = useState<'warehouses' | 'requests'>('warehouses')
   const [adding, setAdding] = useState(false)
   const pending = useAsync(() => api.get<StoreApplication[]>('/platform/store-applications'), [view])
-  const count = pending.data?.length ?? 0
+  const planPending = useAsync(() => api.get<PlanRequest[]>('/platform/plan-requests'), [view])
+  const count = (pending.data?.length ?? 0) + (planPending.data?.length ?? 0)
   return (
     <>
       <div className="section-head tab-head tab-head-split">
@@ -316,7 +317,7 @@ export function WarehousesTab({ warehouses, onChanged }: { warehouses: Warehouse
         {view === 'warehouses' && !adding && <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('platform.newWarehouse')}</button>}
       </div>
       {view === 'warehouses' && <WarehousesSection warehouses={warehouses} onChanged={onChanged} adding={adding} setAdding={setAdding} />}
-      {view === 'requests' && <StoreRequests onChanged={() => { onChanged(); pending.reload() }} />}
+      {view === 'requests' && <StoreRequests onChanged={() => { onChanged(); pending.reload(); planPending.reload() }} />}
     </>
   )
 }

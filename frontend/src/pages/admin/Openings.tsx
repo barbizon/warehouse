@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
-import { usePhotoLimit, useStandingAllowed } from './LimitsEditor'
+import { useMorePhotos, usePhotoLimit, useStandingAllowed } from './LimitsEditor'
 import { MapPicker } from '../../components/MapPicker'
 import type { Place } from '../../components/MapPicker'
 import { useI18n } from '../../i18n'
@@ -34,6 +34,7 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
   const [title, setTitle] = useState(src?.title ?? '')
   const [description, setDescription] = useState(src?.description ?? '')
   const maxPhotos = usePhotoLimit(wid)
+  const morePhotos = useMorePhotos(wid, maxPhotos)
   const [photos, setPhotos] = useState<string[]>(src?.photo_urls ?? [])
   const [questions, setQuestions] = useState(src?.questions_allowed ?? true)
   const [notice, setNotice] = useState(src?.notice ?? false)
@@ -90,7 +91,7 @@ function EventForm({ wid, event, copyOf, onDone, onCancel }: { wid: string; even
         </select>
       </Field>
       <MapPicker value={place} onChange={setPlace} />
-      <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} max={maxPhotos} />
+      <PhotoListField label={t('sale.photos')} value={photos} onChange={setPhotos} max={maxPhotos} onMore={morePhotos} />
       <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
       <label className="check small"><input type="checkbox" checked={notice} onChange={e => setNotice(e.target.checked)} /> {t('notice.toggle')}</label>
       <div className="form-actions">

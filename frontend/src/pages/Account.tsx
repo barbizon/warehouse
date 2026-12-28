@@ -9,6 +9,7 @@ import { useSession } from '../session'
 import { useAction } from '../util'
 import { navigate } from '../router'
 import { StoreApply } from '../components/StoreApply'
+import { MoreWarehouses } from '../components/QuotaDialog'
 import { PasswordInput } from '../components/PasswordInput'
 
 export default function Account() {
@@ -93,7 +94,9 @@ export default function Account() {
       </form>
 
       {user.role === 'visitor' && <StoreApply />}
-      {user.role === 'owner' && (user.warehouses?.length ?? 1) < (user.max_warehouses ?? 1) && <StoreApply more={user.max_warehouses} />}
+      {user.role === 'owner' && ((user.warehouses?.length ?? 1) < (user.max_warehouses ?? 1)
+        ? <StoreApply more={user.max_warehouses} />
+        : user.warehouse_id && <MoreWarehouses wid={user.warehouse_id} />)}
 
       {user.role === 'visitor' && (deleting ? (
         <form className="form delete-account" onSubmit={removeAccount} noValidate>

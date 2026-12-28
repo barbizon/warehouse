@@ -24,6 +24,14 @@ const EXACT: Record<string, Key> = {
   "the price must be from 0 to 100000": 'srv.priceRange',
   "your plan does not include opening hours": 'srv.planNoHours',
   'choose a plan': 'srv.choosePlan',
+  'only the warehouse owner can send this request': 'srv.ownerOnlyRequest',
+  'a trusted warehouse has no limits': 'srv.trustedNoLimits',
+  'choose a plan or ask for a custom plan': 'srv.choosePlanOrCustom',
+  'plans are not available': 'srv.plansOff',
+  'choose a period': 'srv.choosePeriod',
+  'choose at least one period': 'srv.periodsNone',
+  'you already have a request waiting': 'srv.requestWaiting',
+  "only a plan request can be approved; set the warehouse's limits instead": 'srv.onlyPlanApprove',
   "opening times on the same day overlap": 'srv.hoursOverlap',
   "at most 3 opening times a day": 'srv.hoursMax',
   "closing time must be after opening time": 'srv.hoursOrder',
@@ -81,6 +89,9 @@ const EXACT: Record<string, Key> = {
   'enable notifications on this device first': 'srv.enablePushFirst',
 }
 
+// The server's English names plans, which owners must not see while Business is off.
+const REWORDED = new Set(['your plan does not include opening hours', 'your plan allows no more warehouses'])
+
 const FIELDS: Record<string, Key> = {
   title: 'field.title',
   name: 'field.name',
@@ -129,7 +140,7 @@ const PATTERNS: { re: RegExp; run: (m: RegExpMatchArray) => string }[] = [
 
 /** Translate a server error message into the current language; unknown messages are returned unchanged. */
 export function translateServerError(message: string): string {
-  if (getLang() === 'en') return message
+  if (getLang() === 'en' && !REWORDED.has(message)) return message
   const key = EXACT[message]
   if (key) return translate(key)
   for (const p of PATTERNS) {

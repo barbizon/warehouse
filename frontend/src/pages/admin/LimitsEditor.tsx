@@ -4,8 +4,10 @@ import { api } from '../../api'
 import { Field, Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
 import type { LimitOverrides, Limits, WarehouseLimits } from '../../types'
-import { useAction, useAsync } from '../../util'
+import { fmtDate, useAction, useAsync } from '../../util'
 import { useSession } from '../../session'
+import { AskButton, QuotaStatus } from '../../components/QuotaDialog'
+import { askForMore, useAskState } from '../../quota'
 
 const KEYS: (keyof Limits)[] = ['max_active_items', 'max_active_sales', 'items_per_month', 'sales_per_month', 'photos_per_post', 'max_warehouses']
 // Owner usage bars: counted limits only.
@@ -37,6 +39,7 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
   return (
     <form className="form limits-form" onSubmit={save} noValidate>
       {data.trusted && <p className="muted small">{t('limits.trustedNote')}</p>}
+      {data.plan_until && <p className="muted small">{t('plans.until', { date: fmtDate(data.plan_until) })}</p>}
       {data.plan && data.plan !== 'custom' && <p className="muted small">{t('plans.customNote')}</p>}
       <div className="limits-grid">
         <Field label={t('plans.price')}>
@@ -76,9 +79,14 @@ function usedOf(l: WarehouseLimits, k: keyof Limits): number {
 /** Owner's overview: what is left of each limit. */
 export function UsageLines({ wid }: { wid: string }) {
   const { t } = useI18n()
-  const { data } = useAsync(() => api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`), [wid])
+  const owner = useSession().user?.role === 'owner'
+  const { version } = useAskState()
+  const { data } = useAsync(() => api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`), [wid, version])
   if (!data || data.trusted) return null
   return (
+    <>
+    {owner && <QuotaStatus request={data.request} />}
+    {owner && data.business && data.plan_until && <p className="muted small">{t('plans.until', { date: fmtDate(data.plan_until) })}</p>}
     <ul className="usage">
       {COUNTED.map(k => {
         const used = usedOf(data, k)
@@ -89,6 +97,7 @@ export function UsageLines({ wid }: { wid: string }) {
             <span className="usage-l">{t(`limits.${k}`)}</span>
             <span className="usage-n"><bdi dir="ltr">{used} / {max}</bdi></span>
             <span className="usage-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+            {owner && used >= max && <AskButton wid={wid} limit={k} data={data} />}
           </li>
         )
       })}
@@ -97,7 +106,14 @@ export function UsageLines({ wid }: { wid: string }) {
         <span className="usage-n"><bdi dir="ltr">{data.limits.photos_per_post}</bdi></span>
       </li>
     </ul>
+    </>
   )
+}
+
+/** Opens the request dialog from a photo field that is full. Owners only, and only below the most any plan can have. */
+export function useMorePhotos(wid: string, max: number | null): (() => void) | undefined {
+  const owner = useSession().user?.role === 'owner'
+  return owner && max != null && max < 12 ? () => askForMore(wid, 'photos_per_post') : undefined
 }
 
 /** How many photos one item or sale of this warehouse may have (its plan's number; 12 when trusted). null while loading. */

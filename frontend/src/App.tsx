@@ -1,6 +1,7 @@
 import Notifications from './pages/Notifications'
 import { useEffect, useRef } from 'react'
 import { Layout } from './components/Layout'
+import { QuotaDialog } from './components/QuotaDialog'
 import { Loading } from './components/Feedback'
 import Account from './pages/Account'
 import Admin from './pages/Admin'
@@ -92,6 +93,7 @@ export default function App() {
         <Layout>
           <Routes />
         </Layout>
+        <QuotaDialog />
       </SessionProvider>
     </LanguageProvider>
   )

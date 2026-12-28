@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
-import { usePhotoLimit } from './LimitsEditor'
+import { useMorePhotos, usePhotoLimit } from './LimitsEditor'
 import { PencilIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import { useSession } from '../../session'
@@ -24,6 +24,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
   const [currency, setCurrency] = useState(item?.currency ?? '')
   const [discount, setDiscount] = useState(item?.site_discount ? String(item.site_discount) : '')
   const maxPhotos = usePhotoLimit(wid)
+  const morePhotos = useMorePhotos(wid, maxPhotos)
   const [photos, setPhotos] = useState<string[]>(item?.photo_urls ?? [])
   const [questions, setQuestions] = useState(item?.questions_allowed ?? true)
   const act = useAction()
@@ -60,7 +61,7 @@ function ItemForm({ wid, item, onDone, onCancel }: { wid: string; item: Item | n
       </div>
       <Field label={t('discount.label')} hint={t('discount.hint')}><input dir="ltr" inputMode="numeric" maxLength={2} placeholder="0" value={discount} onChange={e => setDiscount(e.target.value.replace(/\D/g, ''))} /></Field>
       <Field label={t('common.description')}><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} /></Field>
-      <PhotoListField label={t('photos.label')} value={photos} onChange={setPhotos} max={maxPhotos} />
+      <PhotoListField label={t('photos.label')} value={photos} onChange={setPhotos} max={maxPhotos} onMore={morePhotos} />
       <label className="check small"><input type="checkbox" checked={questions} onChange={e => setQuestions(e.target.checked)} /> {t('questions.allow')}</label>
       <div className="form-actions">
         <button className="btn" type="submit" disabled={act.busy}>{act.busy ? t('common.saving') : t('inventory.save')}</button>

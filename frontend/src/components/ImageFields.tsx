@@ -40,7 +40,7 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
 }
 
 /** Ordered list of photos: add several, reorder, remove. First photo is the cover. */
-export function PhotoListField({ label, value, onChange, max }: { label: string; value: string[]; onChange: (urls: string[]) => void; max: number | null }) {
+export function PhotoListField({ label, value, onChange, max, onMore }: { label: string; value: string[]; onChange: (urls: string[]) => void; max: number | null; onMore?: () => void }) {
   const { t } = useI18n()
   const act = useAction()
 
@@ -85,6 +85,7 @@ export function PhotoListField({ label, value, onChange, max }: { label: string;
           {act.busy ? t('image.uploading') : t('photos.add')}
         </label>
       </div>}
+      {max != null && value.length >= max && onMore && <button type="button" className="link-btn quota-link" onClick={onMore}>{t('quota.morePhotos')}</button>}
       <Msg error={act.error} />
     </div>
   )

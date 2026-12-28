@@ -1,6 +1,7 @@
 import { clearSession, getToken } from './auth-store'
 import { translateServerError } from './locales/serverErrors'
 import { translate } from './i18n'
+import { onRefused } from './quota'
 
 export const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 export const API_BASE = API_ORIGIN + '/api/v1'
@@ -53,6 +54,7 @@ async function request<T>(method: string, path: string, opts: Options = {}): Pro
   if (!res.ok) {
     if (res.status === 401 && token && !opts.keepSession) clearSession()
     const msg = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : ''
+    onRefused(path, msg)
     throw new ApiError(msg, res.status)
   }
   return data as T

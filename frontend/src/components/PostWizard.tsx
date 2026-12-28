@@ -6,7 +6,7 @@ import { useI18n } from '../i18n'
 import { uploadImages } from '../image'
 import { navigate } from '../router'
 import { useSession } from '../session'
-import { usePhotoLimit, useStandingAllowed } from '../pages/admin/LimitsEditor'
+import { useMorePhotos, usePhotoLimit, useStandingAllowed } from '../pages/admin/LimitsEditor'
 import type { Item, WarehouseEvent } from '../types'
 import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
@@ -28,7 +28,9 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const order = kind === 'sale' ? [1, 2, 4, 3] : [1, 2, 3]
   const setStep = (n: number) => { setDir(order.indexOf(n) > order.indexOf(step) ? 'fwd' : 'back'); setStepRaw(n) }
   const wid = user?.warehouse_id ?? ''
-  const MAX_PHOTOS = usePhotoLimit(wid) ?? 0
+  const photoLimit = usePhotoLimit(wid)
+  const MAX_PHOTOS = photoLimit ?? 0
+  const morePhotos = useMorePhotos(wid, photoLimit)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('unspecified')
@@ -195,6 +197,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
                 </label>
               </div>
             )}
+            {MAX_PHOTOS > 0 && photos.length >= MAX_PHOTOS && morePhotos && <button type="button" className="link-btn quota-link" onClick={morePhotos}>{t('quota.morePhotos')}</button>}
             {upload.busy && <p className="muted small">{t('image.uploading')}</p>}
             <Msg error={upload.error || act.error} />
             <div className="wizard-foot">
