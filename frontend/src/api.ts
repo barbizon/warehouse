@@ -60,7 +60,21 @@ async function request<T>(method: string, path: string, opts: Options = {}): Pro
   return data as T
 }
 
+// A signed-in download: a plain link cannot send the session token.
+async function download(path: string): Promise<Blob> {
+  const token = getToken()
+  let res: Response
+  try {
+    res = await fetch(API_BASE + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  } catch {
+    throw new ApiError('', 0)
+  }
+  if (!res.ok) throw new ApiError('', res.status)
+  return res.blob()
+}
+
 export const api = {
+  download,
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown, o?: Options) => request<T>('POST', path, { ...o, body }),
   put: <T>(path: string, body?: unknown, o?: Options) => request<T>('PUT', path, { ...o, body }),

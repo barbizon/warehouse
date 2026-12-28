@@ -169,6 +169,13 @@ Declining a store application takes the same body. `?decided=1` on `/platform/pl
 
 `PUT /platform/warehouses/:id/limits` marks a waiting `quota` or `custom` request approved. `PATCH /platform/warehouses/:id/plan` clears `plan_months` and `plan_until`.
 
+## Backup (role `superadmin`)
+
+- `GET /platform/backup` — a zip with one `<table>.jsonl` per table (all but `notification_jobs` and `schema_migrations`). Holds password hashes.
+- `POST /platform/backup` — multipart `file`, `groups` (comma separated: `accounts,warehouses,sales,items,photos,questions,requests,settings`),
+  `replace=1` to overwrite rows that exist, `dry=1` to preview. Nothing is deleted. Answers `{group: {total, restored, skipped}}`. Up to 200 MB.
+- `POST /platform/backup/photos-link` — `{url, count}`; `url` downloads every photo as a zip without signing in, for one hour.
+
 ## Push payload (what the service worker receives)
 
 `{"title": string, "body": string, "url": string}` — `url` is a frontend hash route such as `/#/requests`.

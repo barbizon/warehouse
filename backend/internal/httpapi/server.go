@@ -14,6 +14,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/limiter"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/valyala/fasthttp"
 )
 
 const maxImageBytes = 5 * 1024 * 1024
@@ -37,6 +38,18 @@ func (s *Server) App() *fiber.App {
 		BodyLimit:    maxImageBytes + 512*1024,
 		ErrorHandler: errorHandler,
 	})
+	// A backup upload is far larger than anything else the API accepts.
+	app.Server().HeaderReceived = func(h *fasthttp.RequestHeader) fasthttp.RequestConfig {
+		var cfg fasthttp.RequestConfig
+		uri := string(h.RequestURI())
+		if strings.HasPrefix(uri, "/api/v1/backup/") {
+			cfg.WriteTimeout = 5 * time.Minute
+		}
+		if uri == "/api/v1/platform/backup" && len(h.Peek(fiber.HeaderAuthorization)) > 0 {
+			cfg = fasthttp.RequestConfig{MaxRequestBodySize: maxBackupBytes, ReadTimeout: 5 * time.Minute, WriteTimeout: 5 * time.Minute}
+		}
+		return cfg
+	}
 	app.Use(logger.New(logger.Config{Format: "${status} ${method} ${path} ${latency}\n"}))
 	app.Use(func(c *fiber.Ctx) error {
 		c.Set("X-Content-Type-Options", "nosniff")
@@ -81,6 +94,7 @@ func (s *Server) App() *fiber.App {
 	api.Put("/items/:id/favorite", s.setFavorite)
 	api.Delete("/items/:id/favorite", s.setFavorite)
 	api.Get("/images/:id", s.getImage)
+	api.Get("/backup/photos", s.downloadPhotos)
 
 	api.Post("/auth/register", authLimit, s.register)
 	api.Post("/auth/login", authLimit, s.login)
@@ -137,6 +151,9 @@ func (s *Server) App() *fiber.App {
 	wh.Delete("/items/:id", s.deleteItem)
 
 	platform := api.Group("/platform", s.requireStaff, s.requireSuperadmin)
+	platform.Get("/backup", s.exportBackup)
+	platform.Post("/backup", s.importBackup)
+	platform.Post("/backup/photos-link", s.photosLink)
 	platform.Get("/warehouses", s.platformWarehouses)
 	platform.Get("/dashboard", s.platformDashboard)
 	platform.Put("/dashboard/quiet-days", s.setQuietDays)
