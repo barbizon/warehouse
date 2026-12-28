@@ -11,7 +11,7 @@ import type { Item, WarehouseEvent } from '../types'
 import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
 import { MapPicker } from './MapPicker'
-import { useLimitGate } from './QuotaDialog'
+import { useLimitGate, useSalesOff } from './QuotaDialog'
 import type { Place } from './MapPicker'
 import { markJustPosted } from './ShareButton'
 
@@ -47,6 +47,10 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
   const [questions, setQuestions] = useState(true)
   const upload = useAction()
   const act = useAction()
+
+  // Items only: there is nothing to choose, so go straight to the item.
+  const salesOff = useSalesOff(wid)
+  useEffect(() => { if (salesOff) choose('item') }, [salesOff])
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -114,7 +118,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
         </div>
         <div key={step} className={`wizard-step wz-${dir}`}>
 
-        {step === 1 && (
+        {step === 1 && !salesOff && (
           <>
             <h2 id="wz-h">{t('post.title')}</h2>
             <div className="wizard-choices">
@@ -161,7 +165,7 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
             </div>
             <Msg error={act.error} />
             <div className="wizard-foot">
-              <button type="button" className="btn btn-ghost" onClick={() => { act.reset(); setStep(1) }}>{t('post.back')}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => { if (salesOff) return onClose(); act.reset(); setStep(1) }}>{t('post.back')}</button>
               <button type="button" className="btn" onClick={toPhotos}>{t('post.next')}</button>
             </div>
           </>

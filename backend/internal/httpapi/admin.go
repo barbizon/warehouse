@@ -208,6 +208,9 @@ func (s *Server) createEvent(c *fiber.Ctx) error {
 	if err := s.validateEvent(&in); err != nil {
 		return err
 	}
+	if err := s.requireSales(c); err != nil {
+		return err
+	}
 	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
 		return err
 	}
@@ -251,6 +254,22 @@ func (s *Server) updateEvent(c *fiber.Ctx) error {
 	wid, id := scopedWarehouse(c), c.Params("id")
 	if !isUUID(id) {
 		return fiber.NewError(404, "opening not found")
+	}
+	// Items only: a sale already published can still be edited, but no other one goes public.
+	if in.Status == "published" {
+		var published bool
+		err := s.db.QueryRow(c.UserContext(), `SELECT status='published' FROM opening_events WHERE id=$1 AND warehouse_id=$2`, id, wid).Scan(&published)
+		if err == pgx.ErrNoRows {
+			return fiber.NewError(404, "opening not found")
+		}
+		if err != nil {
+			return err
+		}
+		if !published {
+			if err := s.requireSales(c); err != nil {
+				return err
+			}
+		}
 	}
 	if in.Status == "published" && saleNotOver(in.starts, in.ends) {
 		var activeNow bool
@@ -427,6 +446,9 @@ func (s *Server) createItem(c *fiber.Ctx) error {
 		return err
 	}
 	if err := s.checkPhotos(c, len(in.PhotoURLs)); err != nil {
+		return err
+	}
+	if err := s.requireItems(c); err != nil {
 		return err
 	}
 	if err := s.checkLimits(c, false, true, in.Status == "available"); err != nil {

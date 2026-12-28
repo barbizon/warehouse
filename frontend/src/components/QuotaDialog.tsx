@@ -48,7 +48,7 @@ function Body({ wid, limit, data }: { wid: string; limit: LimitKey; data: Wareho
 
   const used: Record<LimitKey, number | null> = {
     max_active_items: data.used.active_items, max_active_sales: data.used.active_sales, items_per_month: data.used.items_month,
-    sales_per_month: data.used.sales_month, photos_per_post: null, max_warehouses: data.used.warehouses,
+    sales_per_month: data.used.sales_month, photos_per_post: null, sales: null, items: null, max_warehouses: data.used.warehouses,
   }
   const send = (e: FormEvent) => {
     e.preventDefault()
@@ -76,7 +76,8 @@ function Body({ wid, limit, data }: { wid: string; limit: LimitKey; data: Wareho
       {title}
       {data.request && <p className="muted small">{t('quota.declined')}</p>}
       <p className="quota-limit">
-        {t(`limits.${limit}`)}: <bdi dir="ltr">{used[limit] == null ? data.limits[limit] : `${used[limit]} / ${data.limits[limit]}`}</bdi>
+        {t(`limits.${limit}`)}: {limit === 'sales' || limit === 'items' ? t('quota.notIncluded')
+          : <bdi dir="ltr">{used[limit] == null ? data.limits[limit] : `${used[limit]} / ${data.limits[limit]}`}</bdi>}
       </p>
       {data.business ? (
         <>
@@ -148,10 +149,19 @@ export function useLimitGate(wid: string) {
       max_active_items: data.used.active_items, max_active_sales: data.used.active_sales,
       items_per_month: data.used.items_month, sales_per_month: data.used.sales_month,
     }
-    const full = keys.find(k => used[k] >= data.limits[k])
+    const sale = keys[0].includes('sales')
+    const left = sale ? !data.allow_sales : !data.allow_items
+    const full = left ? (sale ? 'sales' as const : 'items' as const) : keys.find(k => used[k] >= data.limits[k])
     if (full) askForMore(wid, full)
     return !!full
   }
 }
 
 type CountedLimit = 'max_active_items' | 'max_active_sales' | 'items_per_month' | 'sales_per_month'
+
+/** Whether this owner may only post items, by the site-wide setting. */
+export function useSalesOff(wid: string): boolean {
+  const owner = useSession().user?.role === 'owner'
+  const { data } = useAsync(() => (owner && wid ? api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`) : Promise.resolve(null)), [wid, owner])
+  return data?.sales_open === false
+}

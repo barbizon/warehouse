@@ -996,7 +996,7 @@ func TestPlanDefsCopyOnMove(t *testing.T) {
 	e.do("PUT", "/api/v1/admin/warehouses/"+w.ID+"/hours", owner, []map[string]any{{"weekday": 0, "opens": "09:00", "closes": "13:00"}}, 403, nil)
 
 	// Raising the plan raises the warehouse; lowering it or a new price does not touch the warehouse.
-	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"periods": []PlanPeriod{{Months: 1, Price: 9}}, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "max_warehouses": 1, "hours": true, "notify": false}, 200, nil)
+	e.do("PUT", "/api/v1/platform/plan-defs/free", admin, map[string]any{"periods": []PlanPeriod{{Months: 1, Price: 9}}, "max_active_items": 3, "max_active_sales": 1, "items_per_month": 9, "sales_per_month": 1, "photos_per_post": 2, "max_warehouses": 1, "hours": true, "notify": false, "sales": true, "items": true}, 200, nil)
 	e.do("GET", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, nil, 200, &l)
 	if l.Limits.ItemsPerMonth != 9 || l.Limits.MaxActiveItems != 5 || l.Limits.PhotosPerPost != 2 || !l.AllowHours || l.AllowNotify || l.Price == nil || *l.Price != 0 {
 		t.Fatalf("plan edit: %+v", l)
@@ -1674,4 +1674,37 @@ func TestDeclineReasonAndHistory(t *testing.T) {
 	if len(list) != 0 {
 		t.Fatalf("waiting: %+v", list)
 	}
+}
+
+func TestItemsOnly(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	url := "/api/v1/admin/warehouses/" + w.ID
+	sale := map[string]any{"title": "Yard", "status": "published", "starts_at": future(48)}
+	var live, draft Event
+	e.do("POST", url+"/events", owner, sale, 201, &live)
+	sale["status"] = "draft"
+	e.do("POST", url+"/events", owner, sale, 201, &draft)
+
+	e.do("PUT", "/api/v1/platform/sales", admin, map[string]bool{"sales": false}, 200, nil)
+	var usage warehouseLimits
+	e.do("GET", url+"/usage", owner, nil, 200, &usage)
+	if usage.SalesOpen {
+		t.Fatal("sales still allowed")
+	}
+	e.do("POST", url+"/events", owner, sale, 403, nil)
+	e.do("POST", url+"/events", admin, sale, 201, nil)
+	sale["status"] = "published"
+	e.do("PUT", url+"/events/"+draft.ID, owner, sale, 403, nil)
+	e.do("PUT", url+"/events/"+live.ID, owner, sale, 200, nil)
+	e.do("POST", url+"/items", owner, map[string]any{"name": "Lamp"}, 201, nil)
+
+	// Per plan: what a plan leaves out is refused for its warehouses.
+	e.do("PUT", "/api/v1/platform/sales", admin, map[string]bool{"sales": true}, 200, nil)
+	e.do("PUT", "/api/v1/platform/warehouses/"+w.ID+"/limits", admin, map[string]any{"allow_sales": false, "allow_items": false}, 200, nil)
+	e.do("POST", url+"/events", owner, sale, 403, nil)
+	e.do("POST", url+"/items", owner, map[string]any{"name": "Clock"}, 403, nil)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+w.ID+"/plan", admin, map[string]any{"plan": "basic"}, 200, nil)
+	e.do("POST", url+"/items", owner, map[string]any{"name": "Clock"}, 201, nil)
 }

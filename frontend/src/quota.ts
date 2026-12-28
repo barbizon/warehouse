@@ -27,6 +27,8 @@ const REFUSALS: Record<string, LimitKey> = {
   'you reached the limit of active sales': 'max_active_sales',
   "you reached this month's limit of new sales": 'sales_per_month',
   'too many photos for one item or sale': 'photos_per_post',
+  'sales are not included for your warehouse': 'sales',
+  'items are not included for your warehouse': 'items',
 }
 
 /** Only owners get these refusals, so no role check is needed. */

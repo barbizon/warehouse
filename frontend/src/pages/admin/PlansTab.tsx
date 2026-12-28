@@ -27,7 +27,9 @@ export function PlanIncludes({ plan }: { plan: PlanDef }) {
   const { t } = useI18n()
   return (
     <ul className="plan-list">
-      {NUMS.map(k => <li key={k}><b><bdi dir="ltr">{plan[k]}</bdi></b> {t(NUM_LABEL[k])}</li>)}
+      <li className={plan.items ? '' : 'is-off'}>{t('plans.items')}</li>
+      <li className={plan.sales ? '' : 'is-off'}>{t('plans.sales')}</li>
+      {NUMS.filter(k => (plan.sales || !k.includes('sales')) && (plan.items || !k.includes('items'))).map(k => <li key={k}><b><bdi dir="ltr">{plan[k]}</bdi></b> {t(NUM_LABEL[k])}</li>)}
       <li className={plan.hours ? '' : 'is-off'}>{t('plans.hours')}</li>
       <li className={plan.notify ? '' : 'is-off'}>{t('plans.notify')}</li>
       <li className={plan.standing ? '' : 'is-off'}>{t('plans.standing')}</li>
@@ -81,22 +83,23 @@ export function PlanCard({ plan, months, action, selected, onSelect }: {
 /** The chosen period if this plan offers it, else its shortest. */
 export const periodOf = (plan: PlanDef, months: number) => plan.periods.find(p => p.months === months) ?? plan.periods[0]
 
-function BusinessSwitch() {
+/** A site-wide on/off setting: GET and PUT /platform/{name} as {[name]: bool}. */
+function SiteSwitch({ name }: { name: 'business' | 'sales' }) {
   const { t } = useI18n()
-  const { data, mutate, error } = useAsync(() => api.get<{ business: boolean }>('/platform/business'), [])
+  const { data, mutate, error } = useAsync(() => api.get<Record<string, boolean>>(`/platform/${name}`), [name])
   const act = useAction()
   const toggle = () => act.run(async () => {
-    const saved = await api.put<{ business: boolean }>('/platform/business', { business: !data?.business })
+    const saved = await api.put<Record<string, boolean>>(`/platform/${name}`, { [name]: !data?.[name] })
     mutate(() => saved)
   })
   return (
     <>
       <div className="notif-row quota-business">
         <div className="notif-text">
-          <strong>{t('business.title')}</strong>
-          {data && <p>{t(data.business ? 'business.on' : 'business.off')}</p>}
+          <strong>{t(`${name}.title`)}</strong>
+          {data && <p>{t(data[name] ? `${name}.on` : `${name}.off`)}</p>}
         </div>
-        <button type="button" role="switch" aria-checked={!!data?.business} aria-label={t('business.title')} className="switch" disabled={!data || act.busy} onClick={toggle}>
+        <button type="button" role="switch" aria-checked={!!data?.[name]} aria-label={t(`${name}.title`)} className="switch" disabled={!data || act.busy} onClick={toggle}>
           <span className="switch-knob" />
         </button>
       </div>
@@ -112,7 +115,8 @@ export default function PlansTab() {
   const [months, setMonths] = useState<number>(1)
   return (
     <section>
-      <BusinessSwitch />
+      <SiteSwitch name="business" />
+      <SiteSwitch name="sales" />
       <p className="msg plans-note">{t('plans.future')}</p>
       <PeriodPicker plans={defs.data ?? []} months={months} onMonths={setMonths} />
       <div className="plans">
@@ -198,6 +202,8 @@ function PlanForm({ plan, onDone, onCancel }: { plan: PlanDef; onDone: () => voi
       <div className="limits-grid">
         {NUMS.map(num)}
       </div>
+      <label className="check"><input type="checkbox" checked={v.items} onChange={e => setV({ ...v, items: e.target.checked })} /> {t('plans.items')}</label>
+      <label className="check"><input type="checkbox" checked={v.sales} onChange={e => setV({ ...v, sales: e.target.checked })} /> {t('plans.sales')}</label>
       <label className="check"><input type="checkbox" checked={v.hours} onChange={e => setV({ ...v, hours: e.target.checked })} /> {t('plans.hours')}</label>
       <label className="check"><input type="checkbox" checked={v.notify} onChange={e => setV({ ...v, notify: e.target.checked })} /> {t('plans.notify')}</label>
       <label className="check"><input type="checkbox" checked={v.standing} onChange={e => setV({ ...v, standing: e.target.checked })} /> {t('plans.standing')}</label>
