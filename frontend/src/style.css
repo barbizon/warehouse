@@ -864,7 +864,11 @@ span.inv-status { cursor: default; }
 /* Limits. */
 .limits-link { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; text-decoration: none; color: var(--ink-soft); font-weight: 600; }
 .limits-link svg { width: 16px; height: 16px; }
-.limits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.limits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.limits-grid .field { grid-template-columns: 1fr 46px; grid-template-areas: 'l i' 'h i'; align-content: center; align-items: center; gap: 0 6px; }
+.limits-grid .field-label { grid-area: l; font-size: .8rem; line-height: 1.25; }
+.limits-grid .field-hint { grid-area: h; font-size: .72rem; }
+.limits-grid .field input { grid-area: i; padding-inline: 4px; text-align: center; }
 .usage { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: 10px; }
 .usage li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: .85rem; }
 .usage-n { font-weight: 700; }
@@ -1057,16 +1061,6 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 [dir="ltr"] .inv-actions .plan-pick { padding: 0 10px 0 22px; background-position: right 8px center; }
 /* Per-warehouse limits: compact rows, label then a small number box. */
 .inv-more .limits-form { padding: 10px 12px; background: var(--bg-soft, #f7f7f5); border-radius: 12px; margin-top: 6px; }
-.inv-more .limits-grid { grid-template-columns: 1fr; gap: 0; }
-.inv-more .limits-form .field {
-  display: grid; grid-template-columns: 1fr 76px; grid-template-areas: "l i" "h i";
-  align-items: center; column-gap: 10px; row-gap: 0; padding: 6px 0; border-bottom: 1px solid var(--line);
-}
-.inv-more .limits-form .field-label { grid-area: l; font-size: .85rem; font-weight: 600; }
-.inv-more .limits-form .field-hint { grid-area: h; font-size: .72rem; }
-.inv-more .limits-form .field input {
-  grid-area: i; height: 32px; padding: 0 8px; font-size: .9rem; text-align: center; border-radius: 8px; width: 100%;
-}
 .inv-more .limits-form > .muted { margin: 0 0 4px; font-size: .75rem; }
 .inv-more .limits-form .form-actions { margin-top: 10px; gap: 8px; }
 .inv-more .limits-form { display: block; }
@@ -1651,10 +1645,12 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .quota-link { justify-self: start; min-height: 44px; }
 .quota-business { margin-bottom: 14px; }
 .quota-business .notif-text { flex: 1; }
-.quota-rows { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.quota-rows { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .quota-rows legend { font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
-.quota-row { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 10px; }
-.quota-row .check { min-height: 36px; }
+.quota-row { display: grid; gap: 2px; min-width: 0; }
+.quota-row .check { justify-content: center; gap: 3px; font-size: .72rem; white-space: nowrap; }
+.quota-row .check input { width: 14px; height: 14px; }
+.quota-row input { padding-inline: 4px; text-align: center; }
 @media (max-width: 640px) {
   .quota-backdrop { place-items: end stretch; padding: 0; }
   .quota-sheet { width: 100%; max-height: 90dvh; border-radius: 22px 22px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
