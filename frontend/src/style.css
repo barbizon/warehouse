@@ -218,11 +218,12 @@ em { font-style: normal; }
 .field { display: grid; gap: 4px; margin: 0; font-size: .85rem; align-content: start; }
 .field-label { font-weight: 600; }
 .field-hint { font-size: .8rem; color: var(--ink-soft); }
-input:not([type='file']), select, textarea { width: 100%; font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); padding: 7px 11px; border-radius: var(--radius-sm); min-height: 40px; transition: border-color .15s, box-shadow .15s; }
+input:not([type='file']), select, textarea { width: 100%; font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); padding: 3px 8px; border-radius: var(--radius-sm); min-height: 36px; transition: border-color .15s, box-shadow .15s; }
 input:not([type='file']):hover, select:hover, textarea:hover { border-color: #a9a69e; }
-select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b5f6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat; background-size: 18px; background-position: right 12px center; }
-[dir='rtl'] select { background-position: left 12px center; }
-textarea { resize: vertical; min-height: 72px; }
+select { appearance: none; -webkit-appearance: none; padding-inline-end: 32px; cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b5f6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat; background-size: 16px; background-position: right 8px center; }
+[dir='rtl'] select { background-position: left 8px center; }
+textarea { resize: vertical; min-height: 64px; }
+textarea:not([type]) { padding-block: 6px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--focus); box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .two { display: grid; gap: 12px; }
@@ -1653,7 +1654,7 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .quota-rows { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .quota-rows legend { font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
 .quota-row { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 10px; }
-.quota-row .check { min-height: 40px; }
+.quota-row .check { min-height: 36px; }
 @media (max-width: 640px) {
   .quota-backdrop { place-items: end stretch; padding: 0; }
   .quota-sheet { width: 100%; max-height: 90dvh; border-radius: 22px 22px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
