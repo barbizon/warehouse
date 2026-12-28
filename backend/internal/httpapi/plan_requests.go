@@ -20,7 +20,7 @@ type PlanRequest struct {
 	Kind          string  `json:"kind"`
 	Plan          *string `json:"plan"`
 	Months        *int    `json:"months"`
-	// Price: a month, at the time of asking.
+	// Price: the total for the period, at the time of asking.
 	Price     *int       `json:"price"`
 	LimitKey  string     `json:"limit_key"`
 	Note      string     `json:"note"`
@@ -258,7 +258,7 @@ func (s *Server) approvePlanRequest(c *fiber.Ctx) error {
 	if _, err = tx.Exec(ctx, movePlanSQL, wid, plan); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE warehouses SET price=$2, plan_months=$3, plan_until=now() + make_interval(months => $3) WHERE id=$1`, wid, price, months); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE warehouses SET price=round($2::int::numeric / $3::int)::int, plan_months=$3::int, plan_until=now() + make_interval(months => $3::int) WHERE id=$1`, wid, price, months); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `UPDATE plan_requests SET status='approved', decided_at=now() WHERE id=$1`, id); err != nil {

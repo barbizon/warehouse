@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { api } from '../../api'
 import { Field, Msg } from '../../components/Feedback'
 import { PencilIcon } from '../../components/Icons'
@@ -32,6 +32,45 @@ export function PlanIncludes({ plan }: { plan: PlanDef }) {
       <li className={plan.notify ? '' : 'is-off'}>{t('plans.notify')}</li>
       <li className={plan.standing ? '' : 'is-off'}>{t('plans.standing')}</li>
     </ul>
+  )
+}
+
+/** One plan's card, the same for the admin and the owner: price of the chosen period by the name, then the
+ *  four periods (those not offered are greyed), then what is included. It keeps its size when a period changes. */
+export function PlanCard({ plan, months, onMonths, action, selected, onSelect }: {
+  plan: PlanDef; months: number; onMonths: (m: PlanPeriod['months']) => void; action?: ReactNode; selected?: boolean; onSelect?: () => void
+}) {
+  const { t } = useI18n()
+  const period = periodOf(plan, months)
+  return (
+    <article className={`card plan ${TONE[plan.key]}${selected ? ' is-on' : ''}${onSelect ? ' is-pickable' : ''}`} onClick={onSelect}>
+      <header className="plan-head">
+        <h3>{onSelect ? <button type="button" className="plan-name" aria-pressed={selected}>{t(PLAN_NAME[plan.key])}</button> : t(PLAN_NAME[plan.key])}</h3>
+        <p className="plan-price"><bdi dir="ltr">₪{period.price}</bdi> <span className="muted small">{t(`quota.for.${period.months}`)}</span></p>
+        {action}
+      </header>
+      <div className="plan-periods" role="group" aria-label={t('quota.period')}>
+        {MONTHS.map(m => (
+          <button key={m} type="button" className={m === period.months ? 'chip is-active' : 'chip'} aria-pressed={m === period.months} disabled={!plan.periods.some(x => x.months === m)} onClick={() => onMonths(m)}>
+            {t(`period.${m}`)}
+          </button>
+        ))}
+      </div>
+      <p className="plan-total muted small">{period.months > 1 ? t('quota.perMonth', { price: Math.round(period.price / period.months) }) : '\u00a0'}</p>
+      <PlanIncludes plan={plan} />
+    </article>
+  )
+}
+
+/** The chosen period if this plan offers it, else its shortest. */
+export const periodOf = (plan: PlanDef, months: number) => plan.periods.find(p => p.months === months) ?? plan.periods[0]
+
+function AdminCard({ plan, onEdit }: { plan: PlanDef; onEdit: () => void }) {
+  const { t } = useI18n()
+  const [months, setMonths] = useState<number>(1)
+  return (
+    <PlanCard plan={plan} months={months} onMonths={setMonths}
+      action={<button type="button" className="icon-btn" aria-label={`${t('common.edit')}: ${t(PLAN_NAME[plan.key])}`} onClick={onEdit}><PencilIcon /></button>} />
   )
 }
 
@@ -72,16 +111,7 @@ export default function PlansTab() {
           editing === p.key ? (
             <PlanForm key={p.key} plan={p} onDone={() => { setEditing(''); defs.reload() }} onCancel={() => setEditing('')} />
           ) : (
-            <article key={p.key} className={`card plan ${TONE[p.key]}`}>
-              <header className="plan-head">
-                <h3>{t(PLAN_NAME[p.key])}</h3>
-                <button type="button" className="icon-btn" aria-label={`${t('common.edit')}: ${t(PLAN_NAME[p.key])}`} onClick={() => setEditing(p.key)}><PencilIcon /></button>
-              </header>
-              <ul className="quota-prices">
-                {p.periods.map(x => <li key={x.months}><span>{t(`period.${x.months}`)}</span> <b>{t('quota.perMonth', { price: x.price })}</b></li>)}
-              </ul>
-              <PlanIncludes plan={p} />
-            </article>
+            <AdminCard key={p.key} plan={p} onEdit={() => setEditing(p.key)} />
           ),
         )}
       </div>
@@ -151,7 +181,7 @@ function PlanForm({ plan, onDone, onCancel }: { plan: PlanDef; onDone: () => voi
         {periods.map(p => (
           <div key={p.months} className="quota-row">
             <label className="check"><input type="checkbox" checked={p.on} onChange={e => setPeriod(p.months, { on: e.target.checked })} /> {t(`period.${p.months}`)}</label>
-            <input inputMode="numeric" dir="ltr" aria-label={`${t('plans.price')}: ${t(`period.${p.months}`)}`} placeholder="₪" disabled={!p.on} value={p.price} onChange={e => setPeriod(p.months, { price: e.target.value.replace(/\D/g, '') })} />
+            <input inputMode="numeric" dir="ltr" aria-label={`${t('business.periods')}: ${t(`period.${p.months}`)}`} placeholder="₪" disabled={!p.on} value={p.price} onChange={e => setPeriod(p.months, { price: e.target.value.replace(/\D/g, '') })} />
           </div>
         ))}
       </fieldset>

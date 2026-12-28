@@ -1587,7 +1587,7 @@ func TestPlanUpgradeRequests(t *testing.T) {
 	e.do("PUT", def, admin, pro, 400, nil)
 	pro.Periods = []PlanPeriod{{Months: 2, Price: 1}}
 	e.do("PUT", def, admin, pro, 400, nil)
-	pro.Periods = []PlanPeriod{{Months: 12, Price: 50}, {Months: 3, Price: 70}}
+	pro.Periods = []PlanPeriod{{Months: 12, Price: 600}, {Months: 3, Price: 210}}
 	var saved PlanDef
 	e.do("PUT", def, admin, pro, 200, &saved)
 	e.do("GET", "/api/v1/platform/plan-defs", admin, nil, 200, &defs)
@@ -1606,7 +1606,7 @@ func TestPlanUpgradeRequests(t *testing.T) {
 
 	var r PlanRequest
 	e.do("POST", ask, owner, map[string]any{"kind": "plan", "plan": "pro", "months": 12}, 201, &r)
-	if r.Plan == nil || *r.Plan != "pro" || r.Months == nil || *r.Months != 12 || r.Price == nil || *r.Price != 50 {
+	if r.Plan == nil || *r.Plan != "pro" || r.Months == nil || *r.Months != 12 || r.Price == nil || *r.Price != 600 {
 		t.Fatalf("request: %+v", r)
 	}
 	// Saving limits leaves a plan request waiting.

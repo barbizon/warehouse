@@ -418,7 +418,7 @@ type PlanDef struct {
 	Periods []PlanPeriod `json:"periods"`
 }
 
-// PlanPeriod is one period a plan is offered for; Price is a month.
+// PlanPeriod is one period a plan is offered for; Price is the total for the whole period.
 type PlanPeriod struct {
 	Months int `json:"months"`
 	Price  int `json:"price"`
@@ -472,9 +472,9 @@ func (s *Server) setPlanDef(c *fiber.Ctx) error {
 			return badRequest("the price must be from 0 to 100000")
 		}
 	}
-	// The plan's own price is the 1-month one, or that of the shortest period on offer.
+	// The plan's own price is a month: that of the 1-month period, or of the shortest period on offer.
 	slices.SortFunc(in.Periods, func(a, b PlanPeriod) int { return a.Months - b.Months })
-	in.Price = in.Periods[0].Price
+	in.Price = (in.Periods[0].Price + in.Periods[0].Months/2) / in.Periods[0].Months
 	in.Key = c.Params("key")
 	ctx := c.UserContext()
 	tx, err := s.db.Begin(ctx)

@@ -1,7 +1,7 @@
 -- Business switch: off = owners ask the main admin for more quota; on = they are offered plan upgrades.
 INSERT INTO site_settings (key, value) VALUES ('business', 'off');
 
--- The periods each plan is offered for. price is a month, for that period.
+-- The periods each plan is offered for. price is the total for that period.
 CREATE TABLE plan_periods (
   plan_key TEXT NOT NULL REFERENCES plans(key) ON DELETE CASCADE,
   months   INT NOT NULL CHECK (months IN (1, 3, 6, 12)),

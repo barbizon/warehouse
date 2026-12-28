@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { api } from '../api'
 import { useI18n } from '../i18n'
 import { useSession } from '../session'
-import { PLAN_NAME, PlanIncludes } from '../pages/admin/PlansTab'
+import { PlanCard, periodOf } from '../pages/admin/PlansTab'
 import { askForMore, closeAsk, requestSent, useAskState } from '../quota'
 import type { LimitKey, PlanDef, PlanPeriod, PlanRequest, WarehouseLimits } from '../types'
 import { useAction, useAsync } from '../util'
@@ -80,33 +80,10 @@ function Body({ wid, limit, data }: { wid: string; limit: LimitKey; data: Wareho
       </p>
       {data.business ? (
         <>
-          {data.offers.map(o => {
-            const on = choice === o.key
-            const p = on ? periodOf(o, months) : o.periods[0]
-            return (
-              <div key={o.key} className={on ? 'quota-card is-on' : 'quota-card'}>
-                <button type="button" className="quota-pick" aria-pressed={on} onClick={() => setChoice(o.key)}>
-                  <span className="quota-head"><strong>{t(PLAN_NAME[o.key])}</strong><span>{t('quota.perMonth', { price: p.price })}</span></span>
-                  <PlanIncludes plan={o} />
-                </button>
-                {on && (
-                  <div className="quota-periods">
-                    <div className="chips" role="group" aria-label={t('quota.period')}>
-                      {o.periods.map(x => (
-                        <button key={x.months} type="button" className={x.months === p.months ? 'chip is-active' : 'chip'} aria-pressed={x.months === p.months} onClick={() => setMonths(x.months)}>
-                          {t(`period.${x.months}`)}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="quota-total">
-                      {t('quota.perMonth', { price: p.price })}
-                      {p.months > 1 && <> · {t(`quota.total.${p.months as 3 | 6 | 12}`, { total: p.price * p.months })}</>}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )
-          })}
+          {data.offers.map(o => (
+            <PlanCard key={o.key} plan={o} months={choice === o.key ? months : 1} selected={choice === o.key}
+              onSelect={() => setChoice(o.key)} onMonths={setMonths} />
+          ))}
           <div className={choice === 'custom' ? 'quota-card is-on' : 'quota-card'}>
             <button type="button" className="quota-pick" aria-pressed={choice === 'custom'} onClick={() => setChoice('custom')}>
               <span className="quota-head"><strong>{t('quota.custom')}</strong></span>
@@ -122,9 +99,6 @@ function Body({ wid, limit, data }: { wid: string; limit: LimitKey; data: Wareho
     </form>
   )
 }
-
-/** The chosen period if this plan offers it, else its shortest. */
-const periodOf = (o: PlanDef, months: number) => o.periods.find(p => p.months === months) ?? o.periods[0]
 
 /** The one-line state of the warehouse's waiting or declined request. */
 export function QuotaStatus({ request }: { request: PlanRequest | null }) {

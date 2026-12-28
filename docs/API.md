@@ -135,7 +135,7 @@ relative paths like `/api/v1/images/<uuid>`. The frontend must prefix relative o
 With Business off (the default) an owner asks for more quota; with it on, for a plan upgrade or a custom plan.
 
 ```ts
-type PlanPeriod = { months: 1|3|6|12; price: number }   // price is a month
+type PlanPeriod = { months: 1|3|6|12; price: number }   // price is the total for the period
 type PlanDef = { key: 'free'|'basic'|'pro'; price: number; max_active_items: number; max_active_sales: number;
   items_per_month: number; sales_per_month: number; photos_per_post: number; max_warehouses: number;
   hours: boolean; notify: boolean; standing: boolean; periods: PlanPeriod[] }

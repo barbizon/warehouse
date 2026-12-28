@@ -54,7 +54,7 @@ function PlanRequestRow({ req, onDone }: { req: PlanRequest; onDone: () => void 
         <strong>{req.warehouse_name}</strong>
         <span className="small">
           {req.kind === 'plan' && req.plan && req.months ? (
-            <>{t('planReq.plan', { plan: t(PLAN_NAME[req.plan]) })} · {t(`period.${req.months}`)} · {t('quota.perMonth', { price: req.price ?? 0 })}</>
+            <>{t('planReq.plan', { plan: t(PLAN_NAME[req.plan]) })} · {t(`period.${req.months}`)} · <bdi dir="ltr">₪{req.price}</bdi></>
           ) : req.kind === 'custom' ? t('quota.custom') : t('planReq.quota')}
           {req.kind !== 'plan' && req.limit_key && <> · {t(`limits.${req.limit_key}`)}</>}
         </span>
