@@ -11,6 +11,7 @@ import type { Item, WarehouseEvent } from '../types'
 import { fromLocalInput, parsePrice, useAction } from '../util'
 import { Field, Msg } from './Feedback'
 import { MapPicker } from './MapPicker'
+import { useLimitGate } from './QuotaDialog'
 import type { Place } from './MapPicker'
 import { markJustPosted } from './ShareButton'
 
@@ -53,7 +54,14 @@ export function PostWizard({ onClose }: { onClose: () => void }) {
     return () => document.removeEventListener('keydown', esc)
   }, [onClose])
 
-  const choose = (k: Kind) => { setKind(k); setStep(2) }
+  const full = useLimitGate(wid)
+  // A full limit is said here, before the owner fills anything in. The wizard always publishes.
+  const choose = async (k: Kind) => {
+    const blocked = await (k === 'sale' ? full('sales_per_month', 'max_active_sales') : full('items_per_month', 'max_active_items'))
+    if (blocked) return onClose()
+    setKind(k)
+    setStep(2)
+  }
 
   const toPhotos = () => {
     if (!title.trim()) return act.fail(kind === 'sale' ? t('openings.titleRequired') : t('inventory.nameRequired'))

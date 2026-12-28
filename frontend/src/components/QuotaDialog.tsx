@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../api'
 import { useI18n } from '../i18n'
+import { useSession } from '../session'
 import { PLAN_NAME, PlanIncludes } from '../pages/admin/PlansTab'
 import { askForMore, closeAsk, requestSent, useAskState } from '../quota'
 import type { LimitKey, PlanDef, PlanPeriod, PlanRequest, WarehouseLimits } from '../types'
@@ -155,3 +156,23 @@ export function MoreWarehouses({ wid }: { wid: string }) {
     </div>
   )
 }
+
+/** Before an owner starts a post: if one of these limits is already full, opens the dialog and answers true. */
+export function useLimitGate(wid: string) {
+  const owner = useSession().user?.role === 'owner'
+  return async (...keys: CountedLimit[]) => {
+    if (!owner) return false
+    // If the check itself fails, let them go on: the server still refuses at save.
+    const data = await api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`).catch(() => null)
+    if (!data || data.trusted) return false
+    const used: Record<CountedLimit, number> = {
+      max_active_items: data.used.active_items, max_active_sales: data.used.active_sales,
+      items_per_month: data.used.items_month, sales_per_month: data.used.sales_month,
+    }
+    const full = keys.find(k => used[k] >= data.limits[k])
+    if (full) askForMore(wid, full)
+    return !!full
+  }
+}
+
+type CountedLimit = 'max_active_items' | 'max_active_sales' | 'items_per_month' | 'sales_per_month'

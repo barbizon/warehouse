@@ -4,6 +4,7 @@ import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PhotoListField } from '../../components/ImageFields'
 import { useMorePhotos, usePhotoLimit } from './LimitsEditor'
+import { useLimitGate } from '../../components/QuotaDialog'
 import { PencilIcon, TrashIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
 import { useSession } from '../../session'
@@ -79,6 +80,8 @@ export default function Inventory({ wid }: { wid: string }) {
   const [filter, setFilter] = useState<'all' | 'available' | 'sold'>('all')
   const { data, error, loading, reload, mutate } = useAsync(() => api.get<Item[]>(`/admin/warehouses/${wid}/items?status=all`), [wid])
   const [editing, setEditing] = useState<Item | 'new' | null>(null)
+  const full = useLimitGate(wid)
+  const add = async () => { if (!(await full('items_per_month', 'max_active_items'))) setEditing('new') }
   const [confirmId, setConfirmId] = useState('')
   const act = useAction()
 
@@ -120,7 +123,7 @@ export default function Inventory({ wid }: { wid: string }) {
             </button>
           ))}
         </div>
-        <button type="button" className="btn btn-sm" onClick={() => setEditing('new')}>{t('inventory.add')}</button>
+        <button type="button" className="btn btn-sm" onClick={add}>{t('inventory.add')}</button>
       </div>
       <Msg error={act.error} />
       {loading && !data && <Loading />}
