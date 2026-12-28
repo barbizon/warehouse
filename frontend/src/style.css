@@ -211,21 +211,21 @@ em { font-style: normal; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 
 /* Forms */
-.form { display: grid; gap: 16px; max-width: 560px; }
-.form.panel, .form.inline-form { max-width: none; }
+.form { display: grid; gap: 12px; max-width: 560px; }
+.form.inline-form { max-width: none; }
 .form.panel { margin: 1.5rem 0; }
 .inline-form { margin-top: 10px; }
-.field { display: grid; gap: 6px; font-size: .9rem; }
+.field { display: grid; gap: 4px; margin: 0; font-size: .85rem; align-content: start; }
 .field-label { font-weight: 600; }
 .field-hint { font-size: .8rem; color: var(--ink-soft); }
-input:not([type='file']), select, textarea { width: 100%; font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); padding: 11px 13px; border-radius: var(--radius-sm); min-height: 46px; transition: border-color .15s, box-shadow .15s; }
+input:not([type='file']), select, textarea { width: 100%; font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); padding: 7px 11px; border-radius: var(--radius-sm); min-height: 40px; transition: border-color .15s, box-shadow .15s; }
 input:not([type='file']):hover, select:hover, textarea:hover { border-color: #a9a69e; }
 select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b5f6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat; background-size: 18px; background-position: right 12px center; }
 [dir='rtl'] select { background-position: left 12px center; }
-textarea { resize: vertical; }
+textarea { resize: vertical; min-height: 72px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--focus); box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.two { display: grid; gap: 16px; }
+.two { display: grid; gap: 12px; }
 .auth { max-width: 460px; margin-inline: auto; }
 .auth .panel { margin: 1.5rem 0; }
 
@@ -399,8 +399,8 @@ html { scroll-behavior: auto; }
 .me-dot { position: absolute; top: -1px; inset-inline-end: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
 .me-count { margin-inline-start: 8px; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: .72rem; font-weight: 700; }
 .ask-hint { margin: 6px 4px 0; font-size: .78rem; color: var(--ink-soft); }
-.check { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
-.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.check { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 28px; font-size: .9rem; }
+.check input { width: 18px; height: 18px; min-height: 0; flex: none; accent-color: var(--accent); }
 /* One even gap above the bottom menu: no extra margin under the last block. */
 .main { padding-bottom: 20px; }
 .main > :last-child { margin-bottom: 0 !important; }
@@ -450,7 +450,6 @@ html { scroll-behavior: auto; }
 .account-who { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
 .account-who .me-avatar { width: 48px; height: 48px; margin: 0; font-size: 1rem; }
 .account h2 { font-size: 1.05rem; margin: 0 0 10px; }
-.account .form { gap: 10px; }
 .account .form .btn { margin-top: 4px; }
 
 /* Search bar (home and results). */
@@ -643,9 +642,6 @@ html { scroll-behavior: auto; }
 .wizard { height: min(560px, 92dvh); }
 .wizard h2 { margin: 2px 0 12px; font-size: 1.2rem; }
 .wizard-step { overflow: hidden; padding-top: 14px; }
-.wizard .form { gap: 10px; }
-.wizard .field { gap: 4px; font-size: .85rem; }
-.wizard .field input, .wizard .field select, .wizard .field textarea { padding-block: 9px; }
 .wizard .field textarea { min-height: 0; height: 66px; resize: none; }
 .wizard .wz-two { grid-template-columns: 1fr 1fr; gap: 10px; }
 .wz-when { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; }
@@ -867,8 +863,7 @@ span.inv-status { cursor: default; }
 /* Limits. */
 .limits-link { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; text-decoration: none; color: var(--ink-soft); font-weight: 600; }
 .limits-link svg { width: 16px; height: 16px; }
-.limits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.limits-form .field { margin: 0; }
+.limits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
 .usage { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: 10px; }
 .usage li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: .85rem; }
 .usage-n { font-weight: 700; }
@@ -1046,8 +1041,9 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .plans-who { margin-top: 24px; margin-bottom: 4px; }
 .plan-head .icon-btn { margin-inline-start: 4px; }
 .plan-head .plan-price { margin-inline-start: auto; }
-.plan-form .check, .limits-form .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .9rem; }
-.plan-form h3 { margin: 0 0 10px; }
+.plan-form, .limits-form { display: grid; gap: 12px; align-content: start; }
+.plan-form h3, .plan-form p { margin: 0; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
 .plans-hint { margin-top: 12px; } .inv-actions .plan-pick { min-width: 0; padding: 5px 8px; font-size: .82rem; }
 /* Plan picker: a pill like the status and icon controls next to it. */
 .inv-actions .plan-pick {
@@ -1070,11 +1066,10 @@ main h2.home-label, h2.home-label { width: max-content; max-width: 100%; padding
 .inv-more .limits-form .field input {
   grid-area: i; height: 32px; padding: 0 8px; font-size: .9rem; text-align: center; border-radius: 8px; width: 100%;
 }
-.inv-more .limits-form .check { margin: 8px 0 0; font-size: .85rem; }
 .inv-more .limits-form > .muted { margin: 0 0 4px; font-size: .75rem; }
 .inv-more .limits-form .form-actions { margin-top: 10px; gap: 8px; }
 .inv-more .limits-form { display: block; }
-.inv-more .limits-form .check + .check { margin-top: 4px; }
+.inv-more .limits-form .checks { margin-top: 8px; }
 /* System warehouse rows on phones: name on its own line, controls under it. */
 @media (max-width: 480px) {
   .inv-row.inv-wrap .inv-main { flex: 1 1 calc(100% - 60px); }
@@ -1655,10 +1650,10 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .quota-link { justify-self: start; min-height: 44px; }
 .quota-business { margin-bottom: 14px; }
 .quota-business .notif-text { flex: 1; }
-.quota-rows { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.quota-rows { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .quota-rows legend { font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
 .quota-row { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 10px; }
-.quota-row .check { margin: 0; min-height: 44px; }
+.quota-row .check { min-height: 40px; }
 @media (max-width: 640px) {
   .quota-backdrop { place-items: end stretch; padding: 0; }
   .quota-sheet { width: 100%; max-height: 90dvh; border-radius: 22px 22px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }

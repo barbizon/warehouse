@@ -202,11 +202,13 @@ function PlanForm({ plan, onDone, onCancel }: { plan: PlanDef; onDone: () => voi
       <div className="limits-grid">
         {NUMS.map(num)}
       </div>
-      <label className="check"><input type="checkbox" checked={v.items} onChange={e => setV({ ...v, items: e.target.checked })} /> {t('plans.items')}</label>
-      <label className="check"><input type="checkbox" checked={v.sales} onChange={e => setV({ ...v, sales: e.target.checked })} /> {t('plans.sales')}</label>
-      <label className="check"><input type="checkbox" checked={v.hours} onChange={e => setV({ ...v, hours: e.target.checked })} /> {t('plans.hours')}</label>
-      <label className="check"><input type="checkbox" checked={v.notify} onChange={e => setV({ ...v, notify: e.target.checked })} /> {t('plans.notify')}</label>
-      <label className="check"><input type="checkbox" checked={v.standing} onChange={e => setV({ ...v, standing: e.target.checked })} /> {t('plans.standing')}</label>
+      <div className="checks">
+        <label className="check"><input type="checkbox" checked={v.items} onChange={e => setV({ ...v, items: e.target.checked })} /> {t('plans.items')}</label>
+        <label className="check"><input type="checkbox" checked={v.sales} onChange={e => setV({ ...v, sales: e.target.checked })} /> {t('plans.sales')}</label>
+        <label className="check"><input type="checkbox" checked={v.hours} onChange={e => setV({ ...v, hours: e.target.checked })} /> {t('plans.hours')}</label>
+        <label className="check"><input type="checkbox" checked={v.notify} onChange={e => setV({ ...v, notify: e.target.checked })} /> {t('plans.notify')}</label>
+        <label className="check"><input type="checkbox" checked={v.standing} onChange={e => setV({ ...v, standing: e.target.checked })} /> {t('plans.standing')}</label>
+      </div>
       <p className="muted small">{t('plans.editHint')}</p>
       <div className="form-actions">
         <button className="btn btn-sm" type="submit" disabled={act.busy}>{t('common.save')}</button>

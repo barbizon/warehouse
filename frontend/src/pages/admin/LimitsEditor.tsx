@@ -51,11 +51,13 @@ export function WarehouseLimitsEditor({ wid, onDone }: { wid: string; onDone: ()
           </Field>
         ))}
       </div>
-      <label className="check"><input type="checkbox" checked={f.allow_items} onChange={e => setFeat({ ...f, allow_items: e.target.checked })} /> {t('plans.items')}</label>
-      <label className="check"><input type="checkbox" checked={f.allow_sales} onChange={e => setFeat({ ...f, allow_sales: e.target.checked })} /> {t('plans.sales')}</label>
-      <label className="check"><input type="checkbox" checked={f.allow_hours} onChange={e => setFeat({ ...f, allow_hours: e.target.checked })} /> {t('plans.hours')}</label>
-      <label className="check"><input type="checkbox" checked={f.allow_notify} onChange={e => setFeat({ ...f, allow_notify: e.target.checked })} /> {t('plans.notify')}</label>
-      <label className="check"><input type="checkbox" checked={f.allow_standing} onChange={e => setFeat({ ...f, allow_standing: e.target.checked })} /> {t('plans.standing')}</label>
+      <div className="checks">
+        <label className="check"><input type="checkbox" checked={f.allow_items} onChange={e => setFeat({ ...f, allow_items: e.target.checked })} /> {t('plans.items')}</label>
+        <label className="check"><input type="checkbox" checked={f.allow_sales} onChange={e => setFeat({ ...f, allow_sales: e.target.checked })} /> {t('plans.sales')}</label>
+        <label className="check"><input type="checkbox" checked={f.allow_hours} onChange={e => setFeat({ ...f, allow_hours: e.target.checked })} /> {t('plans.hours')}</label>
+        <label className="check"><input type="checkbox" checked={f.allow_notify} onChange={e => setFeat({ ...f, allow_notify: e.target.checked })} /> {t('plans.notify')}</label>
+        <label className="check"><input type="checkbox" checked={f.allow_standing} onChange={e => setFeat({ ...f, allow_standing: e.target.checked })} /> {t('plans.standing')}</label>
+      </div>
       <div className="form-actions">
         <button className="btn btn-sm" type="submit" disabled={act.busy}>{t('common.save')}</button>
         <button className="btn btn-sm btn-ghost" type="button" onClick={onDone}>{t('common.cancel')}</button>
