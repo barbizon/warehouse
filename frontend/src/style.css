@@ -1637,6 +1637,8 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .quota-periods .chip { min-height: 44px; }
 .quota-total { font-weight: 700; }
 .quota-send, .quota-send:hover:not(:disabled) { min-height: 48px; background: var(--accent); border-color: var(--accent); }
+/* Plan cards are tall on a phone: Send stays in reach while they scroll. */
+.quota-send { position: sticky; bottom: -12px; box-shadow: 0 0 0 8px var(--card, #fff); }
 .quota-ask { grid-column: 1 / -1; min-height: 44px; }
 .store-apply .quota-ask { width: 100%; }
 .store-apply .quota-state { margin: 0 0 8px; }
