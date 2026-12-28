@@ -75,6 +75,7 @@ export default function BackupTab() {
 
       <section className="panel form">
         <h2>{t('backup.photos')}</h2>
+        <p className="muted">{t('backup.photosHint')}</p>
         <button type="button" className="btn" disabled={!!busy} onClick={() => run('photos', async () => setPhotos(await api.post('/platform/backup/photos-link')))}>{busy === 'photos' ? t('backup.working') : t('backup.photosMake')}</button>
         {photos && (
           <>

@@ -41,9 +41,9 @@ func TestBackupRestoresWhatIsMissing(t *testing.T) {
 	e.do("POST", "/api/v1/admin/warehouses/"+wh.ID+"/items", owner, map[string]any{"name": "Lamp", "category": "furniture", "price": 12.5}, 201, nil)
 	visitor := e.visitor("backup@example.com")
 	// A photo proves bytes survive, and is larger than the ordinary upload limit.
-	photo := bytes.Repeat([]byte{0, 1, 2, 250}, 2<<20)
+	photo := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{0, 1, 2, 250}, 1<<20)...)
 	ctx := context.Background()
-	if _, err := e.pool.Exec(ctx, `INSERT INTO images (content_type, data) VALUES ('image/jpeg', $1)`, photo); err != nil {
+	if _, err := e.pool.Exec(ctx, `INSERT INTO images (content_type, data) VALUES ('image/png', $1)`, photo); err != nil {
 		t.Fatal(err)
 	}
 
@@ -103,6 +103,25 @@ func TestBackupRestoresWhatIsMissing(t *testing.T) {
 		t.Fatalf("photos zip: %v", err)
 	}
 	e.do("GET", link.URL+"x", "", nil, 403, nil)
+
+	// The photos zip alone brings a lost photo back under the same id.
+	var id, back string
+	if err := e.pool.QueryRow(ctx, `SELECT id::text FROM images`).Scan(&id); err != nil || z.File[0].Name != "other/"+id+".png" {
+		t.Fatalf("name in zip: %s, %v", z.File[0].Name, err)
+	}
+	if _, err := e.pool.Exec(ctx, `DELETE FROM images`); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.importBackup(admin, raw, map[string]string{"dry": "1"})["photos"]; got.Restored != 1 || count("images") != 0 {
+		t.Fatalf("photos preview: %+v", got)
+	}
+	e.importBackup(admin, raw, map[string]string{"groups": "photos"})
+	if err := e.pool.QueryRow(ctx, `SELECT id::text, data FROM images`).Scan(&back, &stored); err != nil || back != id || !bytes.Equal(stored, photo) {
+		t.Fatalf("photo from zip: %s, %v", back, err)
+	}
+	if got := e.importBackup(admin, raw, map[string]string{"groups": "photos"})["photos"]; got.Restored != 0 {
+		t.Fatalf("added twice: %+v", got)
+	}
 
 	// Every table is in the backup, apart from the two left out on purpose.
 	covered := map[string]bool{"schema_migrations": true, "notification_jobs": true}

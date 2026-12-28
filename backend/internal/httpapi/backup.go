@@ -11,6 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -117,28 +120,43 @@ func (s *Server) photosLink(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"url": "/api/v1/backup/photos?expires=" + expires + "&sig=" + s.photosSignature(expires), "count": count})
 }
 
-// downloadPhotos sends every photo as an ordinary image file in one zip.
+// photoFolders names, for each photo, the first place it is used: <warehouse>/items, people, and so on.
+const photoFolders = `WITH used(url, folder, rank) AS (
+	SELECT unnest(i.photo_urls), w.slug||'/items', 1 FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id
+	UNION ALL SELECT unnest(e.photo_urls || e.image_url), w.slug||'/sales', 2 FROM opening_events e JOIN warehouses w ON w.id=e.warehouse_id
+	UNION ALL SELECT logo_url, slug||'/logo', 3 FROM warehouses
+	UNION ALL SELECT a.image_url, w.slug||'/news', 4 FROM announcements a JOIN warehouses w ON w.id=a.warehouse_id
+	UNION ALL SELECT r.photo_url, w.slug||'/answers', 5 FROM request_replies r JOIN warehouses w ON w.id=r.warehouse_id
+	UNION ALL SELECT avatar_url, 'people', 6 FROM visitors
+	UNION ALL SELECT avatar_url, 'people', 6 FROM staff_accounts)
+SELECT i.id::text, i.content_type, i.data, i.created_at,
+	coalesce((SELECT folder FROM used WHERE url='/api/v1/images/'||i.id ORDER BY rank LIMIT 1), 'other')
+FROM images i ORDER BY i.created_at`
+
+// downloadPhotos sends every photo as an ordinary image file in one zip, in folders by use.
+// A file's name is the photo's id, which is what puts it back in place on upload.
 func (s *Server) downloadPhotos(c *fiber.Ctx) error {
 	expires := c.Query("expires")
 	until, err := strconv.ParseInt(expires, 10, 64)
 	if err != nil || time.Now().Unix() > until || !hmac.Equal([]byte(c.Query("sig")), []byte(s.photosSignature(expires))) {
 		return fiber.NewError(403, "this download link has expired")
 	}
-	rows, err := s.db.Query(c.UserContext(), `SELECT id::text, content_type, data FROM images ORDER BY created_at`)
+	rows, err := s.db.Query(c.UserContext(), photoFolders)
 	if err != nil {
 		return err
 	}
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
-	var id, contentType string
+	var id, contentType, folder string
 	var data []byte
-	if _, err = pgx.ForEachRow(rows, []any{&id, &contentType, &data}, func() error {
+	var created time.Time
+	if _, err = pgx.ForEachRow(rows, []any{&id, &contentType, &data, &created, &folder}, func() error {
 		_, ext, _ := strings.Cut(contentType, "/")
 		if ext == "jpeg" {
 			ext = "jpg"
 		}
 		// Photos are compressed already, so they are only stored.
-		w, err := z.CreateHeader(&zip.FileHeader{Name: id + "." + ext, Method: zip.Store})
+		w, err := z.CreateHeader(&zip.FileHeader{Name: folder + "/" + id + "." + ext, Method: zip.Store, Modified: created})
 		if err != nil {
 			return err
 		}
@@ -216,7 +234,19 @@ func (s *Server) importBackup(c *fiber.Ctx) error {
 		links = append(links, later...)
 	}
 	if !found {
-		return fiber.NewError(400, "this is not a backup file")
+		// Not a full backup: a photos zip.
+		if dry || slices.Contains(groups, "photos") {
+			n := &backupCount{}
+			if err := restorePhotos(ctx, tx, z, replace, n); err != nil {
+				return fmt.Errorf("restore photos: %w", err)
+			}
+			if n.Total > 0 {
+				counts["photos"], found = n, true
+			}
+		}
+		if !found {
+			return fiber.NewError(400, "this is not a backup file")
+		}
 	}
 	for _, link := range links {
 		if err := link(); err != nil {
@@ -304,6 +334,45 @@ func restoreTable(ctx context.Context, tx pgx.Tx, t backupTable, rows *json.Deco
 			})
 		}
 	}
+}
+
+var photoFileName = regexp.MustCompile(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\.[a-z]+$`)
+
+// restorePhotos puts back the files of a photos zip under the ids in their names. Other files are ignored.
+func restorePhotos(ctx context.Context, tx pgx.Tx, z *zip.Reader, replace bool, n *backupCount) error {
+	conflict := "DO NOTHING"
+	if replace {
+		conflict = "(id) DO UPDATE SET content_type=EXCLUDED.content_type, data=EXCLUDED.data"
+	}
+	for _, f := range z.File {
+		match := photoFileName.FindStringSubmatch(path.Base(f.Name))
+		if match == nil {
+			continue
+		}
+		n.Total++
+		r, err := f.Open()
+		if err != nil {
+			return err
+		}
+		data, err := io.ReadAll(io.LimitReader(r, maxImageBytes+1))
+		r.Close()
+		if err != nil {
+			return fiber.NewError(400, "this is not a backup file")
+		}
+		// The same checks as an ordinary upload: the file's content decides its type.
+		contentType := http.DetectContentType(data)
+		if len(data) > maxImageBytes || !allowedImageTypes[contentType] {
+			n.Skipped++
+			continue
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO images (id, content_type, data, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT `+conflict,
+			match[1], contentType, data, f.Modified)
+		if err != nil {
+			return err
+		}
+		n.Restored += int(tag.RowsAffected())
+	}
+	return nil
 }
 
 // tryExec runs one statement in a savepoint, so a refused row does not abort the whole restore.
