@@ -20,9 +20,12 @@ type OwnerApplication struct {
 	DecidedAt    *time.Time `json:"decided_at"`
 	VisitorName  string     `json:"visitor_name"`
 	VisitorEmail string     `json:"visitor_email"`
+	// DeclineReason is shown to the applicant only when ReasonSent.
+	DeclineReason string `json:"decline_reason"`
+	ReasonSent    bool   `json:"reason_sent"`
 }
 
-const applicationSelect = `SELECT a.id::text, a.store_name, a.note, a.status, a.created_at, a.decided_at, v.display_name, v.email
+const applicationSelect = `SELECT a.id::text, a.store_name, a.note, a.status, a.created_at, a.decided_at, v.display_name, v.email, a.decline_reason, a.reason_sent
 	FROM owner_applications a JOIN visitors v ON v.id=a.visitor_id `
 
 // ownerAllowance: how many warehouses the owner runs and how many they may run in all
@@ -117,11 +120,15 @@ func (s *Server) myStoreApplication(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if !a.ReasonSent {
+		a.DeclineReason = ""
+	}
 	return c.JSON(a)
 }
 
+// storeApplications: the waiting requests, or with ?decided=1 the answered ones, newest first.
 func (s *Server) storeApplications(c *fiber.Ctx) error {
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[OwnerApplication], applicationSelect+`WHERE a.status='pending' ORDER BY a.created_at`)
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[OwnerApplication], applicationSelect+decidedFilter(c, "a"))
 	if err != nil {
 		return err
 	}
@@ -259,12 +266,65 @@ func (s *Server) declineStoreApplication(c *fiber.Ctx) error {
 	if !isUUID(id) {
 		return fiber.NewError(404, "request not found")
 	}
-	tag, err := s.db.Exec(c.UserContext(), `UPDATE owner_applications SET status='declined', decided_at=now() WHERE id=$1 AND status='pending'`, id)
+	reason, send, err := readDecline(c)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	ctx := c.UserContext()
+	var visitorID, name string
+	var staffID *string
+	err = s.db.QueryRow(ctx, `UPDATE owner_applications a SET status='declined', decided_at=now(), decline_reason=$2, reason_sent=$3 FROM visitors v
+		WHERE a.id=$1 AND a.status='pending' AND v.id=a.visitor_id RETURNING v.id::text, v.staff_id::text, a.store_name`, id, reason, send).Scan(&visitorID, &staffID, &name)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return fiber.NewError(404, "this request was already handled")
 	}
+	if err != nil {
+		return err
+	}
+	if s.notifyOn(ctx, "warehouse_approved") {
+		body := declineBody(name, reason, send)
+		payload := pushPayload{URL: "/#/account", Text: map[string]pushText{
+			"en": {Title: "Your warehouse request was declined", Body: body},
+			"he": {Title: "הבקשה לפתיחת מחסן נדחתה", Body: body},
+		}}
+		if staffID != nil {
+			err = s.enqueueStaff(ctx, "warehouse_approved", []string{*staffID}, payload)
+		} else {
+			err = s.enqueue(ctx, "warehouse_approved", []string{visitorID}, payload)
+		}
+		if err != nil {
+			log.Printf("store request %s: notify applicant: %v", id, err)
+		}
+	}
 	return c.SendStatus(204)
+}
+
+// readDecline reads the optional {reason, send_reason} of a decline.
+func readDecline(c *fiber.Ctx) (string, bool, error) {
+	var in struct {
+		Reason     string `json:"reason"`
+		SendReason bool   `json:"send_reason"`
+	}
+	if len(c.Body()) > 0 {
+		if err := parseBody(c, &in); err != nil {
+			return "", false, err
+		}
+	}
+	reason, err := optionalText("reason", in.Reason, 500)
+	return reason, in.SendReason && reason != "", err
+}
+
+func declineBody(name, reason string, send bool) string {
+	if send {
+		return name + " — " + reason
+	}
+	return name
+}
+
+// decidedFilter: the waiting requests of table alias t, or with ?decided=1 the last 100 answered ones.
+func decidedFilter(c *fiber.Ctx, t string) string {
+	if c.Query("decided") == "1" {
+		return "WHERE " + t + ".status<>'pending' ORDER BY " + t + ".decided_at DESC LIMIT 100"
+	}
+	return "WHERE " + t + ".status='pending' ORDER BY " + t + ".created_at"
 }

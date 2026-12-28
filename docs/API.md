@@ -155,7 +155,9 @@ type PlanRequest = { id: string; warehouse_id: string; warehouse_name: string; w
 | PUT | `/platform/plan-defs/:key` | `PlanDef` (at least one period; `price` is set from the shortest one) | `PlanDef` |
 | GET | `/platform/plan-requests` | — | pending `PlanRequest[]`, oldest first |
 | POST | `/platform/plan-requests/:id/approve` | — | 204 (`plan` requests only): moves the warehouse to the plan and period; queues a push to the owner |
-| POST | `/platform/plan-requests/:id/decline` | — | 204; queues a push to the owner |
+| POST | `/platform/plan-requests/:id/decline` | `{reason?, send_reason?}` | 204; queues a push to the owner, with the reason if `send_reason` |
+
+Declining a store application takes the same body. `?decided=1` on `/platform/plan-requests` and `/platform/store-applications` lists the answered ones, newest first (`decline_reason`, `reason_sent`).
 
 `PUT /platform/warehouses/:id/limits` marks a waiting `quota` or `custom` request approved. `PATCH /platform/warehouses/:id/plan` clears `plan_months` and `plan_until`.
 

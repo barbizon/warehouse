@@ -27,9 +27,12 @@ type PlanRequest struct {
 	Status    string     `json:"status"`
 	CreatedAt time.Time  `json:"created_at"`
 	DecidedAt *time.Time `json:"decided_at"`
+	// DeclineReason is shown to the owner only when ReasonSent.
+	DeclineReason string `json:"decline_reason"`
+	ReasonSent    bool   `json:"reason_sent"`
 }
 
-const planRequestSelect = `SELECT r.id::text, r.warehouse_id::text, w.name, w.slug, r.kind, r.plan_key, r.months, r.price, r.limit_key, r.note, r.status, r.created_at, r.decided_at
+const planRequestSelect = `SELECT r.id::text, r.warehouse_id::text, w.name, w.slug, r.kind, r.plan_key, r.months, r.price, r.limit_key, r.note, r.status, r.created_at, r.decided_at, r.decline_reason, r.reason_sent
 	FROM plan_requests r JOIN warehouses w ON w.id=r.warehouse_id `
 
 // planRank orders the plans for upgrades; 'custom' and no plan rank with free.
@@ -83,6 +86,9 @@ func (s *Server) usageView(ctx context.Context, wid string) (warehouseLimits, er
 		return l, err
 	}
 	if err == nil && r.Status != "approved" {
+		if !r.ReasonSent {
+			r.DeclineReason = ""
+		}
 		l.Request = &r
 	}
 	l.Offers = []PlanDef{}
@@ -219,9 +225,9 @@ func (s *Server) notifyPlanDecision(ctx context.Context, staffID, warehouseName 
 	}
 }
 
-// GET /platform/plan-requests
+// GET /platform/plan-requests: waiting ones, or with ?decided=1 the answered ones.
 func (s *Server) planRequests(c *fiber.Ctx) error {
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[PlanRequest], planRequestSelect+`WHERE r.status='pending' ORDER BY r.created_at`)
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[PlanRequest], planRequestSelect+decidedFilter(c, "r"))
 	if err != nil {
 		return err
 	}
@@ -276,17 +282,21 @@ func (s *Server) declinePlanRequest(c *fiber.Ctx) error {
 	if !isUUID(id) {
 		return fiber.NewError(404, "request not found")
 	}
+	reason, send, err := readDecline(c)
+	if err != nil {
+		return err
+	}
 	ctx := c.UserContext()
 	var staffID, name string
-	err := s.db.QueryRow(ctx, `UPDATE plan_requests r SET status='declined', decided_at=now() FROM warehouses w
-		WHERE r.id=$1 AND r.status='pending' AND w.id=r.warehouse_id RETURNING r.staff_id::text, w.name`, id).Scan(&staffID, &name)
+	err = s.db.QueryRow(ctx, `UPDATE plan_requests r SET status='declined', decided_at=now(), decline_reason=$2, reason_sent=$3 FROM warehouses w
+		WHERE r.id=$1 AND r.status='pending' AND w.id=r.warehouse_id RETURNING r.staff_id::text, w.name`, id, reason, send).Scan(&staffID, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fiber.NewError(404, "this request was already handled")
 	}
 	if err != nil {
 		return err
 	}
-	s.notifyPlanDecision(ctx, staffID, name, false)
+	s.notifyPlanDecision(ctx, staffID, declineBody(name, reason, send), false)
 	return c.SendStatus(204)
 }
 

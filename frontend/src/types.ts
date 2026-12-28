@@ -152,6 +152,8 @@ export type StoreApplication = {
   decided_at: string | null
   visitor_name: string
   visitor_email: string
+  decline_reason: string
+  reason_sent: boolean
 }
 
 export type Limits = { max_active_items: number; max_active_sales: number; items_per_month: number; sales_per_month: number; photos_per_post: number; max_warehouses: number }
@@ -181,6 +183,8 @@ export type PlanRequest = {
   status: 'pending' | 'approved' | 'declined'
   created_at: string
   decided_at: string | null
+  decline_reason: string
+  reason_sent: boolean
 }
 export type WarehouseLimits = {
   business: boolean

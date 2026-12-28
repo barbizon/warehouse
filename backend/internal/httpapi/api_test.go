@@ -1642,3 +1642,36 @@ func TestPlanUpgradeRequests(t *testing.T) {
 		t.Fatalf("custom request after limits save: %+v", u.Request)
 	}
 }
+
+func TestDeclineReasonAndHistory(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	w, owner := e.warehouse(admin, "alpha")
+	url := "/api/v1/admin/warehouses/" + w.ID
+	var list []PlanRequest
+	ask := func() string {
+		var r PlanRequest
+		e.do("POST", url+"/plan-request", owner, map[string]any{"kind": "quota"}, 201, &r)
+		return "/api/v1/platform/plan-requests/" + r.ID + "/decline"
+	}
+	var usage warehouseLimits
+	// A reason that is not to be sent stays with the main admin.
+	e.do("POST", ask(), admin, map[string]any{"reason": "private note"}, 204, nil)
+	e.do("GET", url+"/usage", owner, nil, 200, &usage)
+	if usage.Request == nil || usage.Request.DeclineReason != "" {
+		t.Fatalf("unsent reason reached the owner: %+v", usage.Request)
+	}
+	e.do("POST", ask(), admin, map[string]any{"reason": "too soon", "send_reason": true}, 204, nil)
+	e.do("GET", url+"/usage", owner, nil, 200, &usage)
+	if usage.Request == nil || usage.Request.DeclineReason != "too soon" {
+		t.Fatalf("sent reason: %+v", usage.Request)
+	}
+	e.do("GET", "/api/v1/platform/plan-requests?decided=1", admin, nil, 200, &list)
+	if len(list) != 2 || list[0].DeclineReason != "too soon" || list[1].DeclineReason != "private note" || list[1].ReasonSent {
+		t.Fatalf("history: %+v", list)
+	}
+	e.do("GET", "/api/v1/platform/plan-requests", admin, nil, 200, &list)
+	if len(list) != 0 {
+		t.Fatalf("waiting: %+v", list)
+	}
+}

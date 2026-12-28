@@ -104,7 +104,12 @@ function Body({ wid, limit, data }: { wid: string; limit: LimitKey; data: Wareho
 export function QuotaStatus({ request }: { request: PlanRequest | null }) {
   const { t } = useI18n()
   if (!request) return null
-  return <p className="store-apply-state quota-state small">{t(request.status === 'pending' ? 'quota.waiting' : 'quota.declined')}</p>
+  return (
+    <p className="store-apply-state quota-state small" dir="auto">
+      {t(request.status === 'pending' ? 'quota.waiting' : 'quota.declined')}
+      {request.status === 'declined' && request.decline_reason && <> {t('history.reason')}: <bdi>{request.decline_reason}</bdi></>}
+    </p>
+  )
 }
 
 /** "Ask for more" / "Upgrade"; nothing while a request is waiting. */

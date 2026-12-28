@@ -30,7 +30,7 @@ export function StoreApply({ more }: { more?: number }) {
   }
   return (
     <div className="store-apply">
-      {data?.status === 'declined' && !open && <p className="muted small">{t('storeApply.declined', { name: data.store_name })}</p>}
+      {data?.status === 'declined' && !open && <p className="muted small">{t('storeApply.declined', { name: data.store_name })}{data.decline_reason && <> {t('history.reason')}: <bdi>{data.decline_reason}</bdi></>}</p>}
       {open ? (
         <form className="form" onSubmit={send} noValidate>
           <p className="small">{t('storeApply.lede')}</p>
