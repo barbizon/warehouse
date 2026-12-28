@@ -76,6 +76,10 @@ func (s *Server) exportBackup(c *fiber.Ctx) error {
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
 	for _, t := range backupTables {
+		// photos=0 leaves the photos to their own zip.
+		if t.name == "images" && c.Query("photos") == "0" {
+			continue
+		}
 		w, err := z.Create(t.name + ".jsonl")
 		if err != nil {
 			return err
