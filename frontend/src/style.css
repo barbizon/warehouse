@@ -115,7 +115,7 @@ em { font-style: normal; }
 .page-head { margin-bottom: 1.5rem; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 1rem; }
 .section-head h2 { margin: 0; }
-.empty { color: var(--ink-soft); padding: 18px; margin: 0; background: var(--card); border: 1px dashed var(--line-strong); border-radius: var(--radius); }
+.empty { color: var(--ink-soft); padding: 32px 18px; margin: 0; text-align: center; background: var(--bg-soft); border-radius: var(--radius); }
 .loading { position: fixed; inset: 0; z-index: 100; background: #fff; display: grid; place-items: center; }
 .loading-inline { position: static; background: none; padding: 16px; }
 .spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
@@ -1672,3 +1672,12 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .backup .btn:not(.btn-ghost):hover:not(:disabled) { background: var(--accent-ink); }
 .backup fieldset.checks { border: 0; padding: 0; margin: 0; }
 .backup .file-btn { flex: none; }
+
+/* Nothing to show yet. */
+.nothing { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 48px 16px; }
+.nothing-art { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.nothing h2 { margin: 8px 0 0; font-size: 1.25rem; }
+.nothing p { margin: 0; color: var(--ink-soft); max-width: 32ch; }
+.nothing .col-strip { justify-content: center; flex-wrap: wrap; margin: 12px 0 4px; }
+.nothing .btn { background: var(--accent); border-color: var(--accent); }
+.nothing .btn:hover:not(:disabled) { background: var(--accent-ink); }

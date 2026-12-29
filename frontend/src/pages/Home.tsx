@@ -4,6 +4,7 @@ import { WarehouseLogo } from '../components/WarehouseLogo'
 import { EventCard } from '../components/EventCard'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { ItemCard } from '../components/ItemCard'
+import { Nothing } from '../components/Nothing'
 import { getLocale, useI18n } from '../i18n'
 import type { Collection, Item, Warehouse, WarehouseEvent } from '../types'
 import { catsQuery, useCollections } from '../collections'
@@ -53,6 +54,9 @@ export default function Home({ collection = null }: { collection?: Collection | 
     return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(getLocale(), { day: 'numeric', month: 'numeric' })}, ${time}`
   }
 
+
+  const nothing = openNow.length + liveSales.length + events.length + items.length + sold.length === 0
+  const others = cols.list.filter(c => c.active && c.id !== collection?.id)
 
   return (
     <>
@@ -143,7 +147,22 @@ export default function Home({ collection = null }: { collection?: Collection | 
           <MoreItems first={sold} status="sold" cq={cq} />
         </section>
       )}
-
+      {nothing && (
+        <Nothing title={t('empty.title')} text={collection ? t('empty.category', { name: cat.label(collection) }) : t('empty.site')}>
+          {collection && (
+            <>
+              <nav className="col-strip" aria-label={t('col.strip')}>
+                {others.map(c => (
+                  <a key={c.id} href={`#/c/${c.slug}`} className="col-chip" style={{ ['--col' as string]: c.color }}>
+                    <span className="col-dot" aria-hidden="true" /><bdi>{cat.label(c)}</bdi>
+                  </a>
+                ))}
+              </nav>
+              <a className="btn" href="#/">{t('empty.all')}</a>
+            </>
+          )}
+        </Nothing>
+      )}
     </>
   )
 }

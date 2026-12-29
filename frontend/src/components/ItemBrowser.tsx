@@ -3,6 +3,7 @@ import { useCategories } from '../categories'
 import { useI18n } from '../i18n'
 import type { Item } from '../types'
 import { ItemCard } from './ItemCard'
+import { Nothing } from './Nothing'
 
 const SOLD = 'sold'
 
@@ -30,7 +31,7 @@ export function ItemBrowser({ items, sold, limit }: { items: Item[]; sold: Item[
           ))}
         </div>
       )}
-      {shown.length === 0 ? <p className="empty">{t('col.none')}</p> : (
+      {shown.length === 0 ? <Nothing title={t('empty.title')} text={t('empty.shelf')} /> : (
         <div className="grid grid-items">
           {(limit ? shown.slice(0, limit) : shown).map(i => <ItemCard key={i.id} item={i} />)}
         </div>
