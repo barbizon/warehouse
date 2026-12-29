@@ -22,14 +22,10 @@ const day = (d: string) => new Date(`${d}T00:00`).toLocaleDateString(getLocale()
 const moment = (iso: string) => new Date(iso).toLocaleString(getLocale(), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 const short = (ms: number) => { const d = new Date(ms); return `${d.getDate()}.${d.getMonth() + 1}` }
-const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
-// A step's from and to: "29.12 · 09:00–18:00" within one day, "31.12 10:00 – 5.1 18:00" when longer.
-// Written left to right in both languages, so a range never reads backwards.
-const span = (step: { starts_at: string | null; ends_at: string | null }) => {
-  const { starts_at: a, ends_at: b } = step
-  const one = (iso: string) => `${short(Date.parse(iso))} ${clock(iso)}`
-  if (!a || !b) return a ? one(a) : b ? `– ${one(b)}` : ''
-  return sameDay(a, b) ? `${short(Date.parse(a))} · ${clock(a)}–${clock(b)}` : `${one(a)} – ${one(b)}`
+// When a step starts: "29.12 · 09:00". Written left to right in both languages.
+const startOf = (step: { starts_at: string | null; ends_at: string | null }) => {
+  const iso = step.starts_at ?? step.ends_at
+  return iso ? `${short(Date.parse(iso))} · ${clock(iso)}` : ''
 }
 const overdue = (step: Step) => !!step.ends_at && Date.parse(step.ends_at) < Date.now() && step.status !== 'done'
 
@@ -40,56 +36,6 @@ function Progress({ done, total }: { done: number; total: number }) {
       <progress value={done} max={total || 1} />
       <small className="muted">{t('tasks.progress', { done, total })}</small>
     </span>
-  )
-}
-
-const DAY = 24 * 3600 * 1000
-
-// The timed steps on one scale of days, a row each in the order they start. Time runs with the
-// reading direction; the line across the rows is now, the dashed one the target date.
-function Timeline({ target, steps }: { target: string | null; steps: Step[] }) {
-  const { t } = useI18n()
-  const rows = steps.flatMap(s => {
-    const from = s.starts_at ?? s.ends_at
-    if (!from) return []
-    return [{ ...s, from: Date.parse(from), to: Date.parse(s.ends_at ?? from) }]
-  }).sort((a, b) => a.from - b.from || a.to - b.to)
-  if (!rows.length) return null
-  const now = Date.now()
-  const goal = target ? Date.parse(`${target}T12:00`) : null
-  // The scale starts and ends at midnight, so a day has the same width everywhere.
-  const start = new Date(Math.min(now, ...rows.map(r => r.from), ...(goal ? [goal] : []))).setHours(0, 0, 0, 0)
-  const end = new Date(Math.max(now, ...rows.map(r => r.to), ...(goal ? [goal] : []))).setHours(24, 0, 0, 0)
-  const at = (ms: number) => ((ms - start) / (end - start)) * 100
-  // At most four dates along the top, a whole number of days apart.
-  const every = Math.max(1, Math.ceil((end - start) / DAY / 4))
-  const ticks: number[] = []
-  for (let d = new Date(start); at(d.getTime()) < 90; d.setDate(d.getDate() + every)) ticks.push(d.getTime())
-
-  return (
-    <div className="gantt" role="img" aria-label={t('tasks.timeline')}>
-      <div className="gantt-row gantt-axis">
-        <span />
-        <span className="gantt-track">
-          {ticks.map(d => <small key={d} style={{ insetInlineStart: `${at(d)}%` }}>{short(d)}</small>)}
-        </span>
-      </div>
-      <div className="gantt-body">
-        <div className="gantt-marks">
-          {ticks.map(d => <span key={d} className="gantt-grid" style={{ insetInlineStart: `${at(d)}%` }} />)}
-          {goal && <span className="gantt-goal" style={{ insetInlineStart: `${at(goal)}%` }} />}
-          <span className="gantt-now" style={{ insetInlineStart: `${at(now)}%` }} />
-        </div>
-        {rows.map(r => (
-          <div key={r.id} className="gantt-row" title={`${r.title} · ${span(r)}`}>
-            <span className="gantt-name"><bdi>{r.title}</bdi></span>
-            <span className="gantt-track">
-              <span className={`gantt-bar is-${overdue(r) ? 'late' : r.status}`} style={{ insetInlineStart: `${at(r.from)}%`, width: `${at(r.to) - at(r.from)}%` }} />
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
   )
 }
 
@@ -190,12 +136,10 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
   return (
     <li className={`task-step is-${step.status}${drag.dragging ? ' is-dragging' : ''}`} data-step={step.id}>
       <div className="task-line" onPointerDown={drag.onPointerDown}>
-        <button type="button" className="task-grip" aria-label={t('tasks.move')} title={t('tasks.move')} onKeyDown={drag.onKeyDown}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
-        </button>
+        <button type="button" className="task-grip" aria-label={t('tasks.move')} title={t('tasks.move')} onKeyDown={drag.onKeyDown} />
         <button type="button" className="task-title" aria-expanded={open} onClick={() => setOpen(!open)}>
           <strong><bdi>{step.title}</bdi></strong>
-          {span(step) && <small className={late ? 'task-late' : 'muted'}><bdi dir="ltr">{span(step)}</bdi>{late && ` · ${t('tasks.late')}`}</small>}
+          {startOf(step) && <small className={late ? 'task-late' : 'muted'}><bdi dir="ltr">{startOf(step)}</bdi>{late && ` · ${t('tasks.late')}`}</small>}
         </button>
         <Pick label={t('tasks.status')} value={step.status} disabled={act.busy} onChange={v => setStatus(v as Status)}
           options={STATUSES.map(s => ({ value: s, label: t(`tasks.status.${s}`), tone: `tone-${s}` }))} />
@@ -386,8 +330,7 @@ function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => 
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
         </div>
       )}
-      <Progress done={plan.done} total={plan.total} />
-      <Timeline target={plan.target_date} steps={steps} />
+      <small className="muted">{t('tasks.progress', { done: plan.done, total: plan.total })}</small>
       <ul className="task-list" ref={list}>
         {steps.map(s => <StepRow key={s.id} base={base} step={s} onChanged={reload} drag={{ dragging: dragged === s.id, onPointerDown: startDrag(s.id), onKeyDown: keyMove(s.id) }} />)}
       </ul>

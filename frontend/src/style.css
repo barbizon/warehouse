@@ -1739,20 +1739,14 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .task-back { align-self: flex-start; border: 0; background: none; padding: 0; font: inherit; font-size: .86rem; font-weight: 600; color: var(--accent); cursor: pointer; }
 .task-more { border-top: 0; padding-top: 0; }
 .task-more .form.panel, .task-more .form { border: 0; box-shadow: none; padding: 0; }
-/* The timed steps on a shared scale of days. */
-.gantt { --name: 36%; display: flex; flex-direction: column; gap: 2px; }
-.gantt-row { display: grid; grid-template-columns: var(--name) 1fr; column-gap: 10px; align-items: center; min-height: 24px; }
-.gantt-name { font-size: .76rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gantt-track { position: relative; display: block; height: 100%; min-height: 8px; }
-.gantt-axis { min-height: 16px; }
-.gantt-axis small { position: absolute; top: 0; font-size: .68rem; line-height: 16px; color: var(--ink-soft); }
-.gantt-body { position: relative; }
-.gantt-marks { position: absolute; top: 0; bottom: 0; inset-inline: calc(var(--name) + 10px) 0; }
-.gantt-grid, .gantt-now, .gantt-goal { position: absolute; top: 0; bottom: 0; width: 0; border-inline-start: 1px solid var(--line); }
-.gantt-now { border-inline-start: 2px solid var(--accent); }
-.gantt-goal { border-inline-start: 2px dashed var(--ink-soft); }
-.gantt-bar { position: absolute; top: 50%; height: 8px; margin-top: -4px; min-width: 8px; border-radius: 4px; background: #b9bcc6; }
-.gantt-bar.is-doing { background: #e8a13a; }
-.gantt-bar.is-done { background: var(--ok); }
-.gantt-bar.is-paused { background: #7b9be8; }
-.gantt-bar.is-late { background: var(--err); }
+/* The steps are one line: a numbered circle each, joined downwards. The circle is also the handle. */
+.tasks .task-list { counter-reset: step; }
+.tasks .task-step { position: relative; counter-increment: step; border-bottom: 0; padding: 10px 0; }
+.tasks .task-step:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 13px; top: 40px; bottom: -8px; width: 2px; background: var(--line-strong); }
+.tasks .task-step.is-done:not(:last-child)::after { background: var(--ok); }
+.tasks .task-grip { width: 28px; height: 28px; margin: 0; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--card); color: var(--ink-soft); font-size: .78rem; font-weight: 700; line-height: 1; align-self: flex-start; }
+.tasks .task-grip::before { content: counter(step); }
+.tasks .task-step.is-doing .task-grip { border-color: var(--warn); color: var(--warn); }
+.tasks .task-step.is-paused .task-grip { border-color: #1d4ed8; color: #1d4ed8; }
+.tasks .task-step.is-done .task-grip { border-color: var(--ok); background: var(--ok); color: #fff; }
+.tasks .task-step.is-dragging::after { display: none; }

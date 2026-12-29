@@ -70,6 +70,14 @@ func TestTasksOpenPerWarehouse(t *testing.T) {
 		t.Fatalf("times did not follow the places: %v %v", got.Steps[0].StartsAt, got.Steps[1].StartsAt)
 	}
 
+	// A date that is earlier than the step above moves the step up.
+	moved := got.Steps[1].ID
+	e.do("PUT", base+"/"+made.ID+"/steps/"+moved, owner, map[string]any{"title": "Flyer", "starts_at": "2027-01-01T09:00:00+02:00"}, 204, nil)
+	e.do("GET", base+"/"+made.ID, owner, nil, 200, &got)
+	if got.Steps[0].ID != moved {
+		t.Fatalf("not in date order: %+v", got.Steps)
+	}
+
 	last := base + "/" + made.ID + "/steps/" + got.Steps[1].ID
 	e.do("PUT", last, owner, map[string]any{"title": "Post", "status": "paused"}, 204, nil)
 	e.do("PUT", last, owner, map[string]any{"title": "Post", "status": "cancelled"}, 400, nil)

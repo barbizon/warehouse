@@ -361,6 +361,16 @@ func readTaskStep(c *fiber.Ctx) (in taskStepInput, err error) {
 	return
 }
 
+// sortDatedSteps puts the dated steps in date order. They trade places among themselves; undated steps stay put.
+func (s *Server) sortDatedSteps(c *fiber.Ctx, plan string) error {
+	_, err := s.db.Exec(c.UserContext(), `WITH dated AS (SELECT id, position, created_at, COALESCE(starts_at, ends_at) AS starts, ends_at
+			FROM task_steps WHERE plan_id=$1 AND COALESCE(starts_at, ends_at) IS NOT NULL),
+		places AS (SELECT position, row_number() OVER (ORDER BY position, created_at) n FROM dated),
+		ordered AS (SELECT id, row_number() OVER (ORDER BY starts, ends_at, position) n FROM dated)
+		UPDATE task_steps SET position=places.position FROM ordered JOIN places USING (n) WHERE task_steps.id=ordered.id`, plan)
+	return err
+}
+
 func (s *Server) createTaskStep(c *fiber.Ctx) error {
 	plan, err := s.planID(c)
 	if err != nil {
@@ -373,6 +383,9 @@ func (s *Server) createTaskStep(c *fiber.Ctx) error {
 	if _, err = s.db.Exec(c.UserContext(), `INSERT INTO task_steps (plan_id, position, title, details, starts_at, ends_at, status)
 		SELECT $1, COALESCE(max(position)+1, 0), $2, $3, $4, $5, $6 FROM task_steps WHERE plan_id=$1`,
 		plan, in.Title, in.Details, in.StartsAt, in.EndsAt, in.Status); err != nil {
+		return err
+	}
+	if err = s.sortDatedSteps(c, plan); err != nil {
 		return err
 	}
 	return c.SendStatus(201)
@@ -392,6 +405,9 @@ func (s *Server) updateTaskStep(c *fiber.Ctx) error {
 		changed AS (UPDATE task_steps SET title=$2, details=$3, starts_at=$4, ends_at=$5, status=$6 WHERE id=$1)
 		INSERT INTO task_updates (step_id, status) SELECT $1, $6 FROM before WHERE status<>$6`,
 		id, in.Title, in.Details, in.StartsAt, in.EndsAt, in.Status); err != nil {
+		return err
+	}
+	if err = s.sortDatedSteps(c, c.Params("plan")); err != nil {
 		return err
 	}
 	return c.SendStatus(204)

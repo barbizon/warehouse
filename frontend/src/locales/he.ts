@@ -391,7 +391,6 @@ export const he: Dict = {
   'tasks.to': "עד",
   'tasks.endBeforeStart': "הסיום לפני ההתחלה.",
   'srv.endBeforeStart2': "הסיום לפני ההתחלה.",
-  'tasks.timeline': "ציר זמן",
   'tab.plans': "תוכניות",
   'plans.future': "אין חיוב עדיין. העברת מחסן לתוכנית מחילה עליו את המגבלות שלה.",
   'plans.free': "חינם",
