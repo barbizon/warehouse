@@ -1739,3 +1739,21 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .task-back { align-self: flex-start; border: 0; background: none; padding: 0; font: inherit; font-size: .86rem; font-weight: 600; color: var(--accent); cursor: pointer; }
 .task-more { border-top: 0; padding-top: 0; }
 .task-more .form.panel, .task-more .form { border: 0; box-shadow: none; padding: 0; }
+/* The dated steps in time. */
+.timeline { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
+.timeline-track { position: relative; }
+.timeline-line, .timeline-past { position: absolute; top: 16px; height: 4px; border-radius: 2px; inset-inline-start: 0; }
+.timeline-line { width: 100%; background: var(--line); }
+.timeline-past { background: var(--accent-soft); }
+.timeline-today, .timeline-target { position: absolute; top: 4px; width: 2px; height: 28px; margin-inline-start: -1px; background: var(--accent); }
+.timeline-target { background: var(--ink); }
+.timeline-dot { position: absolute; z-index: 1; width: 24px; height: 24px; margin-inline-start: -12px; padding: 0; border: 2px solid var(--card); border-radius: 50%; background: var(--ink-soft); color: #fff; font: inherit; font-size: .72rem; font-weight: 700; line-height: 1; cursor: pointer; }
+.timeline-dot.is-doing { background: var(--warn); }
+.timeline-dot.is-done { background: var(--ok); }
+.timeline-dot.is-late { background: var(--err); }
+.timeline-ends { display: flex; justify-content: space-between; color: var(--ink-soft); margin: 0 -12px; }
+.timeline-pick { margin: 4px 0 0; font-size: .86rem; text-align: center; }
+/* Each step is numbered, to match its dot on the timeline. */
+.task-list { counter-reset: step; }
+.task-step { counter-increment: step; }
+.task-step .task-title strong::before { content: counter(step) '. '; color: var(--ink-soft); }

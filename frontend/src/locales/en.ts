@@ -391,6 +391,7 @@ export const en = {
   'srv.unknownStatus': "Unknown status.",
   'srv.writeNote': "Write an update.",
   'tasks.move': "Drag to reorder",
+  'tasks.today': "Today",
   'tab.plans': "Plans",
   'plans.future': "Not charged yet. Moving a warehouse to a plan applies the plan’s limits to it.",
   'plans.free': "Free",

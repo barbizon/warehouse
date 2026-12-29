@@ -35,6 +35,52 @@ function Progress({ done, total }: { done: number; total: number }) {
   )
 }
 
+// The dated steps laid out in time, from today (or the first date) to the target. It runs with the
+// reading direction. A step's number is its place in the list below.
+function Timeline({ target, steps }: { target: string | null; steps: Step[] }) {
+  const { t } = useI18n()
+  const [shown, setShown] = useState('')
+  const dated = steps.map((s, i) => ({ ...s, number: i + 1 })).filter(s => s.due_date && s.status !== 'cancelled')
+  if (!dated.length && !target) return null
+  const now = today()
+  const days = [now, ...(target ? [target] : []), ...dated.map(s => s.due_date!)].sort()
+  const start = days[0]
+  const end = days[days.length - 1]
+  const at = (d: string) => (start === end ? 50 : ((Date.parse(d) - Date.parse(start)) / (Date.parse(end) - Date.parse(start))) * 100)
+  // Steps due close together sit one under another instead of on top of each other.
+  const placed: number[] = []
+  const dots = [...dated].sort((a, b) => a.due_date!.localeCompare(b.due_date!)).map(s => {
+    const x = at(s.due_date!)
+    let row = 0
+    while (placed[row] !== undefined && x - placed[row] < 8) row++
+    placed[row] = x
+    return { ...s, x, row }
+  })
+  const picked = dots.find(d => d.id === shown)
+
+  return (
+    <div className="timeline">
+      <div className="timeline-track" style={{ height: 34 + Math.max(0, placed.length - 1) * 26 }}>
+        <span className="timeline-line" />
+        <span className="timeline-past" style={{ width: `${at(now)}%` }} />
+        <span className="timeline-today" style={{ insetInlineStart: `${at(now)}%` }} />
+        {target && <span className="timeline-target" style={{ insetInlineStart: `${at(target)}%` }} />}
+        {dots.map(d => (
+          <button key={d.id} type="button" className={`timeline-dot is-${d.status}${d.due_date! < now && d.status !== 'done' ? ' is-late' : ''}`}
+            style={{ insetInlineStart: `${d.x}%`, top: 6 + d.row * 26 }} aria-label={`${d.title}, ${day(d.due_date!)}`} onClick={() => setShown(shown === d.id ? '' : d.id)}>
+            {d.number}
+          </button>
+        ))}
+      </div>
+      <div className="timeline-ends">
+        <small>{start === now ? t('tasks.today') : day(start)}</small>
+        {end !== start && <small>{target === end ? `${t('tasks.targetDate')} ${day(end)}` : day(end)}</small>}
+      </div>
+      {picked && <p className="timeline-pick"><strong><bdi>{picked.title}</bdi></strong> · {day(picked.due_date!)} · {t(`tasks.status.${picked.status}`)}</p>}
+    </div>
+  )
+}
+
 function PlanForm({ wid, plan, onDone, onCancel }: { wid: string; plan?: Plan; onDone: (id?: string) => void; onCancel: () => void }) {
   const { t } = useI18n()
   const [name, setName] = useState(plan?.name ?? '')
@@ -319,6 +365,7 @@ function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => 
         </div>
       )}
       <Progress done={plan.done} total={plan.total} />
+      <Timeline target={plan.target_date} steps={steps} />
       <ul className="task-list" ref={list}>
         {steps.map(s => <StepRow key={s.id} base={base} step={s} onChanged={reload} drag={{ dragging: dragged === s.id, onPointerDown: startDrag(s.id), onKeyDown: keyMove(s.id) }} />)}
       </ul>
