@@ -1747,10 +1747,10 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .timeline-past { background: var(--accent-soft); }
 .timeline-today, .timeline-target { position: absolute; top: 4px; width: 2px; height: 28px; margin-inline-start: -1px; background: var(--accent); }
 .timeline-target { background: var(--ink); }
-.timeline-dot { position: absolute; z-index: 1; width: 24px; height: 24px; margin-inline-start: -12px; padding: 0; border: 2px solid var(--card); border-radius: 50%; background: var(--ink-soft); color: #fff; font: inherit; font-size: .72rem; font-weight: 700; line-height: 1; cursor: pointer; }
-.timeline-dot.is-doing { background: var(--warn); }
-.timeline-dot.is-done { background: var(--ok); }
-.timeline-dot.is-late { background: var(--err); }
+.timeline-bar { position: absolute; z-index: 1; height: 24px; min-width: 24px; margin-inline-start: -12px; padding: 0 6px; border: 2px solid var(--card); border-radius: 99px; background: var(--ink-soft); color: #fff; font: inherit; font-size: .72rem; font-weight: 700; line-height: 1; text-align: start; cursor: pointer; }
+.timeline-bar.is-doing { background: var(--warn); }
+.timeline-bar.is-done { background: var(--ok); }
+.timeline-bar.is-late { background: var(--err); }
 .timeline-ends { display: flex; justify-content: space-between; color: var(--ink-soft); margin: 0 -12px; }
 .timeline-pick { margin: 4px 0 0; font-size: .86rem; text-align: center; }
 /* Each step is numbered, to match its dot on the timeline. */

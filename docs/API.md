@@ -181,7 +181,7 @@ Declining a store application takes the same body. `?decided=1` on `/platform/pl
 Open to `superadmin`; to an owner only when `allow_tasks` is on (`PATCH /platform/warehouses/:id/tasks` `{allow_tasks}`).
 
 - `GET ""` plans with progress; `POST ""` `{name, target_date, event_id, steps: [title]}`.
-- `GET|PUT|DELETE /:plan`; `POST /:plan/steps`; `PUT /:plan/order` `{ids}` (step ids in their new order); `PUT|DELETE /:plan/steps/:step` `{title, details, due_date, status}` (`todo|doing|done|cancelled`).
+- `GET|PUT|DELETE /:plan`; `POST /:plan/steps`; `PUT /:plan/order` `{ids}` (step ids in their new order); `PUT|DELETE /:plan/steps/:step` `{title, details, starts_at, ends_at, status}` (`todo|doing|done|cancelled`).
 - `POST /:plan/steps/:step/notes` `{note}`; `PUT .../notes/:id`. A status change is added to the history by itself.
 
 ## Push payload (what the service worker receives)

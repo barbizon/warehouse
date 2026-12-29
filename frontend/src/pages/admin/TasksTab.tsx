@@ -7,23 +7,27 @@ import { PencilIcon, TrashIcon } from '../../components/Icons'
 import { Pick } from '../../components/Pick'
 import { getLocale, useI18n } from '../../i18n'
 import type { WarehouseEvent } from '../../types'
-import { useAction, useAsync } from '../../util'
+import { fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
 
 const STATUSES = ['todo', 'doing', 'done', 'cancelled'] as const
 type Status = (typeof STATUSES)[number]
 type Plan = { id: string; name: string; target_date: string | null; event_id: string | null; total: number; done: number; next_step: string }
 type Update = { id: string; note: string; status: Status | ''; created_at: string }
-type Step = { id: string; title: string; details: string; due_date: string | null; status: Status; updates: Update[] }
+type Step = { id: string; title: string; details: string; starts_at: string | null; ends_at: string | null; status: Status; updates: Update[] }
 
 // The "Garage sale" template.
 const TEMPLATE = ['tasks.tpl.date', 'tasks.tpl.items', 'tasks.tpl.flyer', 'tasks.tpl.handout', 'tasks.tpl.groups', 'tasks.tpl.run', 'tasks.tpl.sum'] as const
 
 const day = (d: string) => new Date(`${d}T00:00`).toLocaleDateString(getLocale(), { day: 'numeric', month: 'numeric', year: '2-digit' })
 const moment = (iso: string) => new Date(iso).toLocaleString(getLocale(), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
-const today = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// A step's from and to: "3.1 09:00 – 18:00" within one day, both dates when it runs longer.
+const span = (step: { starts_at: string | null; ends_at: string | null }) => {
+  const { starts_at: a, ends_at: b } = step
+  if (!a || !b) return a ? moment(a) : b ? `– ${moment(b)}` : ''
+  const sameDay = new Date(a).toDateString() === new Date(b).toDateString()
+  return `${moment(a)} – ${sameDay ? new Date(b).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' }) : moment(b)}`
 }
+const overdue = (step: Step) => !!step.ends_at && Date.parse(step.ends_at) < Date.now() && (step.status === 'todo' || step.status === 'doing')
 
 function Progress({ done, total }: { done: number; total: number }) {
   const { t } = useI18n()
@@ -35,48 +39,54 @@ function Progress({ done, total }: { done: number; total: number }) {
   )
 }
 
-// The dated steps laid out in time, from today (or the first date) to the target. It runs with the
-// reading direction. A step's number is its place in the list below.
+// The timed steps laid out from now (or the first one) to the target. Each is a bar from its start
+// to its end, running with the reading direction; its number is its place in the list below.
 function Timeline({ target, steps }: { target: string | null; steps: Step[] }) {
   const { t } = useI18n()
   const [shown, setShown] = useState('')
-  const dated = steps.map((s, i) => ({ ...s, number: i + 1 })).filter(s => s.due_date && s.status !== 'cancelled')
-  if (!dated.length && !target) return null
-  const now = today()
-  const days = [now, ...(target ? [target] : []), ...dated.map(s => s.due_date!)].sort()
-  const start = days[0]
-  const end = days[days.length - 1]
-  const at = (d: string) => (start === end ? 50 : ((Date.parse(d) - Date.parse(start)) / (Date.parse(end) - Date.parse(start))) * 100)
-  // Steps due close together sit one under another instead of on top of each other.
-  const placed: number[] = []
-  const dots = [...dated].sort((a, b) => a.due_date!.localeCompare(b.due_date!)).map(s => {
-    const x = at(s.due_date!)
+  const timed = steps.flatMap((s, i) => {
+    const from = s.starts_at ?? s.ends_at
+    if (!from || s.status === 'cancelled') return []
+    return [{ ...s, number: i + 1, from: Date.parse(from), to: Date.parse(s.ends_at ?? from) }]
+  }).sort((a, b) => a.from - b.from)
+  if (!timed.length && !target) return null
+  const now = Date.now()
+  const goal = target ? Date.parse(`${target}T23:59`) : null
+  const start = Math.min(now, ...timed.map(s => s.from), ...(goal ? [goal] : []))
+  const end = Math.max(now, ...timed.map(s => s.to), ...(goal ? [goal] : []))
+  const at = (ms: number) => (start === end ? 50 : ((ms - start) / (end - start)) * 100)
+  // Steps that would overlap go one under another.
+  const taken: number[] = []
+  const bars = timed.map(s => {
+    const x = at(s.from)
+    const width = at(s.to) - x
     let row = 0
-    while (placed[row] !== undefined && x - placed[row] < 8) row++
-    placed[row] = x
-    return { ...s, x, row }
+    while (taken[row] !== undefined && x < taken[row]) row++
+    taken[row] = x + Math.max(width, 8)
+    return { ...s, x, width, row }
   })
-  const picked = dots.find(d => d.id === shown)
+  const picked = bars.find(b => b.id === shown)
+  const date = (ms: number) => new Date(ms).toLocaleDateString(getLocale(), { day: 'numeric', month: 'numeric', year: '2-digit' })
 
   return (
     <div className="timeline">
-      <div className="timeline-track" style={{ height: 34 + Math.max(0, placed.length - 1) * 26 }}>
+      <div className="timeline-track" style={{ height: 34 + Math.max(0, taken.length - 1) * 26 }}>
         <span className="timeline-line" />
         <span className="timeline-past" style={{ width: `${at(now)}%` }} />
         <span className="timeline-today" style={{ insetInlineStart: `${at(now)}%` }} />
-        {target && <span className="timeline-target" style={{ insetInlineStart: `${at(target)}%` }} />}
-        {dots.map(d => (
-          <button key={d.id} type="button" className={`timeline-dot is-${d.status}${d.due_date! < now && d.status !== 'done' ? ' is-late' : ''}`}
-            style={{ insetInlineStart: `${d.x}%`, top: 6 + d.row * 26 }} aria-label={`${d.title}, ${day(d.due_date!)}`} onClick={() => setShown(shown === d.id ? '' : d.id)}>
-            {d.number}
+        {goal && <span className="timeline-target" style={{ insetInlineStart: `${at(goal)}%` }} />}
+        {bars.map(b => (
+          <button key={b.id} type="button" className={`timeline-bar is-${b.status}${overdue(b) ? ' is-late' : ''}`}
+            style={{ insetInlineStart: `${b.x}%`, width: `calc(${b.width}% + 24px)`, top: 6 + b.row * 26 }} aria-label={`${b.title}, ${span(b)}`} onClick={() => setShown(shown === b.id ? '' : b.id)}>
+            {b.number}
           </button>
         ))}
       </div>
       <div className="timeline-ends">
-        <small>{start === now ? t('tasks.today') : day(start)}</small>
-        {end !== start && <small>{target === end ? `${t('tasks.targetDate')} ${day(end)}` : day(end)}</small>}
+        <small>{start === now ? t('tasks.today') : date(start)}</small>
+        {end !== start && <small>{goal === end ? `${t('tasks.targetDate')} ${date(end)}` : date(end)}</small>}
       </div>
-      {picked && <p className="timeline-pick"><strong><bdi>{picked.title}</bdi></strong> · {day(picked.due_date!)} · {t(`tasks.status.${picked.status}`)}</p>}
+      {picked && <p className="timeline-pick"><strong><bdi>{picked.title}</bdi></strong> · <bdi>{span(picked)}</bdi> · {t(`tasks.status.${picked.status}`)}</p>}
     </div>
   )
 }
@@ -138,24 +148,26 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(step.title)
   const [details, setDetails] = useState(step.details)
-  const [due, setDue] = useState(step.due_date ?? '')
+  const [from, setFrom] = useState(toLocalInput(step.starts_at))
+  const [to, setTo] = useState(toLocalInput(step.ends_at))
   const [note, setNote] = useState('')
   const [editing, setEditing] = useState('')
   const [asking, setAsking] = useState(false)
   const act = useAction()
   const url = `${base}/steps/${step.id}`
-  const late = !!step.due_date && step.due_date < today() && (step.status === 'todo' || step.status === 'doing')
+  const late = overdue(step)
 
   const run = (work: () => Promise<unknown>) => act.run(async () => {
     await work()
     onChanged()
   })
   // Changing the status keeps the saved text, not what is half typed below.
-  const setStatus = (status: Status) => run(() => api.put(url, { title: step.title, details: step.details, due_date: step.due_date ?? '', status }))
+  const setStatus = (status: Status) => run(() => api.put(url, { title: step.title, details: step.details, starts_at: step.starts_at, ends_at: step.ends_at, status }))
   const save = (e: FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return act.fail(t('tasks.nameRequired'))
-    return run(() => api.put(url, { title, details, due_date: due, status: step.status }))
+    if (from && to && new Date(to) < new Date(from)) return act.fail(t('tasks.endBeforeStart'))
+    return run(() => api.put(url, { title, details, starts_at: from ? fromLocalInput(from) : null, ends_at: to ? fromLocalInput(to) : null, status: step.status }))
   }
   const addNote = (e: FormEvent) => {
     e.preventDefault()
@@ -176,7 +188,7 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
         </button>
         <button type="button" className="task-title" aria-expanded={open} onClick={() => setOpen(!open)}>
           <strong><bdi>{step.title}</bdi></strong>
-          {step.due_date && <small className={late ? 'task-late' : 'muted'}>{day(step.due_date)}{late && ` · ${t('tasks.late')}`}</small>}
+          {span(step) && <small className={late ? 'task-late' : 'muted'}><bdi>{span(step)}</bdi>{late && ` · ${t('tasks.late')}`}</small>}
         </button>
         <Pick label={t('tasks.status')} value={step.status} disabled={act.busy} onChange={v => setStatus(v as Status)}
           options={STATUSES.map(s => ({ value: s, label: t(`tasks.status.${s}`), tone: `tone-${s}` }))} />
@@ -194,7 +206,8 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
           <form className="form" onSubmit={save} noValidate>
             <Field label={t('tasks.stepName')}><input value={title} maxLength={120} onChange={e => setTitle(e.target.value)} /></Field>
             <Field label={t('tasks.details')}><textarea rows={3} value={details} maxLength={4000} onChange={e => setDetails(e.target.value)} /></Field>
-            <Field label={t('tasks.due')}><input type="date" value={due} onChange={e => setDue(e.target.value)} /></Field>
+            <Field label={t('tasks.from')}><input type="datetime-local" value={from} onChange={e => { setFrom(e.target.value); if (!to) setTo(e.target.value) }} /></Field>
+            <Field label={t('tasks.to')}><input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} /></Field>
             <button type="submit" className="btn btn-sm" disabled={act.busy}>{t('tasks.save')}</button>
           </form>
           <form className="form" onSubmit={addNote} noValidate>

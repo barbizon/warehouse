@@ -1,6 +1,9 @@
 package httpapi
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestTasksOpenPerWarehouse(t *testing.T) {
 	e := newEnv(t)
@@ -43,6 +46,15 @@ func TestTasksOpenPerWarehouse(t *testing.T) {
 	}
 	e.do("PUT", step+"/notes/"+history[0].ID, owner, map[string]any{"note": "50 copies"}, 204, nil)
 	e.do("PUT", step+"/notes/"+history[1].ID, owner, map[string]any{"note": "x"}, 404, nil)
+
+	timed := map[string]any{"title": "Flyer", "status": "done", "starts_at": "2027-01-03T09:00:00+02:00", "ends_at": "2027-01-04T12:30:00+02:00"}
+	e.do("PUT", step, owner, timed, 204, nil)
+	e.do("GET", base+"/"+made.ID, owner, nil, 200, &got)
+	if s := got.Steps[0]; s.StartsAt == nil || s.EndsAt == nil || s.EndsAt.Sub(*s.StartsAt) != 27*time.Hour+30*time.Minute {
+		t.Fatalf("times not kept: %+v", s)
+	}
+	timed["ends_at"] = "2027-01-02T09:00:00+02:00"
+	e.do("PUT", step, owner, timed, 400, nil)
 
 	ids := []string{got.Steps[1].ID, got.Steps[0].ID}
 	e.do("PUT", base+"/"+made.ID+"/order", owner, map[string]any{"ids": ids}, 204, nil)

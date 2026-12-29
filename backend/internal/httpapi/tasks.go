@@ -28,12 +28,13 @@ type taskPlan struct {
 }
 
 type taskStep struct {
-	ID      string       `json:"id"`
-	Title   string       `json:"title"`
-	Details string       `json:"details"`
-	DueDate *string      `json:"due_date"`
-	Status  string       `json:"status"`
-	Updates []taskUpdate `json:"updates" db:"-"`
+	ID       string       `json:"id"`
+	Title    string       `json:"title"`
+	Details  string       `json:"details"`
+	StartsAt *time.Time   `json:"starts_at"`
+	EndsAt   *time.Time   `json:"ends_at"`
+	Status   string       `json:"status"`
+	Updates  []taskUpdate `json:"updates" db:"-"`
 }
 
 type taskUpdate struct {
@@ -234,7 +235,7 @@ func (s *Server) getTaskPlan(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	rows, err := s.db.Query(ctx, `SELECT id::text, title, details, due_date::text, status FROM task_steps WHERE plan_id=$1 ORDER BY position, created_at`, id)
+	rows, err := s.db.Query(ctx, `SELECT id::text, title, details, starts_at, ends_at, status FROM task_steps WHERE plan_id=$1 ORDER BY position, created_at`, id)
 	if err != nil {
 		return err
 	}
@@ -308,13 +309,14 @@ func (s *Server) orderTaskSteps(c *fiber.Ctx) error {
 }
 
 type taskStepInput struct {
-	Title   string `json:"title"`
-	Details string `json:"details"`
-	DueDate string `json:"due_date"`
-	Status  string `json:"status"`
+	Title    string     `json:"title"`
+	Details  string     `json:"details"`
+	StartsAt *time.Time `json:"starts_at"`
+	EndsAt   *time.Time `json:"ends_at"`
+	Status   string     `json:"status"`
 }
 
-func readTaskStep(c *fiber.Ctx) (in taskStepInput, date *string, err error) {
+func readTaskStep(c *fiber.Ctx) (in taskStepInput, err error) {
 	if err = parseBody(c, &in); err != nil {
 		return
 	}
@@ -335,7 +337,9 @@ func readTaskStep(c *fiber.Ctx) (in taskStepInput, date *string, err error) {
 		err = badRequest("unknown status")
 		return
 	}
-	date, err = taskDate(in.DueDate)
+	if in.StartsAt != nil && in.EndsAt != nil && in.EndsAt.Before(*in.StartsAt) {
+		err = badRequest("the end is before the start")
+	}
 	return
 }
 
@@ -344,13 +348,13 @@ func (s *Server) createTaskStep(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	in, date, err := readTaskStep(c)
+	in, err := readTaskStep(c)
 	if err != nil {
 		return err
 	}
-	if _, err = s.db.Exec(c.UserContext(), `INSERT INTO task_steps (plan_id, position, title, details, due_date, status)
-		SELECT $1, COALESCE(max(position)+1, 0), $2, $3, $4, $5 FROM task_steps WHERE plan_id=$1`,
-		plan, in.Title, in.Details, date, in.Status); err != nil {
+	if _, err = s.db.Exec(c.UserContext(), `INSERT INTO task_steps (plan_id, position, title, details, starts_at, ends_at, status)
+		SELECT $1, COALESCE(max(position)+1, 0), $2, $3, $4, $5, $6 FROM task_steps WHERE plan_id=$1`,
+		plan, in.Title, in.Details, in.StartsAt, in.EndsAt, in.Status); err != nil {
 		return err
 	}
 	return c.SendStatus(201)
@@ -361,15 +365,15 @@ func (s *Server) updateTaskStep(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	in, date, err := readTaskStep(c)
+	in, err := readTaskStep(c)
 	if err != nil {
 		return err
 	}
 	// A new status goes into the history. "before" reads the row as it was.
 	if _, err = s.db.Exec(c.UserContext(), `WITH before AS (SELECT status FROM task_steps WHERE id=$1),
-		changed AS (UPDATE task_steps SET title=$2, details=$3, due_date=$4, status=$5 WHERE id=$1)
-		INSERT INTO task_updates (step_id, status) SELECT $1, $5 FROM before WHERE status<>$5`,
-		id, in.Title, in.Details, date, in.Status); err != nil {
+		changed AS (UPDATE task_steps SET title=$2, details=$3, starts_at=$4, ends_at=$5, status=$6 WHERE id=$1)
+		INSERT INTO task_updates (step_id, status) SELECT $1, $6 FROM before WHERE status<>$6`,
+		id, in.Title, in.Details, in.StartsAt, in.EndsAt, in.Status); err != nil {
 		return err
 	}
 	return c.SendStatus(204)

@@ -86,6 +86,7 @@ const EXACT: Record<string, Key> = {
   'enter a valid date': 'srv.validDate',
   'unknown status': 'srv.unknownStatus',
   'write a note': 'srv.writeNote',
+  'the end is before the start': 'srv.endBeforeStart2',
   'choose a photo to upload': 'srv.choosePhoto',
   'the photo is too large (maximum 5 MB)': 'srv.photoTooLarge',
   'only JPEG, PNG, WebP or GIF photos can be uploaded': 'srv.photoType',
