@@ -394,6 +394,7 @@ export const en = {
   'tasks.to': "To",
   'tasks.endBeforeStart': "The end is before the start.",
   'srv.endBeforeStart2': "The end is before the start.",
+  'tasks.noteDate': "Date of the update",
   'tab.plans': "Plans",
   'plans.future': "Not charged yet. Moving a warehouse to a plan applies the plan’s limits to it.",
   'plans.free': "Free",

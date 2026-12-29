@@ -430,8 +430,10 @@ func (s *Server) saveTaskNote(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	// At is when it happened; left out, a new note is now and an edited one keeps its date.
 	var in struct {
-		Note string `json:"note"`
+		Note string     `json:"note"`
+		At   *time.Time `json:"at"`
 	}
 	if err := parseBody(c, &in); err != nil {
 		return err
@@ -448,7 +450,7 @@ func (s *Server) saveTaskNote(c *fiber.Ctx) error {
 		var found string
 		err = pgx.ErrNoRows
 		if isUUID(id) {
-			err = s.db.QueryRow(ctx, `UPDATE task_updates SET note=$3 WHERE id=$1 AND step_id=$2 AND status='' RETURNING id::text`, id, step, note).Scan(&found)
+			err = s.db.QueryRow(ctx, `UPDATE task_updates SET note=$3, created_at=COALESCE($4, created_at) WHERE id=$1 AND step_id=$2 AND status='' RETURNING id::text`, id, step, note, in.At).Scan(&found)
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fiber.NewError(404, "note not found")
@@ -458,7 +460,7 @@ func (s *Server) saveTaskNote(c *fiber.Ctx) error {
 		}
 		return c.SendStatus(204)
 	}
-	if _, err = s.db.Exec(ctx, `INSERT INTO task_updates (step_id, note) VALUES ($1,$2)`, step, note); err != nil {
+	if _, err = s.db.Exec(ctx, `INSERT INTO task_updates (step_id, note, created_at) VALUES ($1,$2,COALESCE($3, now()))`, step, note, in.At); err != nil {
 		return err
 	}
 	return c.SendStatus(201)

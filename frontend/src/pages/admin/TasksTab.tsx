@@ -19,7 +19,7 @@ type Step = { id: string; title: string; details: string; starts_at: string | nu
 const TEMPLATE = ['tasks.tpl.date', 'tasks.tpl.items', 'tasks.tpl.flyer', 'tasks.tpl.handout', 'tasks.tpl.groups', 'tasks.tpl.run', 'tasks.tpl.sum'] as const
 
 const day = (d: string) => new Date(`${d}T00:00`).toLocaleDateString(getLocale(), { day: 'numeric', month: 'numeric', year: '2-digit' })
-const moment = (iso: string) => new Date(iso).toLocaleString(getLocale(), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
+const moment = (iso: string) => new Date(iso).toLocaleString(getLocale(), { day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 const short = (ms: number) => { const d = new Date(ms); return `${d.getDate()}.${d.getMonth() + 1}` }
 // When a step starts: "29.12 · 09:00". Written left to right in both languages.
@@ -99,6 +99,8 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
   const [from, setFrom] = useState(toLocalInput(step.starts_at))
   const [to, setTo] = useState(toLocalInput(step.ends_at))
   const [note, setNote] = useState('')
+  // The update's date; empty means now.
+  const [noteAt, setNoteAt] = useState('')
   const [editing, setEditing] = useState('')
   const [asking, setAsking] = useState(false)
   const act = useAction()
@@ -126,9 +128,11 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
     e.preventDefault()
     if (!note.trim()) return
     return run(async () => {
-      if (editing) await api.put(`${url}/notes/${editing}`, { note })
-      else await api.post(`${url}/notes`, { note })
+      const body = { note, at: noteAt ? fromLocalInput(noteAt) : null }
+      if (editing) await api.put(`${url}/notes/${editing}`, body)
+      else await api.post(`${url}/notes`, body)
       setNote('')
+      setNoteAt('')
       setEditing('')
     })
   }
@@ -163,6 +167,7 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
           </form>
           <form className="form" onSubmit={addNote} noValidate>
             <Field label={t('tasks.history')}><textarea rows={2} value={note} maxLength={4000} placeholder={t('tasks.notePlaceholder')} onChange={e => setNote(e.target.value)} /></Field>
+            <Field label={t('tasks.noteDate')}><input type="datetime-local" value={noteAt || toLocalInput(new Date().toISOString())} onChange={e => setNoteAt(e.target.value)} /></Field>
             <button type="submit" className="btn btn-sm" disabled={act.busy || !note.trim()}>{editing ? t('tasks.save') : t('tasks.addNote')}</button>
           </form>
           <ul className="task-history">
@@ -173,7 +178,7 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
                   ? <span>{t('tasks.statusChanged')} <strong>{t(`tasks.status.${u.status}`)}</strong></span>
                   : <span className="task-note"><bdi>{u.note}</bdi></span>}
                 {!u.status && (
-                  <button type="button" className="icon-btn" aria-label={t('tasks.editNote')} onClick={() => { setEditing(u.id); setNote(u.note) }}><PencilIcon /></button>
+                  <button type="button" className="icon-btn" aria-label={t('tasks.editNote')} onClick={() => { setEditing(u.id); setNote(u.note); setNoteAt(toLocalInput(u.created_at)) }}><PencilIcon /></button>
                 )}
               </li>
             ))}

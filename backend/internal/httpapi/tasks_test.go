@@ -82,6 +82,19 @@ func TestTasksOpenPerWarehouse(t *testing.T) {
 	e.do("PUT", last, owner, map[string]any{"title": "Post", "status": "paused"}, 204, nil)
 	e.do("PUT", last, owner, map[string]any{"title": "Post", "status": "cancelled"}, 400, nil)
 
+	dated := base + "/" + made.ID + "/steps/" + got.Steps[0].ID
+	e.do("POST", dated+"/notes", owner, map[string]any{"note": "printed last week", "at": "2026-05-04T10:00:00Z"}, 201, nil)
+	e.do("GET", base+"/"+made.ID, owner, nil, 200, &got)
+	found := false
+	for _, step := range got.Steps {
+		for _, u := range step.Updates {
+			found = found || (u.Note == "printed last week" && u.CreatedAt.Equal(time.Date(2026, 5, 4, 10, 0, 0, 0, time.UTC)))
+		}
+	}
+	if !found {
+		t.Fatalf("the update's date was not kept: %+v", got.Steps)
+	}
+
 	// Another warehouse's plan is not reachable, even once that warehouse has Tasks.
 	e.do("PATCH", "/api/v1/platform/warehouses/"+other.ID+"/tasks", admin, map[string]any{"allow_tasks": true}, 200, nil)
 	e.do("GET", "/api/v1/admin/warehouses/"+other.ID+"/tasks/"+made.ID, otherOwner, nil, 404, nil)
