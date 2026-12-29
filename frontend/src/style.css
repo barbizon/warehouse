@@ -1750,3 +1750,5 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .tasks .task-step.is-paused .task-grip { border-color: #1d4ed8; color: #1d4ed8; }
 .tasks .task-step.is-done .task-grip { border-color: var(--ok); background: var(--ok); color: #fff; }
 .tasks .task-step.is-dragging::after { display: none; }
+/* An opened step's form is indented past the line. */
+.tasks .task-more { padding-inline-start: 38px; }
