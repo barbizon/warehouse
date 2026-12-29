@@ -75,7 +75,7 @@ func (s *Server) shareItem(c *fiber.Ctx) error {
 	if !isUUID(id) {
 		return fiber.NewError(404, "item not found")
 	}
-	it, err := one(c.UserContext(), s, "item not found", pgx.RowToStructByPos[Item], itemSelect+`WHERE i.id=$1 AND w.active AND i.approval='approved'`, id)
+	it, err := one(c.UserContext(), s, "item not found", pgx.RowToStructByPos[Item], itemSelect+`WHERE i.id=$1 AND warehouse_open(w) AND i.approval='approved'`, id)
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func (s *Server) shareSale(c *fiber.Ctx) error {
 		return fiber.NewError(404, "opening not found")
 	}
 	ev, err := one(c.UserContext(), s, "opening not found", pgx.RowToStructByPos[Event],
-		eventSelect+`WHERE e.id=$2 AND e.status IN ('published','cancelled') AND w.active`, (*string)(nil), id)
+		eventSelect+`WHERE e.id=$2 AND e.status IN ('published','cancelled') AND warehouse_open(w)`, (*string)(nil), id)
 	if err != nil {
 		return err
 	}

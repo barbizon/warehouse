@@ -29,6 +29,7 @@ const REFUSALS: Record<string, LimitKey> = {
   'too many photos for one item or sale': 'photos_per_post',
   'sales are not included for your warehouse': 'sales',
   'items are not included for your warehouse': 'items',
+  'your trial period has ended': 'trial',
 }
 
 /** Only owners get these refusals, so no role check is needed. */

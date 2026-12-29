@@ -154,7 +154,7 @@ func (s *Server) createPlanRequest(c *fiber.Ctx) error {
 	if err := oneOf("kind", in.Kind, "quota", "plan", "custom"); err != nil {
 		return err
 	}
-	if err := oneOf("limit_key", in.LimitKey, "", "max_active_items", "max_active_sales", "items_per_month", "sales_per_month", "photos_per_post", "max_warehouses", "sales", "items"); err != nil {
+	if err := oneOf("limit_key", in.LimitKey, "", "max_active_items", "max_active_sales", "items_per_month", "sales_per_month", "photos_per_post", "max_warehouses", "sales", "items", "trial"); err != nil {
 		return err
 	}
 	note, err := optionalText("note", in.Note, 1000)

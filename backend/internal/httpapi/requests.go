@@ -36,14 +36,14 @@ func (s *Server) createRequest(c *fiber.Ctx) error {
 	var warehouseID *string
 	if in.ItemID != nil {
 		if warehouseID, err = s.askTarget(c, *in.ItemID, "item not found",
-			`SELECT i.warehouse_id::text, i.questions_allowed FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.id=$1 AND w.active AND i.approval='approved'`); err != nil {
+			`SELECT i.warehouse_id::text, i.questions_allowed FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.id=$1 AND warehouse_open(w) AND i.approval='approved'`); err != nil {
 			return err
 		}
 	}
 	if in.EventID != nil {
 		if warehouseID, err = s.askTarget(c, *in.EventID, "opening not found",
 			`SELECT e.warehouse_id::text, e.questions_allowed FROM opening_events e JOIN warehouses w ON w.id=e.warehouse_id
-			WHERE e.id=$1 AND w.active AND e.status IN ('published','cancelled')`); err != nil {
+			WHERE e.id=$1 AND warehouse_open(w) AND e.status IN ('published','cancelled')`); err != nil {
 			return err
 		}
 	}

@@ -76,7 +76,7 @@ func (s *Server) getEvent(c *fiber.Ctx) error {
 		return fiber.NewError(404, "opening not found")
 	}
 	ev, err := one(c.UserContext(), s, "opening not found", pgx.RowToStructByPos[Event],
-		eventSelect+`WHERE e.id=$2 AND e.status IN ('published','cancelled') AND w.active`, visitorID(c), id)
+		eventSelect+`WHERE e.id=$2 AND e.status IN ('published','cancelled') AND warehouse_open(w)`, visitorID(c), id)
 	if err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func (s *Server) warehouseItems(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE i.warehouse_id=$1 AND i.approval='approved'
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE i.warehouse_id=$1 AND warehouse_open(w) AND i.approval='approved'
 		AND ($2='all' OR i.status=$2) AND ($3='' OR i.category=$3)
 		ORDER BY (i.status='sold'), `+promotedLast("item", "i.id")+`, COALESCE(i.sold_at, i.created_at) DESC LIMIT 500`, w.ID, status, c.Query("category"))
 	if err != nil {
@@ -126,7 +126,7 @@ func (s *Server) allItems(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE w.active AND i.approval='approved'
+	list, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE warehouse_open(w) AND i.approval='approved'
 		AND ($1='all' OR i.status=$1) AND ($2='' OR i.category=$2) AND (cardinality($5::text[])=0 OR i.category=ANY($5::text[]))
 		ORDER BY (i.status='sold'), `+promotedLast("item", "i.id")+`, COALESCE(i.sold_at, i.created_at) DESC, i.id LIMIT $3 OFFSET $4`, status, c.Query("category"), limit, offset, cats)
 	if err != nil {
@@ -140,7 +140,7 @@ func (s *Server) warehouseCategories(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	list, err := many(c.UserContext(), s, pgx.RowTo[string], `SELECT DISTINCT category FROM inventory_items WHERE warehouse_id=$1 AND approval='approved' ORDER BY 1`, w.ID)
+	list, err := many(c.UserContext(), s, pgx.RowTo[string], `SELECT DISTINCT category FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE w.id=$1 AND warehouse_open(w) AND i.approval='approved' ORDER BY 1`, w.ID)
 	if err != nil {
 		return err
 	}
@@ -152,7 +152,7 @@ func (s *Server) getItem(c *fiber.Ctx) error {
 	if !isUUID(id) {
 		return fiber.NewError(404, "item not found")
 	}
-	item, err := one(c.UserContext(), s, "item not found", pgx.RowToStructByPos[Item], itemSelect+`WHERE i.id=$1 AND w.active AND i.approval='approved'`, id)
+	item, err := one(c.UserContext(), s, "item not found", pgx.RowToStructByPos[Item], itemSelect+`WHERE i.id=$1 AND warehouse_open(w) AND i.approval='approved'`, id)
 	if err != nil {
 		return err
 	}
@@ -189,7 +189,7 @@ func (s *Server) setFavorite(c *fiber.Ctx) error {
 		return fiber.NewError(400, "device id is missing")
 	}
 	ctx := c.UserContext()
-	if _, err := one(ctx, s, "item not found", pgx.RowTo[string], `SELECT i.id::text FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.id=$1 AND w.active AND i.approval='approved'`, id); err != nil {
+	if _, err := one(ctx, s, "item not found", pgx.RowTo[string], `SELECT i.id::text FROM inventory_items i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.id=$1 AND warehouse_open(w) AND i.approval='approved'`, id); err != nil {
 		return err
 	}
 	q := `INSERT INTO item_favorites(item_id, device_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`

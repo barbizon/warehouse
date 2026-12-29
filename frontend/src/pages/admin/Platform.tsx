@@ -4,10 +4,11 @@ import { api } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { BellIcon, GaugeIcon, HomeIcon, KeyIcon, LockIcon, ShieldIcon, TrashIcon, UnlockIcon } from '../../components/Icons'
 import { useI18n } from '../../i18n'
-import type { Item, PlanRequest, StaffAccount, StoreApplication, VisitorAccount, Warehouse } from '../../types'
+import type { Item, PlanRequest, StaffAccount, Trial, StoreApplication, VisitorAccount, Warehouse } from '../../types'
 import { useSession } from '../../session'
 import { StoreRequests } from './StoreRequests'
 import { WarehouseLimitsEditor } from './LimitsEditor'
+import { TrialLine } from './Trial'
 import { PlanPicker, usePlans } from './PlansTab'
 import { EMAIL_RE, fmtDate, useAction, useAsync } from '../../util'
 import { PasswordInput } from '../../components/PasswordInput'
@@ -63,6 +64,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
   const create = useAction()
   const toggle = useAction()
   const plans = usePlans()
+  const trials = useAsync(() => api.get<Trial[]>('/platform/trials'), [])
   const staff = useAsync(() => api.get<StaffAccount[]>('/platform/staff'), [])
   const owners = (staff.data ?? []).filter(a => a.role === 'owner')
   const links = useLinks(staff.reload)
@@ -128,7 +130,7 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
               {w.address && <span className="muted small"><bdi>{w.address}</bdi></span>}
             </div>
             <div className="inv-actions">
-              <PlanPicker wid={w.id} name={w.name} defs={plans.defs} plans={plans.plans} onMoved={() => { plans.reload(); if (limitsFor === w.id) { setLimitsFor(''); setTimeout(() => setLimitsFor(w.id)) } }} />
+              <PlanPicker wid={w.id} name={w.name} defs={plans.defs} plans={plans.plans} onMoved={() => { plans.reload(); trials.reload(); if (limitsFor === w.id) { setLimitsFor(''); setTimeout(() => setLimitsFor(w.id)) } }} />
               <button type="button" className={`inv-status ${w.active ? 'is-ok' : 'is-sold'}`} onClick={() => setActive(w)} disabled={toggle.busy}
                 title={w.active ? t('platform.deactivate') : t('platform.activate')}>
                 {w.active ? t('platform.active') : t('platform.inactive')}
@@ -149,7 +151,8 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
               <LinkChips label={t('links.owners')} items={owners.filter(o => o.warehouses.some(x => x.id === w.id))} options={owners.filter(o => o.warehouses.length < o.max_warehouses)} addLabel={t('links.addOwner')} busy={links.act.busy}
                 onAdd={id => links.add(id, w.id)} onRemove={id => links.remove(id, w.id)} />
             </div>
-            {limitsFor === w.id && <div className="inv-more"><WarehouseLimitsEditor wid={w.id} onDone={() => { setLimitsFor(''); plans.reload() }} /></div>}
+            {trials.data?.filter(x => x.warehouse_id === w.id).map(x => <TrialLine key={`${x.ends}:${x.unblocked}`} trial={x} onSaved={trials.reload} />)}
+            {limitsFor === w.id && <div className="inv-more"><WarehouseLimitsEditor wid={w.id} onDone={() => { setLimitsFor(''); plans.reload(); trials.reload() }} /></div>}
           </li>
         ))}
       </ul>

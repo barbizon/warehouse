@@ -72,7 +72,7 @@ const eventSelect = `SELECT e.id::text, e.warehouse_id::text, w.slug, w.name, e.
 	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=w.id), e.notice
 	FROM opening_events e JOIN warehouses w ON w.id=e.warehouse_id `
 
-const upcomingCondition = `e.status='published' AND w.active AND COALESCE(e.ends_at, e.starts_at, 'infinity') > now() - interval '12 hours'`
+const upcomingCondition = `e.status='published' AND warehouse_open(w) AND COALESCE(e.ends_at, e.starts_at, 'infinity') > now() - interval '12 hours'`
 
 type Item struct {
 	ID               string     `json:"id"`

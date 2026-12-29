@@ -70,7 +70,7 @@ func (s *Server) allHours(c *fiber.Ctx) error {
 			ORDER BY i.created_at DESC LIMIT 4),
 		h.weekday, to_char(h.opens, 'HH24:MI'), to_char(h.closes, 'HH24:MI')
 		FROM warehouse_hours h JOIN warehouses w ON w.id=h.warehouse_id
-		WHERE w.active AND (w.allow_hours OR w.trusted) AND `+warehouseHasCats("w.id", "$1")+` ORDER BY `+promotedLast("warehouse", "w.id")+`, w.name, w.id, h.weekday, h.opens`, cats)
+		WHERE warehouse_open(w) AND (w.allow_hours OR w.trusted) AND `+warehouseHasCats("w.id", "$1")+` ORDER BY `+promotedLast("warehouse", "w.id")+`, w.name, w.id, h.weekday, h.opens`, cats)
 	if err != nil {
 		return err
 	}

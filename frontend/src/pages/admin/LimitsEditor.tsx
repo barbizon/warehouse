@@ -91,6 +91,12 @@ export function UsageLines({ wid }: { wid: string }) {
     <>
     {owner && <QuotaStatus request={data.request} />}
     {owner && data.business && data.plan_until && <p className="muted small">{t('plans.until', { date: fmtDate(data.plan_until) })}</p>}
+    {data.blocked ? (
+      <div className="trial-over" role="status">
+        <p>{t(owner ? 'trial.ownerBlocked' : 'trial.blocked')}</p>
+        {owner && <AskButton wid={wid} limit="trial" data={data} />}
+      </div>
+    ) : data.trial_ends && <p className="muted small">{t('trial.until', { date: fmtDate(data.trial_ends) })}</p>}
     <ul className="usage">
       {COUNTED.map(k => {
         const used = usedOf(data, k)

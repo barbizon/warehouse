@@ -190,3 +190,9 @@ Open to `superadmin`; to an owner only when `allow_tasks` is on (`PATCH /platfor
 Title and body are in the language the device subscribed with (English or Hebrew).
 
 Openings (garage sales) take `photo_urls` (up to 12) like items; the first photo is also returned as `image_url`.
+
+## Trial period
+
+A warehouse on the free plan is on trial. After its last day visitors no longer see its items and sales, or send it messages, and its owner cannot post, until the main admin moves the date or unblocks it.
+
+`GET /platform/trials`, `PUT /platform/warehouses/:id/trial` `{ends, unblocked}`, `GET|PUT /platform/trial` `{days}`.

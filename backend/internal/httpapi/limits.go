@@ -54,6 +54,9 @@ type warehouseLimits struct {
 	Used          Usage          `json:"used"`
 	PlanMonths    *int           `json:"plan_months"`
 	PlanUntil     *time.Time     `json:"plan_until"`
+	// The trial of a free-plan warehouse: its last day, and whether its content is hidden now.
+	TrialEnds *string `json:"trial_ends"`
+	Blocked   bool    `json:"blocked"`
 	// Filled by usageView only.
 	Business bool `json:"business"`
 	// AllowSales and AllowItems are this warehouse's own (from its plan).
@@ -80,12 +83,12 @@ func (s *Server) loadLimits(ctx context.Context, wid string) (warehouseLimits, e
 		(SELECT count(*) FROM opening_events WHERE warehouse_id=w.id AND `+thisMonthCond+`),
 		(SELECT COALESCE(max(n), 0) FROM (SELECT count(*) n FROM staff_warehouses x
 			WHERE x.staff_id IN (SELECT staff_id FROM staff_warehouses WHERE warehouse_id=w.id) GROUP BY x.staff_id) t),
-		w.plan_months, w.plan_until
+		w.plan_months, w.plan_until, to_char(w.trial_ends, 'YYYY-MM-DD'), warehouse_blocked(w)
 		FROM warehouses w, platform_limits p WHERE w.id=$1`, wid).Scan(&l.Trusted, &l.Plan, &l.Price, &l.AllowHours, &l.AllowNotify, &l.AllowStanding, &l.AllowSales, &l.AllowItems,
 		&l.Defaults.MaxActiveItems, &l.Defaults.MaxActiveSales, &l.Defaults.ItemsPerMonth, &l.Defaults.SalesPerMonth, &l.Defaults.PhotosPerPost, &l.Defaults.MaxWarehouses,
 		&l.Overrides.MaxActiveItems, &l.Overrides.MaxActiveSales, &l.Overrides.ItemsPerMonth, &l.Overrides.SalesPerMonth, &l.Overrides.PhotosPerPost, &l.Overrides.MaxWarehouses,
 		&l.Used.ActiveItems, &l.Used.ActiveSales, &l.Used.ItemsMonth, &l.Used.SalesMonth, &l.Used.Warehouses,
-		&l.PlanMonths, &l.PlanUntil)
+		&l.PlanMonths, &l.PlanUntil, &l.TrialEnds, &l.Blocked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return l, fiber.NewError(404, "warehouse not found")
 	}
@@ -118,6 +121,9 @@ func (s *Server) checkLimits(c *fiber.Ctx, sale, newPost, becomesActive bool) er
 	l, err := s.loadLimits(c.UserContext(), scopedWarehouse(c))
 	if err != nil || l.Trusted {
 		return err
+	}
+	if l.Blocked {
+		return fiber.NewError(403, "your trial period has ended")
 	}
 	if sale {
 		if newPost && l.Used.SalesMonth >= l.Limits.SalesPerMonth {

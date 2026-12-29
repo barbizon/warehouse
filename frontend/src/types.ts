@@ -162,7 +162,10 @@ export type StoreApplication = {
 
 export type Limits = { max_active_items: number; max_active_sales: number; items_per_month: number; sales_per_month: number; photos_per_post: number; max_warehouses: number }
 export type LimitOverrides = { [K in keyof Limits]: number | null }
-export type LimitKey = keyof Limits | 'sales' | 'items'
+export type LimitKey = keyof Limits | 'sales' | 'items' | 'trial'
+
+// A free-plan warehouse's trial: its last day, and whether its content is hidden now.
+export type Trial = { warehouse_id: string; ends: string; unblocked: boolean; blocked: boolean }
 export type PlanPeriod = { months: 1 | 3 | 6 | 12; price: number }
 export type PlanDef = Limits & {
   key: 'free' | 'basic' | 'pro'
@@ -193,6 +196,8 @@ export type PlanRequest = {
   reason_sent: boolean
 }
 export type WarehouseLimits = {
+  trial_ends: string | null
+  blocked: boolean
   allow_sales: boolean
   allow_items: boolean
   business: boolean

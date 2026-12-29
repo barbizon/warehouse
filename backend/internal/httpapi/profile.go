@@ -58,7 +58,7 @@ func (s *Server) search(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	items, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE w.active AND i.status='available'
+	items, err := many(c.UserContext(), s, pgx.RowToStructByPos[Item], itemSelect+`WHERE warehouse_open(w) AND i.status='available'
 		AND (SELECT bool_and(i.name || ' ' || i.description ILIKE p) FROM unnest($1::text[]) p)
 		AND (cardinality($2::text[])=0 OR i.category=ANY($2::text[]))
 		ORDER BY `+promotedLast("item", "i.id")+`, i.created_at DESC LIMIT 40`, patterns, cats)

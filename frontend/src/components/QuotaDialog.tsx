@@ -48,7 +48,7 @@ function Body({ wid, limit, data }: { wid: string; limit: LimitKey; data: Wareho
 
   const used: Record<LimitKey, number | null> = {
     max_active_items: data.used.active_items, max_active_sales: data.used.active_sales, items_per_month: data.used.items_month,
-    sales_per_month: data.used.sales_month, photos_per_post: null, sales: null, items: null, max_warehouses: data.used.warehouses,
+    sales_per_month: data.used.sales_month, photos_per_post: null, sales: null, items: null, trial: null, max_warehouses: data.used.warehouses,
   }
   const send = (e: FormEvent) => {
     e.preventDefault()
@@ -76,8 +76,8 @@ function Body({ wid, limit, data }: { wid: string; limit: LimitKey; data: Wareho
       {title}
       {data.request && <p className="muted small">{t('quota.declined')}</p>}
       <p className="quota-limit">
-        {t(`limits.${limit}`)}: {limit === 'sales' || limit === 'items' ? t('quota.notIncluded')
-          : <bdi dir="ltr">{used[limit] == null ? data.limits[limit] : `${used[limit]} / ${data.limits[limit]}`}</bdi>}
+        {limit === 'trial' ? t('trial.ownerBlocked') : <>{t(`limits.${limit}`)}: {limit === 'sales' || limit === 'items' ? t('quota.notIncluded')
+          : <bdi dir="ltr">{used[limit] == null ? data.limits[limit] : `${used[limit]} / ${data.limits[limit]}`}</bdi>}</>}
       </p>
       {data.business ? (
         <>
@@ -145,6 +145,10 @@ export function useLimitGate(wid: string) {
     // If the check itself fails, let them go on: the server still refuses at save.
     const data = await api.get<WarehouseLimits>(`/admin/warehouses/${wid}/usage`).catch(() => null)
     if (!data || data.trusted) return false
+    if (data.blocked) {
+      askForMore(wid, 'trial')
+      return true
+    }
     const used: Record<CountedLimit, number> = {
       max_active_items: data.used.active_items, max_active_sales: data.used.active_sales,
       items_per_month: data.used.items_month, sales_per_month: data.used.sales_month,

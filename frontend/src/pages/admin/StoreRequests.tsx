@@ -3,10 +3,11 @@ import type { ReactNode } from 'react'
 import { api, imageSrc } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { useI18n } from '../../i18n'
-import type { Item, PlanRequest, StoreApplication } from '../../types'
+import type { Item, PlanRequest, StoreApplication, Trial } from '../../types'
 import { fmtDate, fmtPrice, useAction, useAsync } from '../../util'
 import { WarehouseLimitsEditor } from './LimitsEditor'
 import { PLAN_NAME } from './PlansTab'
+import { TrialForm } from './Trial'
 
 /** Decline with an optional reason; the tick decides whether the person who asked is told it. */
 export function DeclineForm({ url, onDone, onCancel }: { url: string; onDone: () => void; onCancel: () => void }) {
@@ -75,6 +76,13 @@ function Asked({ req }: { req: PlanRequest }) {
   )
 }
 
+// An owner asking for more trial time is answered by moving the date.
+function RequestTrial({ wid, onSaved }: { wid: string; onSaved: () => void }) {
+  const { data } = useAsync(() => api.get<Trial[]>('/platform/trials'), [])
+  const trial = data?.find(x => x.warehouse_id === wid)
+  return trial ? <TrialForm trial={trial} onSaved={onSaved} /> : null
+}
+
 /** An owner asking for more quota, a plan or a custom plan. A plan is approved as is; the others are answered by saving limits. */
 function PlanRequestRow({ req, onDone }: { req: PlanRequest; onDone: () => void }) {
   const { t } = useI18n()
@@ -95,6 +103,7 @@ function PlanRequestRow({ req, onDone }: { req: PlanRequest; onDone: () => void 
       </div>
       <div className="inv-more store-req">
         {req.note && <p className="prewrap small" dir="auto">{req.note}</p>}
+        {req.limit_key === 'trial' && !declining && <RequestTrial wid={req.warehouse_id} onSaved={onDone} />}
         {declining ? (
           <DeclineForm url={`/platform/plan-requests/${req.id}/decline`} onDone={onDone} onCancel={() => setDeclining(false)} />
         ) : limits ? (
@@ -104,7 +113,7 @@ function PlanRequestRow({ req, onDone }: { req: PlanRequest; onDone: () => void 
           <div className="form-actions">
             {req.kind === 'plan'
               ? <button type="button" className="btn btn-sm" disabled={act.busy} onClick={approve}>{t('planReq.approve')}</button>
-              : <button type="button" className="btn btn-sm" disabled={act.busy} onClick={() => setLimits(true)}>{t('planReq.setLimits')}</button>}
+              : !(req.kind === 'quota' && req.limit_key === 'trial') && <button type="button" className="btn btn-sm" disabled={act.busy} onClick={() => setLimits(true)}>{t('planReq.setLimits')}</button>}
             <button type="button" className="btn btn-sm btn-ghost" disabled={act.busy} onClick={() => setDeclining(true)}>{t('storeReq.decline')}</button>
           </div>
         )}

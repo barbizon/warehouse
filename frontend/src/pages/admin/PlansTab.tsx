@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { api } from '../../api'
 import { Field, Msg } from '../../components/Feedback'
 import { PencilIcon } from '../../components/Icons'
+import { TrialDays } from './Trial'
 import { useI18n } from '../../i18n'
 import type { Key } from '../../i18n'
 import type { PlanDef, PlanPeriod } from '../../types'
@@ -117,6 +118,7 @@ export default function PlansTab() {
     <section>
       <SiteSwitch name="business" />
       <SiteSwitch name="user_items" />
+      <TrialDays />
       <p className="msg plans-note">{t('plans.future')}</p>
       <PeriodPicker plans={defs.data ?? []} months={months} onMonths={setMonths} />
       <div className="plans">
