@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { FormEvent, KeyboardEvent, PointerEvent } from 'react'
 import { api } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
@@ -123,9 +124,9 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
 
   return (
     <li className={`task-step is-${step.status}${drag.dragging ? ' is-dragging' : ''}`} data-step={step.id}>
-      <div className="task-line">
-        <button type="button" className="task-grip" aria-label={t('tasks.move')} title={t('tasks.move')} onPointerDown={drag.onPointerDown} onKeyDown={drag.onKeyDown}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+      <div className="task-line" onPointerDown={drag.onPointerDown}>
+        <button type="button" className="task-grip" aria-label={t('tasks.move')} title={t('tasks.move')} onKeyDown={drag.onKeyDown}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
         </button>
         <button type="button" className="task-title" aria-expanded={open} onClick={() => setOpen(!open)}>
           <strong><bdi>{step.title}</bdi></strong>
@@ -207,28 +208,70 @@ function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => 
     return next
   }
   // Pointer events, because the browser's own drag and drop does not work with a finger.
+  // A mouse drags a step from anywhere on its row; a finger only by the dots, so the page still scrolls.
+  // The held row follows the pointer and the others slide aside; the list is reordered on letting go.
   const startDrag = (id: string) => (e: PointerEvent) => {
+    const on = e.target as Element
+    const grip = !!on.closest('.task-grip')
+    if (!grip && (e.pointerType !== 'mouse' || e.button !== 0 || on.closest('.pick, .icon-btn'))) return
+    const ul = list.current
+    if (!ul) return
     e.preventDefault()
-    let now = ids
-    setDragged(id)
+    const rows = Array.from(ul.children) as HTMLElement[]
+    const from = ids.indexOf(id)
+    const row = rows[from]
+    // Positions on the page, so scrolling while dragging does not shift them.
+    const boxes = rows.map(r => ({ top: r.offsetTop, height: r.offsetHeight }))
+    const last = boxes[boxes.length - 1]
+    const startY = e.clientY + window.scrollY
+    let to = from
+    let moving = false
     const move = (ev: globalThis.PointerEvent) => {
-      // The new place is after every other step whose middle is above the finger.
-      const rows = Array.from(list.current?.children ?? []) as HTMLElement[]
-      const to = rows.filter(r => r.dataset.step !== id && r.getBoundingClientRect().top + r.offsetHeight / 2 < ev.clientY).length
-      const next = moved(now, id, to)
-      if (next.join() !== now.join()) {
-        now = next
-        setOrder(next)
+      const delta = ev.clientY + window.scrollY - startY
+      // A few pixels of play, so a click on the name still opens the step.
+      if (!moving && Math.abs(delta) < 5) return
+      if (!moving) {
+        moving = true
+        ul.classList.add('is-sorting')
+        setDragged(id)
       }
-      if (ev.clientY < 90) window.scrollBy(0, -12)
-      else if (ev.clientY > window.innerHeight - 90) window.scrollBy(0, 12)
+      const y = Math.max(boxes[0].top - boxes[from].top, Math.min(delta, last.top + last.height - boxes[from].top - boxes[from].height))
+      row.style.transform = `translateY(${y}px)`
+      // A neighbour gives way once the held row's leading edge passes its middle.
+      const top = boxes[from].top + y
+      const bottom = top + boxes[from].height
+      to = from
+      boxes.forEach((b, i) => {
+        const mid = b.top + b.height / 2
+        if (i > from && bottom > mid) to = i
+        if (i < from && top < mid) to = Math.min(to, i)
+      })
+      rows.forEach((r, i) => {
+        if (i === from) return
+        const shift = i > from && i <= to ? -boxes[from].height : i < from && i >= to ? boxes[from].height : 0
+        r.style.transform = shift ? `translateY(${shift}px)` : ''
+      })
+      if (ev.clientY < 90) window.scrollBy(0, -10)
+      else if (ev.clientY > window.innerHeight - 90) window.scrollBy(0, 10)
     }
     const end = () => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', end)
       window.removeEventListener('pointercancel', end)
-      setDragged('')
-      if (now !== ids) save(now)
+      if (!moving) return
+      // Letting go after a drag must not also count as a click on the name.
+      const swallow = (ev: Event) => ev.stopPropagation()
+      window.addEventListener('click', swallow, true)
+      setTimeout(() => window.removeEventListener('click', swallow, true))
+      const next = moved(ids, id, to)
+      // Reorder and drop the offsets together, with sliding off, so nothing jumps.
+      ul.classList.remove('is-sorting')
+      flushSync(() => {
+        setDragged('')
+        if (to !== from) setOrder(next)
+      })
+      rows.forEach(r => { r.style.transform = '' })
+      if (to !== from) save(next)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', end)
@@ -256,7 +299,7 @@ function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => 
 
   return (
     <>
-      <button type="button" className="btn btn-sm btn-ghost" onClick={onBack}>{t('tasks.back')}</button>
+      <button type="button" className="task-back" onClick={onBack}>‹ {t('tasks.back')}</button>
       {editing ? (
         <PlanForm wid={wid} plan={plan} onDone={() => { setEditing(false); reload() }} onCancel={() => setEditing(false)} />
       ) : (
