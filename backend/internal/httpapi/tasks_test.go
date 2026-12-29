@@ -44,6 +44,13 @@ func TestTasksOpenPerWarehouse(t *testing.T) {
 	e.do("PUT", step+"/notes/"+history[0].ID, owner, map[string]any{"note": "50 copies"}, 204, nil)
 	e.do("PUT", step+"/notes/"+history[1].ID, owner, map[string]any{"note": "x"}, 404, nil)
 
+	ids := []string{got.Steps[1].ID, got.Steps[0].ID}
+	e.do("PUT", base+"/"+made.ID+"/order", owner, map[string]any{"ids": ids}, 204, nil)
+	e.do("GET", base+"/"+made.ID, owner, nil, 200, &got)
+	if got.Steps[0].ID != ids[0] || got.Steps[1].ID != ids[1] {
+		t.Fatalf("order not saved: %+v", got.Steps)
+	}
+
 	// Another warehouse's plan is not reachable, even once that warehouse has Tasks.
 	e.do("PATCH", "/api/v1/platform/warehouses/"+other.ID+"/tasks", admin, map[string]any{"allow_tasks": true}, 200, nil)
 	e.do("GET", "/api/v1/admin/warehouses/"+other.ID+"/tasks/"+made.ID, otherOwner, nil, 404, nil)

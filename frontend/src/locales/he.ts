@@ -387,6 +387,7 @@ export const he: Dict = {
   'srv.validDate': "הזינו תאריך תקין.",
   'srv.unknownStatus': "סטטוס לא מוכר.",
   'srv.writeNote': "כתבו עדכון.",
+  'tasks.move': "גררו לשינוי הסדר",
   'tab.plans': "תוכניות",
   'plans.future': "אין חיוב עדיין. העברת מחסן לתוכנית מחילה עליו את המגבלות שלה.",
   'plans.free': "חינם",

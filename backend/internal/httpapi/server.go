@@ -150,6 +150,7 @@ func (s *Server) App() *fiber.App {
 	tasks.Get("/:plan", s.getTaskPlan)
 	tasks.Put("/:plan", s.updateTaskPlan)
 	tasks.Delete("/:plan", s.deleteTaskPlan)
+	tasks.Put("/:plan/order", s.orderTaskSteps)
 	tasks.Post("/:plan/steps", s.createTaskStep)
 	tasks.Put("/:plan/steps/:step", s.updateTaskStep)
 	tasks.Delete("/:plan/steps/:step", s.deleteTaskStep)

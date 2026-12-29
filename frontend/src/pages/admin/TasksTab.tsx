@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent, PointerEvent } from 'react'
 import { api } from '../../api'
 import { Empty, ErrorBox, Field, Loading, Msg } from '../../components/Feedback'
 import { PencilIcon, TrashIcon } from '../../components/Icons'
+import { Pick } from '../../components/Pick'
 import { getLocale, useI18n } from '../../i18n'
 import type { WarehouseEvent } from '../../types'
 import { useAction, useAsync } from '../../util'
@@ -62,12 +63,11 @@ function PlanForm({ wid, plan, onDone, onCancel }: { wid: string; plan?: Plan; o
       <Field label={t('tasks.planName')}><input value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder={t('tasks.tpl.name')} /></Field>
       <Field label={t('tasks.targetDate')}><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
       {!!sales.data?.length && (
-        <Field label={t('tasks.sale')}>
-          <select value={sale} onChange={e => setSale(e.target.value)}>
-            <option value="">{t('tasks.noSale')}</option>
-            {sales.data.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
-          </select>
-        </Field>
+        <div className="field">
+          <span className="field-label">{t('tasks.sale')}</span>
+          <Pick label={t('tasks.sale')} value={sale} onChange={setSale}
+            options={[{ value: '', label: t('tasks.noSale') }, ...sales.data.map(s => ({ value: s.id, label: s.title }))]} />
+        </div>
       )}
       {!plan && (
         <label className="check">
@@ -77,14 +77,16 @@ function PlanForm({ wid, plan, onDone, onCancel }: { wid: string; plan?: Plan; o
       )}
       <Msg error={act.error} />
       <div className="row">
-        <button type="submit" className="btn" disabled={act.busy}>{t('tasks.save')}</button>
-        <button type="button" className="btn btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
+        <button type="submit" className="btn btn-sm" disabled={act.busy}>{t('tasks.save')}</button>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
       </div>
     </form>
   )
 }
 
-function StepRow({ base, step, onChanged }: { base: string; step: Step; onChanged: () => void }) {
+type Drag = { dragging: boolean; onPointerDown: (e: PointerEvent) => void; onKeyDown: (e: KeyboardEvent) => void }
+
+function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; onChanged: () => void; drag: Drag }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(step.title)
@@ -120,16 +122,25 @@ function StepRow({ base, step, onChanged }: { base: string; step: Step; onChange
   }
 
   return (
-    <li className={`task-step is-${step.status}`}>
+    <li className={`task-step is-${step.status}${drag.dragging ? ' is-dragging' : ''}`} data-step={step.id}>
       <div className="task-line">
+        <button type="button" className="task-grip" aria-label={t('tasks.move')} title={t('tasks.move')} onPointerDown={drag.onPointerDown} onKeyDown={drag.onKeyDown}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+        </button>
         <button type="button" className="task-title" aria-expanded={open} onClick={() => setOpen(!open)}>
           <strong><bdi>{step.title}</bdi></strong>
           {step.due_date && <small className={late ? 'task-late' : 'muted'}>{day(step.due_date)}{late && ` · ${t('tasks.late')}`}</small>}
         </button>
-        <select className="task-status" aria-label={t('tasks.status')} value={step.status} disabled={act.busy} onChange={e => setStatus(e.target.value as Status)}>
-          {STATUSES.map(s => <option key={s} value={s}>{t(`tasks.status.${s}`)}</option>)}
-        </select>
+        <Pick label={t('tasks.status')} value={step.status} disabled={act.busy} onChange={v => setStatus(v as Status)}
+          options={STATUSES.map(s => ({ value: s, label: t(`tasks.status.${s}`), tone: `tone-${s}` }))} />
+        <button type="button" className="icon-btn" aria-label={t('tasks.deleteStep')} title={t('tasks.deleteStep')} aria-expanded={asking} onClick={() => setAsking(!asking)}><TrashIcon /></button>
       </div>
+      {asking && (
+        <div className="row task-confirm">
+          <button type="button" className="btn btn-sm btn-danger" disabled={act.busy} onClick={() => run(() => api.del(url))}>{t('tasks.confirmDelete')}</button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
+        </div>
+      )}
       <Msg error={act.error} />
       {open && (
         <div className="task-more">
@@ -156,14 +167,6 @@ function StepRow({ base, step, onChanged }: { base: string; step: Step; onChange
               </li>
             ))}
           </ul>
-          {asking ? (
-            <div className="row">
-              <button type="button" className="btn btn-sm btn-danger" disabled={act.busy} onClick={() => run(() => api.del(url))}>{t('tasks.confirmDelete')}</button>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
-            </div>
-          ) : (
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAsking(true)}><TrashIcon /> {t('tasks.deleteStep')}</button>
-          )}
         </div>
       )}
     </li>
@@ -173,15 +176,73 @@ function StepRow({ base, step, onChanged }: { base: string; step: Step; onChange
 function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => void }) {
   const { t } = useI18n()
   const base = `/admin/warehouses/${wid}/tasks/${id}`
-  const { data, error, loading, reload } = useAsync(() => api.get<{ plan: Plan; steps: Step[] }>(base), [base])
+  const { data, error, loading, reload, mutate } = useAsync(() => api.get<{ plan: Plan; steps: Step[] }>(base), [base])
   const [editing, setEditing] = useState(false)
   const [asking, setAsking] = useState(false)
   const [title, setTitle] = useState('')
   const act = useAction()
+  // The order on screen while a step is moved, until the saved one comes back.
+  const [order, setOrder] = useState<string[] | null>(null)
+  const [dragged, setDragged] = useState('')
+  const list = useRef<HTMLUListElement>(null)
 
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />
-  const { plan, steps } = data
+  const { plan } = data
+  const rank = (s: Step) => (order ? order.indexOf(s.id) : 0)
+  const steps = [...data.steps].sort((a, b) => rank(a) - rank(b))
+  const ids = steps.map(s => s.id)
+
+  const save = (next: string[]) => act.run(async () => {
+    try {
+      await api.put(`${base}/order`, { ids: next })
+      mutate(d => ({ ...d, steps: [...d.steps].sort((a, b) => next.indexOf(a.id) - next.indexOf(b.id)) }))
+    } finally {
+      setOrder(null)
+    }
+  })
+  const moved = (from: string[], id: string, to: number) => {
+    const next = from.filter(x => x !== id)
+    next.splice(to, 0, id)
+    return next
+  }
+  // Pointer events, because the browser's own drag and drop does not work with a finger.
+  const startDrag = (id: string) => (e: PointerEvent) => {
+    e.preventDefault()
+    let now = ids
+    setDragged(id)
+    const move = (ev: globalThis.PointerEvent) => {
+      // The new place is after every other step whose middle is above the finger.
+      const rows = Array.from(list.current?.children ?? []) as HTMLElement[]
+      const to = rows.filter(r => r.dataset.step !== id && r.getBoundingClientRect().top + r.offsetHeight / 2 < ev.clientY).length
+      const next = moved(now, id, to)
+      if (next.join() !== now.join()) {
+        now = next
+        setOrder(next)
+      }
+      if (ev.clientY < 90) window.scrollBy(0, -12)
+      else if (ev.clientY > window.innerHeight - 90) window.scrollBy(0, 12)
+    }
+    const end = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      setDragged('')
+      if (now !== ids) save(now)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+  }
+  const keyMove = (id: string) => (e: KeyboardEvent) => {
+    const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+    const to = ids.indexOf(id) + step
+    if (!step || to < 0 || to >= ids.length) return
+    e.preventDefault()
+    const next = moved(ids, id, to)
+    setOrder(next)
+    save(next)
+  }
 
   const addStep = (e: FormEvent) => {
     e.preventDefault()
@@ -215,8 +276,8 @@ function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => 
         </div>
       )}
       <Progress done={plan.done} total={plan.total} />
-      <ul className="task-list">
-        {steps.map(s => <StepRow key={s.id} base={base} step={s} onChanged={reload} />)}
+      <ul className="task-list" ref={list}>
+        {steps.map(s => <StepRow key={s.id} base={base} step={s} onChanged={reload} drag={{ dragging: dragged === s.id, onPointerDown: startDrag(s.id), onKeyDown: keyMove(s.id) }} />)}
       </ul>
       <form className="task-add" onSubmit={addStep}>
         <input value={title} maxLength={120} aria-label={t('tasks.newStep')} placeholder={t('tasks.newStep')} onChange={e => setTitle(e.target.value)} />
@@ -241,7 +302,7 @@ export default function TasksTab({ wid }: { wid: string }) {
         <>
           {adding
             ? <PlanForm wid={wid} onDone={id => { setAdding(false); reload(); if (id) setOpen(id) }} onCancel={() => setAdding(false)} />
-            : <button type="button" className="btn" onClick={() => setAdding(true)}>{t('tasks.newPlan')}</button>}
+            : <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>{t('tasks.newPlan')}</button>}
           {loading && !data && <Loading />}
           {error && <ErrorBox message={error} onRetry={reload} />}
           {data && data.length === 0 && !adding && <Empty>{t('tasks.none')}</Empty>}

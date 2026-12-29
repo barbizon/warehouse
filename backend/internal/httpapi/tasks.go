@@ -288,6 +288,25 @@ func (s *Server) deleteTaskPlan(c *fiber.Ctx) error {
 	return c.SendStatus(204)
 }
 
+// orderTaskSteps numbers the plan's steps in the order given. Ids of other plans are left alone.
+func (s *Server) orderTaskSteps(c *fiber.Ctx) error {
+	plan, err := s.planID(c)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		IDs []string `json:"ids"`
+	}
+	if err := parseBody(c, &in); err != nil {
+		return err
+	}
+	if _, err = s.db.Exec(c.UserContext(), `UPDATE task_steps SET position=o.n
+		FROM unnest($2::text[]) WITH ORDINALITY o(id, n) WHERE task_steps.id::text=o.id AND task_steps.plan_id=$1`, plan, in.IDs); err != nil {
+		return err
+	}
+	return c.SendStatus(204)
+}
+
 type taskStepInput struct {
 	Title   string `json:"title"`
 	Details string `json:"details"`
