@@ -91,6 +91,11 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
       await api.patch<Warehouse>(`/platform/warehouses/${w.id}/active`, { active: !w.active })
       onChanged()
     })
+  const setTasks = (w: Warehouse) =>
+    toggle.run(async () => {
+      await api.patch<Warehouse>(`/platform/warehouses/${w.id}/tasks`, { allow_tasks: !w.allow_tasks })
+      onChanged()
+    })
   const setTrusted = (w: Warehouse) =>
     toggle.run(async () => {
       await api.patch<Warehouse>(`/platform/warehouses/${w.id}/trusted`, { trusted: !w.trusted })
@@ -132,6 +137,10 @@ function WarehousesSection({ warehouses, onChanged, adding, setAdding }: { wareh
                 aria-label={`${t('platform.notify')}: ${w.name}`} title={t('platform.notify')}><BellIcon /></button>
               <button type="button" className={w.trusted ? 'icon-btn is-on is-trust' : 'icon-btn'} aria-pressed={w.trusted} onClick={() => setTrusted(w)} disabled={toggle.busy}
                 aria-label={`${t('trust.label')}: ${w.name}`} title={t('trust.label')}><ShieldIcon /></button>
+              <button type="button" className={w.allow_tasks ? 'icon-btn is-on' : 'icon-btn'} aria-pressed={!!w.allow_tasks} onClick={() => setTasks(w)} disabled={toggle.busy}
+                aria-label={`${t('tasks.open')}: ${w.name}`} title={t('tasks.open')}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 7 2 2 3-3M4 17l2 2 3-3M12 8h8M12 18h8" /></svg>
+              </button>
               {w.active && <PromoteButton kind="warehouse" id={w.id} name={w.name} />}
               <button type="button" className={limitsFor === w.id ? 'icon-btn is-on' : 'icon-btn'} aria-expanded={limitsFor === w.id} onClick={() => setLimitsFor(limitsFor === w.id ? '' : w.id)}
                 aria-label={`${t('limits.title')}: ${w.name}`} title={t('limits.title')}><GaugeIcon /></button>

@@ -19,9 +19,10 @@ import PromotionsTab from './admin/PromotionsTab'
 import CollectionsTab from './admin/CollectionsTab'
 import DashboardTab from './admin/DashboardTab'
 import BackupTab from './admin/BackupTab'
+import TasksTab from './admin/TasksTab'
 import Profile from './admin/Profile'
 
-type TabKey = 'overview' | 'openings' | 'inventory' | 'hours' | 'profile' | 'warehouses' | 'platform' | 'plans' | 'notifications' | 'promotions' | 'collections' | 'dashboard' | 'backup'
+type TabKey = 'overview' | 'openings' | 'inventory' | 'hours' | 'profile' | 'warehouses' | 'platform' | 'plans' | 'notifications' | 'promotions' | 'collections' | 'dashboard' | 'backup' | 'tasks'
 
 const sv = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
 const TAB_ICON: Record<TabKey, JSX.Element> = {
@@ -35,12 +36,13 @@ const TAB_ICON: Record<TabKey, JSX.Element> = {
   dashboard: <svg {...sv}><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>,
   collections: <svg {...sv}><rect x="3" y="3" width="7.5" height="7.5" rx="2" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" /><circle cx="17.25" cy="17.25" r="3.75" /></svg>,
   promotions: <svg {...sv}><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>,
+  tasks: <svg {...sv}><path d="m4 7 2 2 3-3M4 17l2 2 3-3M12 8h8M12 18h8" /></svg>,
   backup: <svg {...sv}><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></svg>,
   plans: <svg {...sv}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>,
   platform: <svg {...sv}><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17.5" cy="9" r="2.5" /><path d="M16 14.3A5 5 0 0 1 21 19" /></svg>,
 }
 
-const TAB_KEYS: TabKey[] = ['overview', 'openings', 'inventory', 'hours', 'profile', 'warehouses', 'platform', 'plans', 'notifications', 'promotions', 'collections', 'dashboard', 'backup']
+const TAB_KEYS: TabKey[] = ['overview', 'openings', 'inventory', 'hours', 'profile', 'warehouses', 'platform', 'plans', 'notifications', 'promotions', 'collections', 'dashboard', 'backup', 'tasks']
 
 const TABS: { key: TabKey; label: Key }[] = [
   { key: 'overview', label: 'tab.overview' },
@@ -48,6 +50,7 @@ const TABS: { key: TabKey; label: Key }[] = [
   { key: 'inventory', label: 'tab.inventory' },
   { key: 'hours', label: 'tab.hours' },
   { key: 'profile', label: 'tab.profile' },
+  { key: 'tasks', label: 'tab.tasks' },
 ]
 
 export default function Admin() {
@@ -99,16 +102,22 @@ function Shell({ user }: { user: User }) {
   const setTab = (k: TabKey) => { setTabState(k); remember(k, picked) }
   const setPicked = (w: string) => { setPickedState(w); remember(tab, w) }
 
+  // Tasks: always for the main admin, for an owner only where it was opened.
+  const ownerWid = superadmin ? '' : user.warehouse_id ?? ''
+  const own = useAsync(() => (ownerWid ? api.get<Warehouse>(`/admin/warehouses/${ownerWid}`) : Promise.resolve(null)), [ownerWid])
+
   if (list.loading && !list.data) return <Loading />
   if (list.error) return <ErrorBox message={list.error} onRetry={list.reload} />
 
   const warehouses = list.data ?? []
   const wid = superadmin ? (warehouses.find(w => w.id === picked) ?? warehouses[0])?.id ?? '' : user.warehouse_id ?? ''
-  const tabs = superadmin ? [...TABS, { key: 'dashboard' as TabKey, label: 'tab.dashboard' as Key }, { key: 'warehouses' as TabKey, label: 'platform.warehouses' as Key }, { key: 'platform' as TabKey, label: 'platform.staff' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }, { key: 'promotions' as TabKey, label: 'tab.promotions' as Key }, { key: 'collections' as TabKey, label: 'tab.collections' as Key }, { key: 'notifications' as TabKey, label: 'tab.notifications' as Key }, { key: 'backup' as TabKey, label: 'tab.backup' as Key }] : TABS
+  const hasTasks = superadmin || (own.data?.id === wid && !!own.data.allow_tasks)
+  const base = TABS.filter(x => x.key !== 'tasks' || hasTasks)
+  const tabs = superadmin ? [...base, { key: 'dashboard' as TabKey, label: 'tab.dashboard' as Key }, { key: 'warehouses' as TabKey, label: 'platform.warehouses' as Key }, { key: 'platform' as TabKey, label: 'platform.staff' as Key }, { key: 'plans' as TabKey, label: 'tab.plans' as Key }, { key: 'promotions' as TabKey, label: 'tab.promotions' as Key }, { key: 'collections' as TabKey, label: 'tab.collections' as Key }, { key: 'notifications' as TabKey, label: 'tab.notifications' as Key }, { key: 'backup' as TabKey, label: 'tab.backup' as Key }] : base
   // A disabled warehouse: its owner sees only the overview, with a notice.
   const disabled = !superadmin && user.warehouse_active === false
   const sysTab = (k: TabKey) => k === 'platform' || k === 'plans' || k === 'warehouses' || k === 'notifications' || k === 'promotions' || k === 'collections' || k === 'dashboard' || k === 'backup'
-  const active: TabKey = !wid && !sysTab(tab) ? 'platform' : disabled ? 'overview' : tab
+  const active: TabKey = !wid && !sysTab(tab) ? 'platform' : disabled || (tab === 'tasks' && !hasTasks) ? 'overview' : tab
 
   return (
     <>
@@ -148,6 +157,7 @@ function Shell({ user }: { user: User }) {
         {wid && active === 'openings' && <Openings key={wid} wid={wid} />}
         {wid && active === 'inventory' && <Inventory key={wid} wid={wid} />}
         {wid && active === 'hours' && <HoursTab key={wid} wid={wid} />}
+        {wid && active === 'tasks' && <TasksTab key={wid} wid={wid} />}
         {wid && active === 'profile' && <Profile key={wid} wid={wid} onSaved={superadmin ? list.reload : undefined} />}
         {superadmin && active === 'warehouses' && <WarehousesTab warehouses={warehouses} onChanged={list.reload} />}
         {superadmin && active === 'platform' && <Platform warehouses={warehouses} />}

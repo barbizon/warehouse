@@ -28,6 +28,7 @@ export type Warehouse = {
   rating_count: number
   logo_url: string
   show_sold_prices?: boolean
+  allow_tasks?: boolean
 }
 
 export type MonthSales = { month: string; count: number; total: number }

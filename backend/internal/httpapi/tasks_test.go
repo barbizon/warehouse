@@ -1,0 +1,51 @@
+package httpapi
+
+import "testing"
+
+func TestTasksOpenPerWarehouse(t *testing.T) {
+	e := newEnv(t)
+	admin := e.staffLogin("admin", "admin-password-123")
+	wh, owner := e.warehouse(admin, "tasks")
+	other, otherOwner := e.warehouse(admin, "tasks-other")
+	base := "/api/v1/admin/warehouses/" + wh.ID + "/tasks"
+
+	var made struct{ ID string }
+	e.do("POST", base, admin, map[string]any{"name": "Garage sale", "target_date": "2027-02-01", "steps": []string{"Flyer", "Post to groups"}}, 201, &made)
+	e.do("GET", base, owner, nil, 403, nil)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+wh.ID+"/tasks", owner, map[string]any{"allow_tasks": true}, 403, nil)
+	e.do("PATCH", "/api/v1/platform/warehouses/"+wh.ID+"/tasks", admin, map[string]any{"allow_tasks": true}, 200, nil)
+	e.do("GET", base, owner, nil, 200, nil)
+	e.do("GET", base, otherOwner, nil, 403, nil)
+	// The owner's screen reads this to show the tab.
+	var seen Warehouse
+	e.do("GET", "/api/v1/admin/warehouses/"+wh.ID, owner, nil, 200, &seen)
+	if !seen.AllowTasks {
+		t.Fatal("the owner is not told tasks are open")
+	}
+
+	var got struct {
+		Plan  taskPlan
+		Steps []taskStep
+	}
+	e.do("GET", base+"/"+made.ID, owner, nil, 200, &got)
+	if len(got.Steps) != 2 || got.Plan.NextStep != "Flyer" {
+		t.Fatalf("new plan: %+v", got)
+	}
+	step := base + "/" + made.ID + "/steps/" + got.Steps[0].ID
+	e.do("PUT", step, owner, map[string]any{"title": "Flyer", "status": "done"}, 204, nil)
+	e.do("PUT", step, owner, map[string]any{"title": "Flyer, printed", "status": "done"}, 204, nil)
+	e.do("POST", step+"/notes", owner, map[string]any{"note": "40 copies"}, 201, nil)
+	e.do("GET", base+"/"+made.ID, owner, nil, 200, &got)
+	history := got.Steps[0].Updates
+	// One status change and one note: saving without changing the status adds nothing.
+	if got.Plan.Done != 1 || got.Plan.Total != 2 || len(history) != 2 || history[0].Note != "40 copies" || history[1].Status != "done" {
+		t.Fatalf("after work: %+v %+v", got.Plan, history)
+	}
+	e.do("PUT", step+"/notes/"+history[0].ID, owner, map[string]any{"note": "50 copies"}, 204, nil)
+	e.do("PUT", step+"/notes/"+history[1].ID, owner, map[string]any{"note": "x"}, 404, nil)
+
+	// Another warehouse's plan is not reachable, even once that warehouse has Tasks.
+	e.do("PATCH", "/api/v1/platform/warehouses/"+other.ID+"/tasks", admin, map[string]any{"allow_tasks": true}, 200, nil)
+	e.do("GET", "/api/v1/admin/warehouses/"+other.ID+"/tasks/"+made.ID, otherOwner, nil, 404, nil)
+	e.do("DELETE", base+"/"+made.ID, owner, nil, 204, nil)
+}

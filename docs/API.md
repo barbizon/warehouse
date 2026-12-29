@@ -176,6 +176,14 @@ Declining a store application takes the same body. `?decided=1` on `/platform/pl
   a photos zip is accepted too (files named `<id>.<ext>`, in any folder); `replace=1` to overwrite rows that exist, `dry=1` to preview. Nothing is deleted. Answers `{group: {total, restored, skipped}}`. Up to 200 MB.
 - `POST /platform/backup/photos-link` — `{url, count}`; `url` downloads every photo as a zip without signing in, for one minute.
 
+## Tasks (`/admin/warehouses/:wid/tasks`)
+
+Open to `superadmin`; to an owner only when `allow_tasks` is on (`PATCH /platform/warehouses/:id/tasks` `{allow_tasks}`).
+
+- `GET ""` plans with progress; `POST ""` `{name, target_date, event_id, steps: [title]}`.
+- `GET|PUT|DELETE /:plan`; `POST /:plan/steps`; `PUT|DELETE /:plan/steps/:step` `{title, details, due_date, status}` (`todo|doing|done|cancelled`).
+- `POST /:plan/steps/:step/notes` `{note}`; `PUT .../notes/:id`. A status change is added to the history by itself.
+
 ## Push payload (what the service worker receives)
 
 `{"title": string, "body": string, "url": string}` — `url` is a frontend hash route such as `/#/requests`.

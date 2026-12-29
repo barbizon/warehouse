@@ -25,12 +25,14 @@ type Warehouse struct {
 	LogoURL        string  `json:"logo_url"`
 	// ShowSoldPrices: sold items keep showing their price.
 	ShowSoldPrices bool `json:"show_sold_prices"`
+	// AllowTasks: the main admin opened the Tasks tab for this warehouse's owner.
+	AllowTasks bool `json:"allow_tasks"`
 }
 
 // warehouseCols works in SELECT ... FROM warehouses and in RETURNING of statements on warehouses.
 const warehouseCols = `id::text, slug, name, tagline, description, address, active, notify_requests, trusted,
 	(SELECT COALESCE(avg(r.stars), 0)::float8 FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id),
-	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id), logo_url, show_sold_prices`
+	(SELECT count(*)::int FROM warehouse_ratings r WHERE r.warehouse_id=warehouses.id), logo_url, show_sold_prices, allow_tasks`
 
 const warehouseSelect = `SELECT ` + warehouseCols + ` FROM warehouses `
 

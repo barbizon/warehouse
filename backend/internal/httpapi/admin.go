@@ -51,7 +51,7 @@ func (s *Server) adminWarehouse(c *fiber.Ctx) error {
 		return err
 	}
 	return c.JSON(fiber.Map{"monthly_sales": monthly, "id": w.ID, "slug": w.Slug, "name": w.Name, "tagline": w.Tagline, "description": w.Description,
-		"address": w.Address, "active": w.Active, "logo_url": w.LogoURL, "show_sold_prices": w.ShowSoldPrices, "stats": stats})
+		"address": w.Address, "active": w.Active, "logo_url": w.LogoURL, "show_sold_prices": w.ShowSoldPrices, "allow_tasks": w.AllowTasks, "stats": stats})
 }
 
 type warehouseInput struct {
