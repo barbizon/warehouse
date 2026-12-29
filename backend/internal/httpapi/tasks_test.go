@@ -56,12 +56,23 @@ func TestTasksOpenPerWarehouse(t *testing.T) {
 	timed["ends_at"] = "2027-01-02T09:00:00+02:00"
 	e.do("PUT", step, owner, timed, 400, nil)
 
+	// The second step is due a day after the first.
+	e.do("PUT", base+"/"+made.ID+"/steps/"+got.Steps[1].ID, owner, map[string]any{"title": "Post", "starts_at": "2027-01-10T09:00:00+02:00", "ends_at": "2027-01-10T18:00:00+02:00"}, 204, nil)
+	e.do("GET", base+"/"+made.ID, owner, nil, 200, &got)
+	early, late := *got.Steps[0].StartsAt, *got.Steps[1].StartsAt
 	ids := []string{got.Steps[1].ID, got.Steps[0].ID}
 	e.do("PUT", base+"/"+made.ID+"/order", owner, map[string]any{"ids": ids}, 204, nil)
 	e.do("GET", base+"/"+made.ID, owner, nil, 200, &got)
 	if got.Steps[0].ID != ids[0] || got.Steps[1].ID != ids[1] {
 		t.Fatalf("order not saved: %+v", got.Steps)
 	}
+	if !got.Steps[0].StartsAt.Equal(early) || !got.Steps[1].StartsAt.Equal(late) {
+		t.Fatalf("times did not follow the places: %v %v", got.Steps[0].StartsAt, got.Steps[1].StartsAt)
+	}
+
+	last := base + "/" + made.ID + "/steps/" + got.Steps[1].ID
+	e.do("PUT", last, owner, map[string]any{"title": "Post", "status": "paused"}, 204, nil)
+	e.do("PUT", last, owner, map[string]any{"title": "Post", "status": "cancelled"}, 400, nil)
 
 	// Another warehouse's plan is not reachable, even once that warehouse has Tasks.
 	e.do("PATCH", "/api/v1/platform/warehouses/"+other.ID+"/tasks", admin, map[string]any{"allow_tasks": true}, 200, nil)

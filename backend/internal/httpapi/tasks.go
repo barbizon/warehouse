@@ -14,17 +14,16 @@ import (
 // Tasks: plans made of steps, each step with a dated history. The main admin always has them;
 // an owner only once the main admin opens them for the warehouse.
 
-var taskStatuses = []string{"todo", "doing", "done", "cancelled"}
+var taskStatuses = []string{"todo", "doing", "paused", "done"}
 
 type taskPlan struct {
 	ID         string  `json:"id"`
 	Name       string  `json:"name"`
 	TargetDate *string `json:"target_date"`
 	EventID    *string `json:"event_id"`
-	// Cancelled steps are not counted.
-	Total    int    `json:"total"`
-	Done     int    `json:"done"`
-	NextStep string `json:"next_step"`
+	Total      int     `json:"total"`
+	Done       int     `json:"done"`
+	NextStep   string  `json:"next_step"`
 }
 
 type taskStep struct {
@@ -46,7 +45,7 @@ type taskUpdate struct {
 }
 
 const taskPlanSelect = `SELECT p.id::text, p.name, p.target_date::text, p.event_id::text,
-	(SELECT count(*)::int FROM task_steps s WHERE s.plan_id=p.id AND s.status<>'cancelled'),
+	(SELECT count(*)::int FROM task_steps s WHERE s.plan_id=p.id),
 	(SELECT count(*)::int FROM task_steps s WHERE s.plan_id=p.id AND s.status='done'),
 	COALESCE((SELECT s.title FROM task_steps s WHERE s.plan_id=p.id AND s.status IN ('todo','doing') ORDER BY s.position LIMIT 1), '')
 	FROM task_plans p `
@@ -290,6 +289,8 @@ func (s *Server) deleteTaskPlan(c *fiber.Ctx) error {
 }
 
 // orderTaskSteps numbers the plan's steps in the order given. Ids of other plans are left alone.
+// The times then go back in date order down the list: a moved step takes the times of its new place.
+// Steps without a time stay without one.
 func (s *Server) orderTaskSteps(c *fiber.Ctx) error {
 	plan, err := s.planID(c)
 	if err != nil {
@@ -301,8 +302,25 @@ func (s *Server) orderTaskSteps(c *fiber.Ctx) error {
 	if err := parseBody(c, &in); err != nil {
 		return err
 	}
-	if _, err = s.db.Exec(c.UserContext(), `UPDATE task_steps SET position=o.n
+	ctx := c.UserContext()
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `UPDATE task_steps SET position=o.n
 		FROM unnest($2::text[]) WITH ORDINALITY o(id, n) WHERE task_steps.id::text=o.id AND task_steps.plan_id=$1`, plan, in.IDs); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `WITH timed AS (SELECT id, position, created_at, starts_at, ends_at FROM task_steps
+			WHERE plan_id=$1 AND COALESCE(starts_at, ends_at) IS NOT NULL),
+		times AS (SELECT starts_at, ends_at, row_number() OVER (ORDER BY COALESCE(starts_at, ends_at), ends_at) n FROM timed),
+		places AS (SELECT id, row_number() OVER (ORDER BY position, created_at) n FROM timed)
+		UPDATE task_steps SET starts_at=times.starts_at, ends_at=times.ends_at
+		FROM places JOIN times USING (n) WHERE task_steps.id=places.id`, plan); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
 		return err
 	}
 	return c.SendStatus(204)

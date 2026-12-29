@@ -1699,7 +1699,7 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .task-head h2 { margin: 0; }
 .task-line { display: flex; align-items: center; gap: 10px; }
 .task-title { flex: 1; display: flex; flex-direction: column; align-items: flex-start; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: start; cursor: pointer; }
-.task-step.is-done .task-title strong, .task-step.is-cancelled .task-title strong { text-decoration: line-through; color: var(--ink-soft); }
+.task-step.is-done .task-title strong { text-decoration: line-through; color: var(--ink-soft); }
 .task-late { color: var(--err); font-weight: 600; }
 .task-more { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .task-more .form { margin: 0; }
@@ -1732,28 +1732,27 @@ header.top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .field > .pick .pick-menu { inset-inline-end: auto; inset-inline-start: 0; }
 .pick-value.tone-doing { background: var(--warn-bg); color: var(--warn); }
 .pick-value.tone-done { background: var(--ok-bg); color: var(--ok); }
-.pick-value.tone-cancelled { background: var(--bg-soft); color: var(--ink-soft); }
+.pick-value.tone-paused { background: #e0e9fd; color: #1d4ed8; }
 .task-step .pick > .pick-value { min-width: 92px; }
 /* With a mouse the whole row can be dragged. */
 @media (pointer: fine) { .task-line, .task-line .task-title { cursor: grab; user-select: none; } .task-grip:hover { color: var(--accent); } }
 .task-back { align-self: flex-start; border: 0; background: none; padding: 0; font: inherit; font-size: .86rem; font-weight: 600; color: var(--accent); cursor: pointer; }
 .task-more { border-top: 0; padding-top: 0; }
 .task-more .form.panel, .task-more .form { border: 0; box-shadow: none; padding: 0; }
-/* The dated steps in time. */
-.timeline { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
-.timeline-track { position: relative; }
-.timeline-line, .timeline-past { position: absolute; top: 16px; height: 4px; border-radius: 2px; inset-inline-start: 0; }
-.timeline-line { width: 100%; background: var(--line); }
-.timeline-past { background: var(--accent-soft); }
-.timeline-today, .timeline-target { position: absolute; top: 4px; width: 2px; height: 28px; margin-inline-start: -1px; background: var(--accent); }
-.timeline-target { background: var(--ink); }
-.timeline-bar { position: absolute; z-index: 1; height: 24px; min-width: 24px; margin-inline-start: -12px; padding: 0 6px; border: 2px solid var(--card); border-radius: 99px; background: var(--ink-soft); color: #fff; font: inherit; font-size: .72rem; font-weight: 700; line-height: 1; text-align: start; cursor: pointer; }
-.timeline-bar.is-doing { background: var(--warn); }
-.timeline-bar.is-done { background: var(--ok); }
-.timeline-bar.is-late { background: var(--err); }
-.timeline-ends { display: flex; justify-content: space-between; color: var(--ink-soft); margin: 0 -12px; }
-.timeline-pick { margin: 4px 0 0; font-size: .86rem; text-align: center; }
-/* Each step is numbered, to match its dot on the timeline. */
-.task-list { counter-reset: step; }
-.task-step { counter-increment: step; }
-.task-step .task-title strong::before { content: counter(step) '. '; color: var(--ink-soft); }
+/* The timed steps on a shared scale of days. */
+.gantt { --name: 36%; display: flex; flex-direction: column; gap: 2px; }
+.gantt-row { display: grid; grid-template-columns: var(--name) 1fr; column-gap: 10px; align-items: center; min-height: 24px; }
+.gantt-name { font-size: .76rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gantt-track { position: relative; display: block; height: 100%; min-height: 8px; }
+.gantt-axis { min-height: 16px; }
+.gantt-axis small { position: absolute; top: 0; font-size: .68rem; line-height: 16px; color: var(--ink-soft); }
+.gantt-body { position: relative; }
+.gantt-marks { position: absolute; top: 0; bottom: 0; inset-inline: calc(var(--name) + 10px) 0; }
+.gantt-grid, .gantt-now, .gantt-goal { position: absolute; top: 0; bottom: 0; width: 0; border-inline-start: 1px solid var(--line); }
+.gantt-now { border-inline-start: 2px solid var(--accent); }
+.gantt-goal { border-inline-start: 2px dashed var(--ink-soft); }
+.gantt-bar { position: absolute; top: 50%; height: 8px; margin-top: -4px; min-width: 8px; border-radius: 4px; background: #b9bcc6; }
+.gantt-bar.is-doing { background: #e8a13a; }
+.gantt-bar.is-done { background: var(--ok); }
+.gantt-bar.is-paused { background: #7b9be8; }
+.gantt-bar.is-late { background: var(--err); }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { FormEvent, KeyboardEvent, PointerEvent } from 'react'
 import { api } from '../../api'
@@ -9,7 +9,7 @@ import { getLocale, useI18n } from '../../i18n'
 import type { WarehouseEvent } from '../../types'
 import { fromLocalInput, toLocalInput, useAction, useAsync } from '../../util'
 
-const STATUSES = ['todo', 'doing', 'done', 'cancelled'] as const
+const STATUSES = ['todo', 'doing', 'paused', 'done'] as const
 type Status = (typeof STATUSES)[number]
 type Plan = { id: string; name: string; target_date: string | null; event_id: string | null; total: number; done: number; next_step: string }
 type Update = { id: string; note: string; status: Status | ''; created_at: string }
@@ -20,14 +20,18 @@ const TEMPLATE = ['tasks.tpl.date', 'tasks.tpl.items', 'tasks.tpl.flyer', 'tasks
 
 const day = (d: string) => new Date(`${d}T00:00`).toLocaleDateString(getLocale(), { day: 'numeric', month: 'numeric', year: '2-digit' })
 const moment = (iso: string) => new Date(iso).toLocaleString(getLocale(), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
-// A step's from and to: "3.1 09:00 – 18:00" within one day, both dates when it runs longer.
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+const short = (ms: number) => { const d = new Date(ms); return `${d.getDate()}.${d.getMonth() + 1}` }
+const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
+// A step's from and to: "29.12 · 09:00–18:00" within one day, "31.12 10:00 – 5.1 18:00" when longer.
+// Written left to right in both languages, so a range never reads backwards.
 const span = (step: { starts_at: string | null; ends_at: string | null }) => {
   const { starts_at: a, ends_at: b } = step
-  if (!a || !b) return a ? moment(a) : b ? `– ${moment(b)}` : ''
-  const sameDay = new Date(a).toDateString() === new Date(b).toDateString()
-  return `${moment(a)} – ${sameDay ? new Date(b).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' }) : moment(b)}`
+  const one = (iso: string) => `${short(Date.parse(iso))} ${clock(iso)}`
+  if (!a || !b) return a ? one(a) : b ? `– ${one(b)}` : ''
+  return sameDay(a, b) ? `${short(Date.parse(a))} · ${clock(a)}–${clock(b)}` : `${one(a)} – ${one(b)}`
 }
-const overdue = (step: Step) => !!step.ends_at && Date.parse(step.ends_at) < Date.now() && (step.status === 'todo' || step.status === 'doing')
+const overdue = (step: Step) => !!step.ends_at && Date.parse(step.ends_at) < Date.now() && step.status !== 'done'
 
 function Progress({ done, total }: { done: number; total: number }) {
   const { t } = useI18n()
@@ -39,54 +43,52 @@ function Progress({ done, total }: { done: number; total: number }) {
   )
 }
 
-// The timed steps laid out from now (or the first one) to the target. Each is a bar from its start
-// to its end, running with the reading direction; its number is its place in the list below.
+const DAY = 24 * 3600 * 1000
+
+// The timed steps on one scale of days, a row each in the order they start. Time runs with the
+// reading direction; the line across the rows is now, the dashed one the target date.
 function Timeline({ target, steps }: { target: string | null; steps: Step[] }) {
   const { t } = useI18n()
-  const [shown, setShown] = useState('')
-  const timed = steps.flatMap((s, i) => {
+  const rows = steps.flatMap(s => {
     const from = s.starts_at ?? s.ends_at
-    if (!from || s.status === 'cancelled') return []
-    return [{ ...s, number: i + 1, from: Date.parse(from), to: Date.parse(s.ends_at ?? from) }]
-  }).sort((a, b) => a.from - b.from)
-  if (!timed.length && !target) return null
+    if (!from) return []
+    return [{ ...s, from: Date.parse(from), to: Date.parse(s.ends_at ?? from) }]
+  }).sort((a, b) => a.from - b.from || a.to - b.to)
+  if (!rows.length) return null
   const now = Date.now()
-  const goal = target ? Date.parse(`${target}T23:59`) : null
-  const start = Math.min(now, ...timed.map(s => s.from), ...(goal ? [goal] : []))
-  const end = Math.max(now, ...timed.map(s => s.to), ...(goal ? [goal] : []))
-  const at = (ms: number) => (start === end ? 50 : ((ms - start) / (end - start)) * 100)
-  // Steps that would overlap go one under another.
-  const taken: number[] = []
-  const bars = timed.map(s => {
-    const x = at(s.from)
-    const width = at(s.to) - x
-    let row = 0
-    while (taken[row] !== undefined && x < taken[row]) row++
-    taken[row] = x + Math.max(width, 8)
-    return { ...s, x, width, row }
-  })
-  const picked = bars.find(b => b.id === shown)
-  const date = (ms: number) => new Date(ms).toLocaleDateString(getLocale(), { day: 'numeric', month: 'numeric', year: '2-digit' })
+  const goal = target ? Date.parse(`${target}T12:00`) : null
+  // The scale starts and ends at midnight, so a day has the same width everywhere.
+  const start = new Date(Math.min(now, ...rows.map(r => r.from), ...(goal ? [goal] : []))).setHours(0, 0, 0, 0)
+  const end = new Date(Math.max(now, ...rows.map(r => r.to), ...(goal ? [goal] : []))).setHours(24, 0, 0, 0)
+  const at = (ms: number) => ((ms - start) / (end - start)) * 100
+  // At most four dates along the top, a whole number of days apart.
+  const every = Math.max(1, Math.ceil((end - start) / DAY / 4))
+  const ticks: number[] = []
+  for (let d = new Date(start); at(d.getTime()) < 90; d.setDate(d.getDate() + every)) ticks.push(d.getTime())
 
   return (
-    <div className="timeline">
-      <div className="timeline-track" style={{ height: 34 + Math.max(0, taken.length - 1) * 26 }}>
-        <span className="timeline-line" />
-        <span className="timeline-past" style={{ width: `${at(now)}%` }} />
-        <span className="timeline-today" style={{ insetInlineStart: `${at(now)}%` }} />
-        {goal && <span className="timeline-target" style={{ insetInlineStart: `${at(goal)}%` }} />}
-        {bars.map(b => (
-          <button key={b.id} type="button" className={`timeline-bar is-${b.status}${overdue(b) ? ' is-late' : ''}`}
-            style={{ insetInlineStart: `${b.x}%`, width: `calc(${b.width}% + 24px)`, top: 6 + b.row * 26 }} aria-label={`${b.title}, ${span(b)}`} onClick={() => setShown(shown === b.id ? '' : b.id)}>
-            {b.number}
-          </button>
+    <div className="gantt" role="img" aria-label={t('tasks.timeline')}>
+      <div className="gantt-row gantt-axis">
+        <span />
+        <span className="gantt-track">
+          {ticks.map(d => <small key={d} style={{ insetInlineStart: `${at(d)}%` }}>{short(d)}</small>)}
+        </span>
+      </div>
+      <div className="gantt-body">
+        <div className="gantt-marks">
+          {ticks.map(d => <span key={d} className="gantt-grid" style={{ insetInlineStart: `${at(d)}%` }} />)}
+          {goal && <span className="gantt-goal" style={{ insetInlineStart: `${at(goal)}%` }} />}
+          <span className="gantt-now" style={{ insetInlineStart: `${at(now)}%` }} />
+        </div>
+        {rows.map(r => (
+          <div key={r.id} className="gantt-row" title={`${r.title} · ${span(r)}`}>
+            <span className="gantt-name"><bdi>{r.title}</bdi></span>
+            <span className="gantt-track">
+              <span className={`gantt-bar is-${overdue(r) ? 'late' : r.status}`} style={{ insetInlineStart: `${at(r.from)}%`, width: `${at(r.to) - at(r.from)}%` }} />
+            </span>
+          </div>
         ))}
       </div>
-      <div className="timeline-ends">
-        <small>{start === now ? t('tasks.today') : date(start)}</small>
-        {end !== start && <small>{goal === end ? `${t('tasks.targetDate')} ${date(end)}` : date(end)}</small>}
-      </div>
-      {picked && <p className="timeline-pick"><strong><bdi>{picked.title}</bdi></strong> · <bdi>{span(picked)}</bdi> · {t(`tasks.status.${picked.status}`)}</p>}
     </div>
   )
 }
@@ -155,6 +157,11 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
   const [asking, setAsking] = useState(false)
   const act = useAction()
   const url = `${base}/steps/${step.id}`
+  // A reorder changes the times of a step that may be open.
+  useEffect(() => {
+    setFrom(toLocalInput(step.starts_at))
+    setTo(toLocalInput(step.ends_at))
+  }, [step.starts_at, step.ends_at])
   const late = overdue(step)
 
   const run = (work: () => Promise<unknown>) => act.run(async () => {
@@ -188,7 +195,7 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
         </button>
         <button type="button" className="task-title" aria-expanded={open} onClick={() => setOpen(!open)}>
           <strong><bdi>{step.title}</bdi></strong>
-          {span(step) && <small className={late ? 'task-late' : 'muted'}><bdi>{span(step)}</bdi>{late && ` · ${t('tasks.late')}`}</small>}
+          {span(step) && <small className={late ? 'task-late' : 'muted'}><bdi dir="ltr">{span(step)}</bdi>{late && ` · ${t('tasks.late')}`}</small>}
         </button>
         <Pick label={t('tasks.status')} value={step.status} disabled={act.busy} onChange={v => setStatus(v as Status)}
           options={STATUSES.map(s => ({ value: s, label: t(`tasks.status.${s}`), tone: `tone-${s}` }))} />
@@ -256,7 +263,9 @@ function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => 
   const save = (next: string[]) => act.run(async () => {
     try {
       await api.put(`${base}/order`, { ids: next })
-      mutate(d => ({ ...d, steps: [...d.steps].sort((a, b) => next.indexOf(a.id) - next.indexOf(b.id)) }))
+      // The server also moved the times, so take the plan as it now stands.
+      const fresh = await api.get<{ plan: Plan; steps: Step[] }>(base)
+      mutate(() => fresh)
     } finally {
       setOrder(null)
     }
