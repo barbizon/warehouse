@@ -91,9 +91,8 @@ function PlanForm({ wid, plan, onDone, onCancel }: { wid: string; plan?: Plan; o
 
 type Drag = { dragging: boolean; onPointerDown: (e: PointerEvent) => void; onKeyDown: (e: KeyboardEvent) => void }
 
-function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; onChanged: () => void; drag: Drag }) {
+function StepRow({ base, step, onChanged, drag, open, onToggle }: { base: string; step: Step; onChanged: () => void; drag: Drag; open: boolean; onToggle: () => void }) {
   const { t } = useI18n()
-  const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(step.title)
   const [details, setDetails] = useState(step.details)
   const [from, setFrom] = useState(toLocalInput(step.starts_at))
@@ -141,7 +140,7 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
     <li className={`task-step is-${step.status}${drag.dragging ? ' is-dragging' : ''}`} data-step={step.id}>
       <div className="task-line" onPointerDown={drag.onPointerDown}>
         <button type="button" className="task-grip" aria-label={t('tasks.move')} title={t('tasks.move')} onKeyDown={drag.onKeyDown} />
-        <button type="button" className="task-title" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="task-title" aria-expanded={open} onClick={onToggle}>
           <strong><bdi>{step.title}</bdi></strong>
           {startOf(step) && <small className={late ? 'task-late' : 'muted'}><bdi dir="ltr">{startOf(step)}</bdi>{late && ` · ${t('tasks.late')}`}</small>}
         </button>
@@ -190,6 +189,8 @@ function StepRow({ base, step, onChanged, drag }: { base: string; step: Step; on
 }
 
 function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => void }) {
+  // One step is open at a time.
+  const [openStep, setOpenStep] = useState('')
   const { t } = useI18n()
   const base = `/admin/warehouses/${wid}/tasks/${id}`
   const { data, error, loading, reload, mutate } = useAsync(() => api.get<{ plan: Plan; steps: Step[] }>(base), [base])
@@ -337,7 +338,7 @@ function PlanView({ wid, id, onBack }: { wid: string; id: string; onBack: () => 
       )}
       <small className="muted">{t('tasks.progress', { done: plan.done, total: plan.total })}</small>
       <ul className="task-list" ref={list}>
-        {steps.map(s => <StepRow key={s.id} base={base} step={s} onChanged={reload} drag={{ dragging: dragged === s.id, onPointerDown: startDrag(s.id), onKeyDown: keyMove(s.id) }} />)}
+        {steps.map(s => <StepRow key={s.id} base={base} step={s} onChanged={reload} open={openStep === s.id} onToggle={() => setOpenStep(openStep === s.id ? '' : s.id)} drag={{ dragging: dragged === s.id, onPointerDown: startDrag(s.id), onKeyDown: keyMove(s.id) }} />)}
       </ul>
       <form className="task-add" onSubmit={addStep}>
         <input value={title} maxLength={120} aria-label={t('tasks.newStep')} placeholder={t('tasks.newStep')} onChange={e => setTitle(e.target.value)} />
